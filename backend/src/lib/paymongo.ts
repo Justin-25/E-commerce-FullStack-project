@@ -150,6 +150,27 @@ export class PayMongoGateway implements PaymentGateway {
     });
   }
 
+  // --- setup only (milestone 9a: `npm run paymongo:webhook`), not part of checkout ---
+
+  /** The account's webhooks (the events they send, where, and whether they're on). */
+  async listWebhooks(): Promise<WebhookInfo[]> {
+    const data = ((await this.call("GET", "/v1/webhooks")) as { data?: unknown }).data;
+    if (!Array.isArray(data)) throw new Error("PayMongo: unexpected webhook list response");
+    return data.flatMap((d) => {
+      const w = readWebhook(d);
+      return w ? [w] : [];
+    });
+  }
+
+  /** Creates a webhook. PayMongo returns its signing secret (whsk_…) only in this answer. */
+  async createWebhook(url: string, events: string[]): Promise<WebhookInfo & { secret: string }> {
+    const data = ((await this.call("POST", "/v1/webhooks", { data: { attributes: { url, events } } })) as { data?: unknown }).data;
+    const w = readWebhook(data);
+    const secret = (data as { attributes?: { secret_key?: unknown } } | undefined)?.attributes?.secret_key;
+    if (!w || typeof secret !== "string" || !/^whsk_\w+$/.test(secret)) throw new Error("PayMongo: unexpected webhook response");
+    return { ...w, secret };
+  }
+
   private async call(method: "GET" | "POST", path: string, json?: object): Promise<unknown> {
     let res: Response;
     try {
@@ -172,6 +193,22 @@ export class PayMongoGateway implements PaymentGateway {
     }
     return body;
   }
+}
+
+export interface WebhookInfo {
+  id: string;
+  url: string;
+  events: string[];
+  /** "enabled" or "disabled". */
+  status: string;
+  livemode: boolean;
+}
+
+function readWebhook(d: unknown): WebhookInfo | null {
+  const o = d as { id?: unknown; attributes?: { url?: unknown; events?: unknown; status?: unknown; livemode?: unknown } } | null;
+  const a = o?.attributes;
+  if (!o || typeof o.id !== "string" || !a || typeof a.url !== "string") return null;
+  return { id: o.id, url: a.url, events: Array.isArray(a.events) ? a.events.filter((e): e is string => typeof e === "string") : [], status: typeof a.status === "string" ? a.status : "unknown", livemode: a.livemode === true };
 }
 
 export class PayMongoError extends Error {

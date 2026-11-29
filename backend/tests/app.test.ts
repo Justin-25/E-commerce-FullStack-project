@@ -12,6 +12,9 @@ describe("GET /health (liveness)", () => {
     expect(res.status).toBe(200);
     expect(res.body.status).toBe("ok");
     expect(typeof res.body.uptimeSeconds).toBe("number");
+    expect(res.body.version).toBeNull(); // not deployed: no commit
+    // Deployed: the commit Render runs, so the deploy job can see the new code is live.
+    expect((await request(buildApp({ env: { RENDER_GIT_COMMIT: "ed6a9370c0ffee" } })).get("/health")).body.version).toBe("ed6a937");
     expect(res.headers["x-content-type-options"]).toBe("nosniff");
     expect(res.headers["strict-transport-security"]).toContain("max-age=");
     expect(res.headers["x-powered-by"]).toBeUndefined();

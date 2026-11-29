@@ -2,7 +2,7 @@ import type { Router } from "express";
 import { createApp } from "./app.js";
 import { loadConfig, loadEnvFile } from "./config/env.js";
 import { createHibpCheck } from "./lib/breachedPasswords.js";
-import { DevOutbox } from "./lib/email.js";
+import { createEmailSender } from "./lib/email.js";
 import { MemoryKv, RedisKv } from "./lib/kv.js";
 import { createLogger } from "./lib/logger.js";
 import { createPrisma } from "./lib/prisma.js";
@@ -93,7 +93,7 @@ function every(ms: number, name: string, run: () => Promise<unknown>) {
 }
 const FIFTEEN_MINUTES = 15 * 60_000;
 if (prisma) {
-  const email = new DevOutbox(logger); // config refuses this in production; a real provider comes in milestone 9
+  const email = createEmailSender(config, logger); // Brevo in production (the config refuses the dev outbox there)
   const authService = new AuthService({ prisma, kv, email, tokens, config, isBreached: createHibpCheck({ logger }), logger });
   const security = new SecurityService({ prisma, kv, email, config, logger });
   const identity = config.GOOGLE_CLIENT_ID && config.GOOGLE_CLIENT_SECRET ? createGoogleIdentity(config.GOOGLE_CLIENT_ID, config.GOOGLE_CLIENT_SECRET) : null;

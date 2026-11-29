@@ -71,7 +71,7 @@ export function createApp({ config, logger, checks = {}, rateLimitStore, csrf = 
   app.use(originCheck(config.CORS_ORIGINS));
   app.use(csrf.protect);
 
-  app.use(healthRouter(checks, readinessTimeoutMs));
+  app.use(healthRouter(checks, readinessTimeoutMs, config.RENDER_GIT_COMMIT?.slice(0, 7) ?? null));
   for (const router of routers) app.use("/api/v1", router);
 
   app.use(notFound);

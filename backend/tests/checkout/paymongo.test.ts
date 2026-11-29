@@ -93,6 +93,19 @@ describe("PayMongoGateway", () => {
     await expect(gateway.createCheckout(request)).rejects.toBeInstanceOf(DependencyUnavailableError);
   });
 
+  it("creates the production webhook (setup): our URL and event, the secret read once; lists existing ones", async () => {
+    const hook = { id: "hook_abc123", type: "webhook", attributes: { livemode: false, secret_key: "whsk_TESTsecret123456", status: "enabled", url: "https://vendora-api.onrender.com/api/v1/webhooks/paymongo", events: ["checkout_session.payment.paid"] } };
+    const calls = stubFetch({ status: 200, json: { data: [hook, { id: 42 }] } }, { status: 200, json: { data: hook } }, { status: 200, json: { data: { ...hook, attributes: { ...hook.attributes, secret_key: undefined } } } });
+    const paymongo = new PayMongoGateway("sk_test_abcdefghijklmnop");
+    expect(await paymongo.listWebhooks()).toEqual([{ id: "hook_abc123", url: hook.attributes.url, events: ["checkout_session.payment.paid"], status: "enabled", livemode: false }]); // a malformed one is skipped
+    expect(await paymongo.createWebhook(hook.attributes.url, ["checkout_session.payment.paid"])).toMatchObject({ id: "hook_abc123", secret: "whsk_TESTsecret123456", livemode: false });
+    expect(calls.map((c) => `${c.method} ${c.url}`)).toEqual(["GET https://api.paymongo.com/v1/webhooks", "POST https://api.paymongo.com/v1/webhooks"]);
+    expect(calls[1]!.headers.authorization).toBe(`Basic ${Buffer.from("sk_test_abcdefghijklmnop:").toString("base64")}`);
+    expect(calls[1]!.body).toEqual({ data: { attributes: { url: hook.attributes.url, events: ["checkout_session.payment.paid"] } } });
+    // An answer without the secret is an error, not a webhook we can't verify.
+    await expect(paymongo.createWebhook(hook.attributes.url, ["checkout_session.payment.paid"])).rejects.toThrow(/unexpected webhook response/);
+  });
+
   it("lists a payment's refunds with plain ?payment_id= (the documented data.attributes.payment_id is refused live)", async () => {
     const calls = stubFetch({
       status: 200,

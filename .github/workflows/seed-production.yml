@@ -1,0 +1,42 @@
+name: Seed production demo data
+
+# Milestone 9a: brings the PRODUCTION database up to date (the same migrations as every deploy) and loads the demo
+# stores, products, shoppers' orders and reviews, so the live site has
+# something to show. Run by hand (Actions → this workflow → Run workflow). Safe to run again: it updates the same
+# rows (deal countdowns restart). Demo accounts have no password (nobody can sign in as them) and example.com
+# addresses (no email is ever sent to them). Demo payouts are skipped: they'd need the production encryption key,
+# which stays in Render only.
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: 'Type "seed production" to update the production database and load the demo data'
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  seed:
+    name: Seed the production database
+    if: inputs.confirm == 'seed production'
+    runs-on: ubuntu-latest
+    environment: production
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      DIRECT_URL: ${{ secrets.PROD_DIRECT_URL }}
+      DATABASE_URL: ${{ secrets.PROD_DIRECT_URL }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      # The first run creates the tables (before Render starts the API for the first time); later runs change nothing.
+      - run: npm run db:migrate
+      - run: npm run db:status
+      - run: npm run db:seed

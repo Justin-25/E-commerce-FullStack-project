@@ -51,6 +51,20 @@ describe("loadConfig", () => {
     expect(() => loadConfig(prod)).toThrow(/EMAIL_PROVIDER: the dev outbox prints codes in the log/);
   });
 
+  it("starts in production with Brevo set up; Brevo needs its key and a sender", () => {
+    const brevo = { ...prod, EMAIL_PROVIDER: "brevo", BREVO_API_KEY: "xkeysib-0123456789abcdef0123456789abcdef-TESTKEY", EMAIL_FROM: "vendora.ph.demo@gmail.com" };
+    expect(loadConfig(brevo)).toMatchObject({ EMAIL_PROVIDER: "brevo", EMAIL_FROM_NAME: "Vendora" });
+    expect(() => loadConfig({ ...brevo, BREVO_API_KEY: "" })).toThrow(/BREVO_API_KEY: is required to send email with Brevo/);
+    expect(() => loadConfig({ ...brevo, EMAIL_FROM: "" })).toThrow(/EMAIL_FROM: is required to send email with Brevo/);
+    expect(() => loadConfig({ ...brevo, BREVO_API_KEY: "not-a-brevo-key" })).toThrow(/BREVO_API_KEY: must be a Brevo API key/);
+  });
+
+  it("accepts the secret keys Render generates (standard base64), and the commit Render runs", () => {
+    const render = { ACCESS_TOKEN_SECRET: "Zm9vYmFy+/Zm9vYmFyZm9vYmFyZm9vYmFyZm9vYmFyZm9v=", CSRF_SECRET: "a".repeat(43), CODE_HASH_SECRET: "b".repeat(43), DATA_ENCRYPTION_KEY: "c".repeat(43) };
+    expect(loadConfig({ ...render, RENDER_GIT_COMMIT: "ed6a9370c0ffee" }).RENDER_GIT_COMMIT).toBe("ed6a9370c0ffee");
+    expect(() => loadConfig({ ...render, CSRF_SECRET: "a b".repeat(20) })).toThrow(/CSRF_SECRET: must be at least 32 random bytes/);
+  });
+
   it("never echoes the value of an invalid secret", () => {
     for (const env of [{ REDIS_URL: "not a url with password s3cr3t" }, { ACCESS_TOKEN_SECRET: "s3cr3t" }]) {
       try {

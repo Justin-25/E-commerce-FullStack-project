@@ -21,7 +21,8 @@
     "store:approve": "tsx scripts/approve-store.ts",
     "demo:payouts": "tsx scripts/demo-payouts.ts",
     "admin:create": "tsx scripts/admin.ts create",
-    "admin:remove": "tsx scripts/admin.ts remove"
+    "admin:remove": "tsx scripts/admin.ts remove",
+    "paymongo:webhook": "tsx scripts/paymongo-webhook.ts"
   },
   "type": "module",
   "private": "true",

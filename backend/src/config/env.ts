@@ -4,11 +4,12 @@ import { z } from "zod";
 // Empty values in .env (e.g. "DATABASE_URL=") mean "not set".
 const optional = <T extends z.ZodType>(schema: T) => z.preprocess((v) => (v === "" ? undefined : v), schema.optional());
 
-// A random key of at least 32 bytes, base64url-encoded. `npm run secrets` creates them in .env.
+// A random key of at least 32 bytes in base64url (`npm run secrets` creates them in .env) or standard base64 (what
+// Render generates in production: Node reads both alphabets as the same bytes).
 const secret = () =>
   z
     .string({ error: 'is missing (run "npm run secrets" to create it in .env)' })
-    .regex(/^[A-Za-z0-9_-]{43,}$/, 'must be at least 32 random bytes in base64url (run "npm run secrets")');
+    .regex(/^[A-Za-z0-9_+/-]{43,}={0,2}$/, 'must be at least 32 random bytes in base64url (run "npm run secrets")');
 
 export const SECRET_KEYS = ["ACCESS_TOKEN_SECRET", "CSRF_SECRET", "CODE_HASH_SECRET", "DATA_ENCRYPTION_KEY"] as const;
 
@@ -38,8 +39,15 @@ const schema = z
     DATA_ENCRYPTION_KEY: secret(), // encrypts 2FA secrets (later: tax IDs, payout account numbers) in the database
     /** Stricter per-IP limit for sign-in, sign-up and code endpoints (per 15 minutes). */
     AUTH_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(30),
-    /** "outbox" prints emails in the API terminal (development only). A real provider comes in milestone 9. */
-    EMAIL_PROVIDER: z.enum(["outbox"]).default("outbox"),
+    /** "outbox" prints emails in the API terminal (development only); "brevo" sends them (milestone 9). */
+    EMAIL_PROVIDER: z.enum(["outbox", "brevo"]).default("outbox"),
+    /** Brevo → SMTP & API → API keys (xkeysib-…). */
+    BREVO_API_KEY: optional(z.string().regex(/^xkeysib-[A-Za-z0-9-]{20,}$/, "must be a Brevo API key (xkeysib-…)")),
+    /** The sender address, verified in Brevo (Senders, domains & dedicated IPs → Senders). */
+    EMAIL_FROM: optional(z.email({ error: "must be an email address" })),
+    EMAIL_FROM_NAME: z.preprocess((v) => (v === "" ? undefined : v), z.string().trim().min(1).max(70).default("Vendora")),
+    /** Set by Render to the commit being run; /health shows it so a deploy can be checked. */
+    RENDER_GIT_COMMIT: optional(z.string().regex(/^[0-9a-f]{7,40}$/, "must be a git commit id")),
     /**
      * Which hosting provider's location headers to trust for "Manila, PH" in the device and activity lists.
      * Only set this when the API really runs behind that provider; otherwise visitors could fake the headers.
@@ -74,6 +82,11 @@ const schema = z
   .superRefine((env, ctx) => {
     if (new Set(SECRET_KEYS.map((k) => env[k])).size !== SECRET_KEYS.length) {
       ctx.addIssue({ code: "custom", path: ["ACCESS_TOKEN_SECRET"], message: "each secret key must be different" });
+    }
+    if (env.EMAIL_PROVIDER === "brevo") {
+      for (const key of ["BREVO_API_KEY", "EMAIL_FROM"] as const) {
+        if (!env[key]) ctx.addIssue({ code: "custom", path: [key], message: "is required to send email with Brevo" });
+      }
     }
     if (Boolean(env.GOOGLE_CLIENT_ID) !== Boolean(env.GOOGLE_CLIENT_SECRET)) {
       ctx.addIssue({ code: "custom", path: ["GOOGLE_CLIENT_SECRET"], message: "set both GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET, or neither" });

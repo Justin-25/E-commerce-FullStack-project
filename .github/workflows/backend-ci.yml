@@ -55,3 +55,56 @@ jobs:
       - run: npm run db:seed
       - run: npm run db:status
       - run: npm run build
+
+  # Milestone 9a: after CI passes on main, update the production database, start the Render deploy and wait until
+  # the new version answers. Skipped until production is set up (the PROD_API_URL variable in the "production"
+  # environment). Secrets live in GitHub (Settings → Environments → production), never in this file.
+  deploy:
+    name: Migrate production, deploy to Render, wait until live
+    needs: check
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.PROD_API_URL != ''
+    runs-on: ubuntu-latest
+    environment: production
+    # One deploy at a time, in order (a later push waits instead of racing this one).
+    concurrency:
+      group: production-deploy
+      cancel-in-progress: false
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      # Before the new code starts. Migrations only add (tables, columns, rules), so the code still running works
+      # with them; a change that removes something is done in two deploys (stop using it, then remove it).
+      - name: Migrate the production database
+        run: npm run db:migrate && npm run db:status
+        env:
+          DIRECT_URL: ${{ secrets.PROD_DIRECT_URL }}
+      - name: Start the Render deploy
+        run: curl --fail --silent --show-error --output /dev/null -X POST "$HOOK"
+        env:
+          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+      # Render builds and swaps in the new version (a few minutes on the free plan). /health says which commit runs.
+      - name: Wait until the new version answers, then check it's ready
+        env:
+          API: ${{ vars.PROD_API_URL }}
+        run: |
+          want="${GITHUB_SHA::7}"
+          for i in $(seq 1 60); do
+            got=$(curl --silent --max-time 70 "$API/health" | node -e 'let s="";process.stdin.on("data",(d)=>(s+=d)).on("end",()=>{try{console.log(JSON.parse(s).version??"")}catch{console.log("")}})')
+            if [ "$got" = "$want" ]; then
+              echo "Live: $want"
+              curl --fail --silent --show-error --max-time 30 "$API/ready"
+              exit 0
+            fi
+            echo "Waiting ($i/60): running ${got:-nothing yet}"
+            sleep 20
+          done
+          echo "The new version didn't go live within 20 minutes: check the deploy in Render."
+          exit 1

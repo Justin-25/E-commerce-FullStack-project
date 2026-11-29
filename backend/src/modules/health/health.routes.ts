@@ -13,12 +13,13 @@ const withTimeout = <T>(promise: Promise<T>, ms: number): Promise<T> => {
   return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
 };
 
-export function healthRouter(checks: ReadinessChecks, timeoutMs = 2000): Router {
+/** `version`: the commit being run (Render sets it), so a deploy can check the new code is live. */
+export function healthRouter(checks: ReadinessChecks, timeoutMs = 2000, version: string | null = null): Router {
   const router = Router();
 
   // Liveness: the process is up. No dependencies → always fast.
   router.get("/health", (_req, res) => {
-    res.json({ status: "ok", uptimeSeconds: Math.round(process.uptime() * 10) / 10 });
+    res.json({ status: "ok", uptimeSeconds: Math.round(process.uptime() * 10) / 10, version });
   });
 
   // Readiness: every configured dependency answers within the timeout.

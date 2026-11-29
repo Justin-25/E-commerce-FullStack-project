@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Vendora API
-  version: 0.22.0
+  version: 0.23.0
   description: |
     Backend for Vendora, a multi-vendor marketplace (Philippines, prices in ₱).
     Platform basics (milestone 1): health checks, the error format, request IDs and rate limiting.
@@ -84,7 +84,7 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Health" }
-              example: { status: ok, uptimeSeconds: 12.4 }
+              example: { status: ok, uptimeSeconds: 12.4, version: ed6a937 }
 
   /ready:
     get:
@@ -3543,10 +3543,11 @@ components:
                   - { type: object, required: [title, imageUrl], properties: { title: { type: string }, imageUrl: { type: [string, "null"] } } }
     Health:
       type: object
-      required: [status, uptimeSeconds]
+      required: [status, uptimeSeconds, version]
       properties:
         status: { type: string, const: ok }
         uptimeSeconds: { type: number }
+        version: { type: [string, "null"], description: "The commit being run (the first 7 characters; milestone 9a), so a deploy can check the new code is live. null when not deployed.", example: ed6a937 }
 
     Readiness:
       type: object
