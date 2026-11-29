@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { CHAT_SCOPES, QUESTION_MAX_CHARS } from "./assistant.service.js";
 
-/** Which kind of chat: the shopping assistant (default) or "Ask your data" in Seller Center. */
+/** Which kind of chat: the shopping assistant (default), or "Ask your data" for sellers or admins. */
 const scope = z.enum(CHAT_SCOPES, { error: "Unknown kind of chat" });
 export const scopeQuerySchema = z.object({ scope: scope.default("shopper") });
 

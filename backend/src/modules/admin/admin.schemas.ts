@@ -141,7 +141,7 @@ export const suspendStoreSchema = z.strictObject({
 /** "Rename store": the same rules as a seller's own store name. */
 export const renameStoreSchema = z.strictObject({ name: storeDetailsSchema.shape.name });
 
-export const AUDIT_AREAS = ["stores", "users", "payouts", "refunds", "listings", "admins"] as const;
+export const AUDIT_AREAS = ["stores", "users", "payouts", "refunds", "listings", "admins", "ai"] as const;
 export type AuditArea = (typeof AUDIT_AREAS)[number];
 export const AUDIT_PAGE_SIZE = 50;
 const manilaDate = z

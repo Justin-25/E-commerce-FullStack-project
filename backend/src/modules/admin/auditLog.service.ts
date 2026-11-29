@@ -9,7 +9,8 @@ const AREA_PREFIXES: Record<AuditArea, string[]> = {
   payouts: ["payout.", "payout_account."],
   refunds: ["refund."],
   listings: ["product."],
-  admins: ["admin."]
+  admins: ["admin."],
+  ai: ["ai."]
 };
 /** "2026-11-27" (a Philippine day) → its first moment. */
 const manilaDayStart = (day: string) => new Date(Date.parse(`${day}T00:00:00+08:00`));
@@ -75,6 +76,12 @@ function summary(action: string, label: string, m: Meta): string {
       return `Changed the admin roles of ${it}`;
     case "admin.remove":
       return `Removed ${it} as an admin`;
+    case "ai.ask": {
+      // "Asked Vendora AI: "Which sellers shipped late?" · late shipping" (the question and the lookups that ran).
+      const ran = Array.isArray(m?.lookups) ? (m.lookups as unknown[]).filter((x): x is string => typeof x === "string") : [];
+      const outcome = str(m, "outcome");
+      return `Asked Vendora AI: “${str(m, "question")}”${ran.length ? ` · ${ran.map((x) => x.replace(/_/g, " ")).join(", ")}` : " · no lookups"}${outcome && outcome !== "answered" ? ` (${outcome})` : ""}`;
+    }
     default:
       return label ? `${action} · ${label}` : action;
   }

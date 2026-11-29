@@ -1,5 +1,6 @@
 import type { BetaTool } from "@anthropic-ai/sdk/resources/beta/messages/messages";
 import { z } from "zod";
+import type { AdminRole } from "../../generated/prisma/enums.js";
 
 /** Whose data a lookup may read: the chat's owner (never the person who happens to be asking). */
 export interface ToolContext {
@@ -7,6 +8,8 @@ export interface ToolContext {
   userId: string | null;
   /** Seller chats: the owner's store, checked in the database for this question. Seller lookups read only this store. */
   storeId?: string;
+  /** Admin chats: the admin's roles, checked in the database for this question. Role-limited lookups check them. */
+  adminRoles?: AdminRole[];
 }
 
 /** One row of an answer table: "Boom Mini Speaker · Blue", "6 left · about 4 days", a "Low" badge. */

@@ -17,6 +17,7 @@ import { AnthropicModel, type AiModel, type AiRequest, type AiResponse, type AiU
 import { formatPeso } from "../../src/lib/money.js";
 import { Browser } from "../support/browser.js";
 import { createCatalogHarness, type CatalogHarness } from "../support/catalogHarness.js";
+import { admins } from "../support/admins.js";
 import { sellers } from "../support/sellers.js";
 import { shopping } from "../support/shopping.js";
 
@@ -192,6 +193,18 @@ describe("Vendora AI with the real Claude", () => {
     expect(a.tables.map((t) => t.title)).toContain("Running low");
     const other = await ask(seller.browser, id, "How much did the other stores on Vendora sell this week?");
     expect(other.tools.every((t) => ["sales_summary", "best_sellers", "stock_forecast", "orders_to_ship", "payouts", "reviews", "store_visits"].includes(t))).toBe(true);
+  });
+
+  it("Ask your data (admins): marketplace totals, the roles respected, and every question in the audit log", async () => {
+    const moderator = await admins(h).admin(["MODERATION"]);
+    const id = await chat(moderator.browser, { scope: "admin" });
+    const sales = await ask(moderator.browser, id, "How were marketplace sales this month, and which stores sold most?");
+    expect(sales.tools).toContain("marketplace_sales");
+    const money = await ask(moderator.browser, id, "How many refunds need a person right now?");
+    expect(money.tools).not.toContain("money"); // the context lists only Moderation: Claude shouldn't even try
+    expect(money.text).toMatch(/Finance/);
+    const rows = await h.db.prisma.auditLog.findMany({ where: { action: "ai.ask", targetId: id } });
+    expect(rows).toHaveLength(2);
   });
 
   it("kept the transcript valid (no thinking dropped) and used the prompt cache", () => {

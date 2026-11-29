@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Vendora API
-  version: 0.20.0
+  version: 0.21.0
   description: |
     Backend for Vendora, a multi-vendor marketplace (Philippines, prices in ₱).
     Platform basics (milestone 1): health checks, the error format, request IDs and rate limiting.
@@ -11,7 +11,7 @@ info:
     Account security (milestone 3d): "Confirm it's you", signed-in devices, security activity, change email.
     Google sign-in (milestone 3e): "Continue with Google" (authorization code + PKCE), connect and disconnect.
     Catalog (milestone 4a): categories, product search with filters and sort, product pages.
-    Vendora AI (milestone 8a): the shopper assistant, answers streamed as server-sent events; "Ask your data" in Seller Center (8b-1).
+    Vendora AI (milestone 8a): the shopper assistant, answers streamed as server-sent events; "Ask your data" for sellers (8b-1) and admins (8b-2).
     Money is always an integer number of centavos (₱7,499 = 749900).
 
     **How signing in works**
@@ -65,7 +65,7 @@ tags:
       (payouts and refunds), MODERATION (reported listings, warnings). Every action, and every look at sensitive data, is written to the audit
       log; actions that move or decide where money goes also need "Confirm it's you".
   - name: ai
-    description: Vendora AI, the shopping assistant (milestone 8a; signed in or out) and "Ask your data" in Seller Center (8b-1; the seller's own store). Answers stream as server-sent events.
+    description: Vendora AI, the shopping assistant (milestone 8a; signed in or out) "Ask your data" in Seller Center (8b-1; the seller's own store) and for admins (8b-2; marketplace totals by role, audit-logged). Answers stream as server-sent events.
 
 paths:
   /health:
@@ -2860,7 +2860,7 @@ paths:
       tags: [admin]
       security: [{ accessCookie: [] }]
       parameters:
-        - { name: area, in: query, schema: { type: string, enum: [stores, users, payouts, refunds, listings, admins] } }
+        - { name: area, in: query, schema: { type: string, enum: [stores, users, payouts, refunds, listings, admins, ai] }, description: 'ai: admin questions to Vendora AI (8b-2).' }
         - { name: actor, in: query, schema: { type: string, format: uuid } }
         - { name: target, in: query, schema: { type: string, format: uuid } }
         - { name: from, in: query, schema: { type: string, format: date, example: 2026-11-27 } }
@@ -3245,7 +3245,7 @@ paths:
       operationId: getAiStatus
       tags: [ai]
       parameters:
-        - { name: scope, in: query, schema: { type: string, enum: [shopper, seller], default: shopper }, description: 'shopper: the shopping assistant; seller: "Ask your data" in Seller Center (Seller Center access needed: 401 signed out, 403 otherwise).' }
+        - { name: scope, in: query, schema: { type: string, enum: [shopper, seller, admin], default: shopper }, description: 'shopper: the shopping assistant; seller: "Ask your data" in Seller Center (Seller Center access needed); admin: "Ask your data" for admins (the admin pages'' access needed). 401 signed out, 403 otherwise.' }
       responses:
         "200":
           description: The assistant's state for this person.
@@ -3253,7 +3253,7 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403":
-          description: 'FORBIDDEN (seller chats) - no Seller Center access (`details.reason` not_a_seller, two_factor_required, admin_account).'
+          description: 'FORBIDDEN (seller or admin chats) - no Seller Center or admin access (`details.reason` not_a_seller, admin_account, not_an_admin, two_factor_required).'
           content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
         "503": { $ref: "#/components/responses/ServiceUnavailable" }
 
@@ -3264,7 +3264,7 @@ paths:
       operationId: listAiConversations
       tags: [ai]
       parameters:
-        - { name: scope, in: query, schema: { type: string, enum: [shopper, seller], default: shopper }, description: 'shopper: the shopping assistant; seller: "Ask your data" in Seller Center (Seller Center access needed: 401 signed out, 403 otherwise).' }
+        - { name: scope, in: query, schema: { type: string, enum: [shopper, seller, admin], default: shopper }, description: 'shopper: the shopping assistant; seller: "Ask your data" in Seller Center (Seller Center access needed); admin: "Ask your data" for admins (the admin pages'' access needed). 401 signed out, 403 otherwise.' }
       responses:
         "200":
           description: Chats, newest first.
@@ -3274,7 +3274,7 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403":
-          description: FORBIDDEN (seller chats) - no Seller Center access.
+          description: FORBIDDEN (seller or admin chats) - no Seller Center or admin access.
           content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
     post:
       summary: Start a chat
@@ -3284,7 +3284,11 @@ paths:
         can answer product and policy questions only. With `productId` ("Ask about this product"), the chat knows which
         product page it came from; that product must be on sale (404 otherwise).
         With `scope: seller` it's "Ask your data" in Seller Center: it needs Seller Center access (401 signed out, 403 otherwise;
-        checked again on every question) and answers only about the seller's own store, never naming buyers.
+        checked again on every question) and answers only about the seller's own store, never naming buyers. With
+        `scope: admin` it's "Ask your data" for admins: the admin pages' access (an admin with two-step verification,
+        checked on every question), marketplace totals only; money needs Finance, reports Moderation, applications and
+        users Support (a lookup without the role answers `needs_role`); every question is written to the audit log
+        (action `ai.ask`: the question, the lookups that ran and whether it was answered, stopped or failed).
       operationId: startAiConversation
       tags: [ai]
       security: [{}, { accessCookie: [], csrfHeader: [] }]
@@ -3295,7 +3299,7 @@ paths:
               type: object
               additionalProperties: false
               properties:
-                scope: { type: string, enum: [shopper, seller], default: shopper }
+                scope: { type: string, enum: [shopper, seller, admin], default: shopper }
                 productId: { type: string, format: uuid, description: Shopper chats only. }
       responses:
         "201":
@@ -3306,7 +3310,7 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403":
-          description: CSRF_INVALID, or FORBIDDEN for a seller chat without Seller Center access.
+          description: CSRF_INVALID, or FORBIDDEN for a seller or admin chat without that access.
           content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
         "404": { $ref: "#/components/responses/NotFound" }
         "503":
@@ -3388,7 +3392,7 @@ paths:
               example: "event: status\ndata: {\"text\":\"Searching products…\"}\n\nevent: text\ndata: {\"delta\":\"Try the \"}\n\nevent: done\ndata: {\"messageId\":\"0193…\",\"suggestions\":[\"Compare these\"],\"questionsLeftToday\":9,\"questionsLeftInChat\":19}\n\n"
         "400": { $ref: "#/components/responses/BadRequest" }
         "403":
-          description: CSRF_INVALID, or FORBIDDEN in a seller chat whose owner lost Seller Center access.
+          description: CSRF_INVALID, or FORBIDDEN in a seller or admin chat whose owner lost that access.
           content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
         "404": { $ref: "#/components/responses/NotFound" }
         "409":
@@ -3441,12 +3445,12 @@ components:
       type: object
       required: [scope, available, reason, resting, signedIn, questionsPerDay, questionsLeftToday, questionsPerChat, resetsInSeconds]
       properties:
-        scope: { type: string, enum: [shopper, seller] }
+        scope: { type: string, enum: [shopper, seller, admin] }
         available: { type: boolean }
         reason: { type: [string, "null"], enum: [ai_off, ai_resting, ai_daily_limit, null], description: Why it can't be used now (null when available). }
         resting: { type: boolean, description: "Today's spending cap is used up." }
         signedIn: { type: boolean }
-        questionsPerDay: { type: integer, description: 10 signed out (per network address), 30 signed in, 50 in seller chats. }
+        questionsPerDay: { type: integer, description: 10 signed out (per network address), 30 signed in, 50 in seller and admin chats. }
         questionsLeftToday: { type: integer }
         questionsPerChat: { type: integer, const: 20 }
         resetsInSeconds: { type: [integer, "null"], description: Until midnight in Manila, when it isn't available. }
@@ -3455,7 +3459,7 @@ components:
       required: [id, scope, title, productId, signedIn, questionCount, questionsLeft, createdAt, lastMessageAt]
       properties:
         id: { type: string, format: uuid }
-        scope: { type: string, enum: [shopper, seller] }
+        scope: { type: string, enum: [shopper, seller, admin] }
         title: { type: [string, "null"], description: The first question, shortened (null before it). }
         productId: { type: [string, "null"], format: uuid, description: '"Ask about this product": the product page it came from.' }
         signedIn: { type: boolean, description: The chat belongs to an account (false = this browser; no orders or cart). }

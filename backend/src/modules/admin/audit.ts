@@ -7,7 +7,7 @@ export interface AuditEntry {
   actorId: string | null;
   /** "store.approve", "store.view_tin", "payout_account.verify"… */
   action: string;
-  targetType: "store" | "store_document" | "payout_account" | "user" | "payout" | "refund" | "product";
+  targetType: "store" | "store_document" | "payout_account" | "user" | "payout" | "refund" | "product" | "ai_conversation";
   targetId: string | null;
   metadata?: Prisma.InputJsonValue;
   ip?: string | null;

@@ -15,7 +15,8 @@ const VISITOR_TOKEN = /^[A-Za-z0-9_-]{43}$/;
  * - signed in, chats belong to the account and can use its orders and cart;
  * - signed out, a chat belongs to this browser through a random httpOnly cookie (only its hash is stored)
  *   and can only answer product and policy questions.
- * Seller chats (8b-1, `scope: "seller"`, "Ask your data") need Seller Center access and see only the seller's store.
+ * Seller chats (8b-1, `scope: "seller"`, "Ask your data") need Seller Center access and see only the seller's store;
+ * admin chats (8b-2, `scope: "admin"`) need the admin pages' access, follow the admin's roles and are audit-logged.
  * Changes are CSRF-checked app-wide. Answers stream as server-sent events (POST …/messages); every limit
  * and permission is checked before the stream opens, so those come back as normal JSON errors.
  */
@@ -32,7 +33,8 @@ export function aiRouter({ assistant, guards, config }: { assistant: AssistantSe
   const requester = (req: Request, token = visitorToken(req)): Requester => ({
     userId: req.auth?.userId ?? null,
     visitorHash: token ? sha256Hex(token) : null,
-    ipKey: ipKeyGenerator(req.ip ?? "unknown", 56)
+    ipKey: ipKeyGenerator(req.ip ?? "unknown", 56),
+    ip: req.ip ?? null
   });
   const live: RequestHandler = (_req, res, next) => {
     privateNoStore(res);

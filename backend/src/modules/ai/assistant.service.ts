@@ -7,12 +7,15 @@ import type { Logger } from "../../lib/logger.js";
 import type { CartService } from "../cart/cart.service.js";
 import type { CatalogService } from "../catalog/catalog.service.js";
 import type { OrderService } from "../orders/orders.service.js";
+import { adminUser } from "../admin/access.js";
+import { audit } from "../admin/audit.js";
 import { sellerStore } from "../seller/access.js";
 import type { PayoutService } from "../seller/payouts.service.js";
 import type { VisitService } from "../stores/visits.js";
 import { linkedRefs, resolveCards, type CardRefs, type Cards } from "./cards.js";
 import { QUESTIONS_PER_DAY, type AiLimits, type Asker } from "./limits.js";
-import { SELLER_SYSTEM, SHOPPER_SYSTEM } from "./prompts.js";
+import { adminTools } from "./adminTools.js";
+import { ADMIN_SYSTEM, SELLER_SYSTEM, SHOPPER_SYSTEM } from "./prompts.js";
 import { sellerTools } from "./sellerTools.js";
 import { shopperTools } from "./shopperTools.js";
 import { clip, toolDefinitions, WithTable, type AiTool, type AnswerTable, type ToolContext } from "./tools.js";
@@ -59,12 +62,15 @@ export interface Requester {
   visitorHash: string | null;
   /** For the signed-out daily limit: the address, IPv6 grouped by /56. */
   ipKey: string;
+  /** The full address, for the audit log of admin questions. */
+  ip?: string | null;
 }
 
-/** The kinds of chat: the shopping assistant (8a) and "Ask your data" in Seller Center (8b-1). */
-export const CHAT_SCOPES = ["shopper", "seller"] as const;
+/** The kinds of chat: the shopping assistant (8a), and "Ask your data" for sellers (8b-1) and admins (8b-2). */
+export const CHAT_SCOPES = ["shopper", "seller", "admin"] as const;
 export type ChatScope = (typeof CHAT_SCOPES)[number];
-const SCOPE: Record<ChatScope, AiScope> = { shopper: "SHOPPER", seller: "SELLER" };
+const SCOPE: Record<ChatScope, AiScope> = { shopper: "SHOPPER", seller: "SELLER", admin: "ADMIN" };
+const ROLE_NAME = { SUPPORT: "Support", FINANCE: "Finance", MODERATION: "Moderation" } as const;
 
 /** What a chat's owner may do right now, checked in the database for every question. */
 interface Access {
@@ -81,6 +87,8 @@ export interface Turn {
   question: string;
   questionsLeftToday: number;
   questionsLeftInChat: number;
+  /** For the audit log (admin chats). */
+  ip: string | null;
 }
 
 /** One kind of chat: fixed instructions and lookups (identical for the whole life of a chat), and who may use it. */
@@ -93,6 +101,8 @@ interface Scope {
   declined: string;
   access(c: { userId: string | null }): Promise<Access>;
   suggestions(cards: Cards, signedIn: boolean): string[];
+  /** Admin chats: every question is written to the audit log, with the lookups that ran. */
+  audited?: boolean;
 }
 
 const notFound = () => new AppError(404, "NOT_FOUND", "This chat doesn't exist or was deleted.");
@@ -103,7 +113,8 @@ const chatFull = () =>
 const busy = () => new AppError(409, "CONFLICT", "Vendora AI is still answering your last question.", { details: { reason: "answer_in_progress" } });
 
 /**
- * Vendora AI (milestone 8a: the shopper assistant). Claude answers; our code decides what it may see.
+ * Vendora AI: the shopper assistant (8a) and "Ask your data" for sellers (8b-1) and admins (8b-2). Claude
+ * answers; our code decides what it may see.
  *
  * Each question runs a small loop: Claude streams its answer and may ask for lookups (tools); we check each
  * request, run it with the chat OWNER's permissions, send the result back, and repeat (at most
@@ -157,6 +168,21 @@ export class AssistantService {
           return { ctx: { userId: c.userId, storeId: store.id }, context: [`Seller Center chat for the store "${store.name}".${status} Lookups only see this store.`] };
         },
         suggestions: () => ["Best sellers this month?", "What's running low?", "Compare with last week"]
+      }),
+      ADMIN: kind(ADMIN_SYSTEM, adminTools({ prisma: deps.prisma, ...(deps.now ? { now: deps.now } : {}) }), {
+        staff: true,
+        audited: true,
+        declined: "Sorry, I can't help with that one. I can answer questions about the marketplace's sales, shipping, stores and (with your roles) applications, users, money and reports.",
+        // The admin pages' own door, every question: a removed or suspended admin can't keep asking, and roles are current.
+        access: async (c) => {
+          if (!c.userId) throw notFound();
+          const admin = await adminUser(this.deps.prisma, c.userId);
+          return {
+            ctx: { userId: c.userId, adminRoles: admin.roles },
+            context: [`Admin "Ask your data" chat about the whole marketplace. This admin's roles: ${admin.roles.map((r) => ROLE_NAME[r]).join(", ")}.`]
+          };
+        },
+        suggestions: () => ["Late shippers this week?", "Sales by region?", "What's waiting for admins?"]
       })
     };
   }
@@ -321,7 +347,7 @@ export class AssistantService {
       const fresh = await this.deps.prisma.aiConversation.findUnique({ where: { id }, select: { questionCount: true } });
       throw fresh && fresh.questionCount >= MAX_QUESTIONS_PER_CHAT ? chatFull() : busy();
     }
-    return { conversation: c, access, question, questionsLeftToday: left, questionsLeftInChat: MAX_QUESTIONS_PER_CHAT - c.questionCount - 1 };
+    return { conversation: c, access, question, questionsLeftToday: left, questionsLeftInChat: MAX_QUESTIONS_PER_CHAT - c.questionCount - 1, ip: req.ip ?? null };
   }
 
   /**
@@ -330,10 +356,13 @@ export class AssistantService {
    */
   async answer(turn: Turn, emit: (event: ChatEvent) => void, signal: AbortSignal): Promise<void> {
     const id = turn.conversation.id;
+    const ran: string[] = []; // the lookups that ran, for the audit log
+    let outcome: "answered" | "stopped" | "failed" = "answered";
     try {
-      await this.run(turn, emit, signal);
+      await this.run(turn, emit, signal, ran);
     } catch (err) {
-      if (err instanceof AiAbortedError || signal.aborted) {
+      outcome = err instanceof AiAbortedError || signal.aborted ? "stopped" : "failed";
+      if (outcome === "stopped") {
         this.deps.logger?.info({ conversationId: id }, "an AI answer was stopped (the chat was closed)");
       } else if (err instanceof AiUnavailableError) {
         this.deps.logger?.warn({ err, status: err.status, conversationId: id }, "Claude didn't answer");
@@ -343,13 +372,24 @@ export class AssistantService {
         emit({ type: "error", message: CANNED.failed });
       }
     } finally {
+      // Admin questions: one audit entry each, when the answer ends (also stopped or failed), with what was looked at.
+      if (this.scope(turn.conversation.scope).audited) {
+        await audit(this.deps.prisma, {
+          actorId: turn.conversation.userId,
+          action: "ai.ask",
+          targetType: "ai_conversation",
+          targetId: id,
+          metadata: { question: clip(turn.question, 300), lookups: [...new Set(ran)], outcome },
+          ip: turn.ip
+        }).catch((err: unknown) => this.deps.logger?.error({ err, conversationId: id }, "writing the audit entry of an AI question failed"));
+      }
       await this.deps.prisma.aiConversation
         .updateMany({ where: { id }, data: { busyUntil: null, lastMessageAt: this.now() } })
         .catch((err: unknown) => this.deps.logger?.error({ err, conversationId: id }, "releasing an AI chat failed"));
     }
   }
 
-  private async run(turn: Turn, emit: (event: ChatEvent) => void, signal: AbortSignal): Promise<void> {
+  private async run(turn: Turn, emit: (event: ChatEvent) => void, signal: AbortSignal, ran: string[]): Promise<void> {
     const { prisma, limits, logger } = this.deps;
     const model = this.model();
     const c = turn.conversation;
@@ -422,7 +462,7 @@ export class AssistantService {
         rounds++;
         const resultSeq = seq; // the results message's position names its tables ("t7-1")
         const results: BetaContentBlockParam[] = await Promise.all(
-          calls.map((call, i) => this.runTool(scope, call, ctx, emit, (table) => {
+          calls.map((call, i) => this.runTool(scope, call, ctx, emit, ran, (table) => {
             const tableId = `t${resultSeq}-${i + 1}`;
             tables.set(tableId, { id: tableId, ...table });
             return tableId;
@@ -481,6 +521,7 @@ export class AssistantService {
     call: BetaToolUseBlock,
     ctx: ToolContext,
     emit: (event: ChatEvent) => void,
+    ran: string[],
     keepTable: (table: Omit<AnswerTable, "id">) => string
   ): Promise<BetaToolResultBlockParam> {
     const result = (content: string, isError = false): BetaToolResultBlockParam => ({ type: "tool_result", tool_use_id: call.id, content, ...(isError ? { is_error: true } : {}) });
@@ -489,6 +530,7 @@ export class AssistantService {
     const parsed = tool.input.safeParse(call.input);
     if (!parsed.success) return result(`Invalid input: ${parsed.error.issues.map((i) => `${i.path.join(".") || "input"}: ${i.message}`).join("; ")}`, true);
     emit({ type: "status", text: tool.status });
+    ran.push(call.name);
     try {
       const out = await tool.run(parsed.data, ctx);
       if (out instanceof WithTable) return result(JSON.stringify(out.table.rows.length ? { ...out.data, table_id: keepTable(out.table) } : out.data));
