@@ -11,7 +11,7 @@
 >
 > The CHECK safety rules are listed at the end of the migration SQL.
 
-PostgreSQL (Neon), accessed with Prisma. **31 tables in 5 areas (30 from milestone 2, plus `trusted_devices` added in milestone 3c), and 2 more for the AI assistant in milestone 8 (38 in all by milestone 8a, with the later additions listed below).** Short-lived security data (lockouts, rate limits, revoked tokens) lives in Redis, not here.
+PostgreSQL (Neon), accessed with Prisma. **31 tables in 5 areas (30 from milestone 2, plus `trusted_devices` added in milestone 3c), and 3 more for the AI assistant in milestone 8 (38 in all by milestone 8a, 39 with `listing_checks` in 8c, with the later additions listed below).** Short-lived security data (lockouts, rate limits, revoked tokens) lives in Redis, not here.
 The diagrams use Mermaid: GitHub shows them as pictures, and in VS Code install the "Markdown Preview Mermaid Support" extension to see them.
 
 ## Ground rules
@@ -481,7 +481,7 @@ erDiagram
 - **A seller's balance is the sum of their ledger entries,** not a number that gets overwritten. Every peso can be traced to an order, fee, refund or payout, the way accounting systems do it.
   - Example: a ₱9,998 sale (+999800), the fee (−50000), and later a payout (−949800).
   - **Written at delivery** (milestone 6c), in the same transaction that marks the package delivered: a `SALE` line and a `FEE` line (none in a store's first 30 days), both available 7 days after delivery. A partial unique index, `(sellerOrderId, type) WHERE type IN ('SALE', 'FEE')`, allows one of each per package, so a package can never be credited twice. The migration wrote these lines for packages delivered before 6c.
-- **Admin actions always write an `audit_logs` row,** in the same transaction as the change; so does every look at a full TIN, a private document or a payout account number. Admin questions to Vendora AI (8b-2) are rows too (`ai.ask`, target `ai_conversation`, metadata: the question, the lookups that ran, the outcome), written when the answer ends, since they change nothing. `actorId` is null when a command on the server did it (`npm run store:approve`, `admin:create`). Newest first through `audit_logs_createdAt_idx`.
+- **Admin actions always write an `audit_logs` row,** in the same transaction as the change; so does every look at a full TIN, a private document or a payout account number. Admin questions to Vendora AI (8b-2) are rows too (`ai.ask`, target `ai_conversation`, metadata: the question, the lookups that ran, the outcome), written when the answer ends, since they change nothing. So are AI flags (8c: `product.ai_flag` with `actorId` null, the score, the reason and the model). `actorId` is null when a command on the server did it (`npm run store:approve`, `admin:create`). Newest first through `audit_logs_createdAt_idx`.
 - **Moderation** (milestone 7d, migration `20261203090000_moderation`): a shopper's report is a `product_flags` row (source BUYER_REPORT; CHECK: one of the form's reasons; `orderId` = their own order, if attached). A partial unique index allows one OPEN report per listing per shopper; a decided flag has `resolvedAt` (CHECK). A removed product keeps `removedAt`, `removedReason` (CHECK: required while REMOVED; the seller sees it) and `removedById`; Restore makes it ARCHIVED (inactive). `store_warnings` holds every warning (reason, listing, who, when, and `withdrawnAt` when a restore withdrew it); `stores.warningCount` counts the ones not withdrawn. Two warnings within 90 days suspend the store for 7 days: `suspendedCause` WARNINGS with `suspendedUntil`, which a job clears.
 - **Stores by Support** (milestone 7c-2, migration `20261201090000_stores_admin`): `stores.suspendedReason` is Support's reason, shown to the seller (CHECK `stores_suspended_reason_chk`: a store suspended by Support always has one). `store_slug_redirects` keeps a renamed store's old addresses: each redirects to the store forever and is reserved (the name checks look here too), so no other store can take a renamed store's old name. Renaming back to an old name deletes that row.
 - **Users by Support** (milestone 7c-1, migration `20261130090000_users_admin`): a suspended account has `suspendedAt`, `suspendedReason` (the person is told) and `suspendedById` (CHECK `users_suspended_chk`); a suspended store has `suspendedAt` and `suspendedCause` (ACCOUNT: its owner's account was suspended, and reactivating the account brings it back; ADMIN: Support, 7c-2; WARNINGS: 7d) (CHECK `stores_suspended_chk`). `two_factor_resets` holds Support's reset requests: the written identity check, who asked, a keyed hash of the owner's link, 24 hours; confirmed or cancelled, never both (CHECK). The rules only demand the facts while suspended (reactivating clears them; history lives in the audit log).
@@ -496,6 +496,7 @@ Built in milestone 8a (migration `20261205090000_ai_assistant`).
 erDiagram
   users ||--o{ ai_conversations : "owns (signed in)"
   products ||--o{ ai_conversations : "Ask about this product"
+  products ||--o| listing_checks : "Vendora AI's check (8c)"
   ai_conversations ||--o{ ai_messages : "transcript, in order"
   ai_conversations {
     uuid id PK
@@ -518,12 +519,24 @@ erDiagram
     jsonb cards "linked product ids and order numbers"
     int inputTokens "plus output, cache read, cache write"
   }
+  listing_checks {
+    uuid productId PK "one row per listing"
+    enum status "QUEUED, CHECKING, IDLE"
+    char64 fingerprint "what shoppers read now"
+    timestamptz dueAt "2 min after the last save; later after a failure"
+    char64 checkedFingerprint "what the last result is about"
+    int riskScore "0-100 (CHECK); null if declined"
+    varchar reason "a report reason or NONE (CHECK)"
+    text_array quotes "the listing's own words, at most 3"
+  }
 ```
 
 - A chat has **exactly one owner** (CHECK `ai_conversations_owner_chk`): an account, or, signed out, one browser (`visitorHash` is the SHA-256 of a random httpOnly cookie; the cookie itself is never stored). Signed-out chats are shopper chats only (CHECK `ai_conversations_visitor_chk`). At most 20 questions per chat (CHECK `ai_conversations_questions_chk`, also when two arrive at once).
 - `ai_messages` is the **transcript sent to Claude**, one row per API message in `seq` order (unique per chat), replayed byte for byte on every later question: append-only, because Claude's thinking blocks are only valid in the exact conversation that produced them. `content` is `json`, not `jsonb`: `jsonb` would reorder keys, changing what's replayed (and missing the prompt cache). CHECK `ai_messages_content_chk`: always a non-empty array, so a stored message can always be sent back. `text` is what the chat shows (the question, or the whole answer); lookup steps have none. `cards` keeps only ids and order numbers: the cards are read live.
 - Tokens per answer step are kept for cost reporting; the daily spending total itself lives in Redis (below).
-- Chats are deleted 30 days after `lastMessageAt` (messages cascade). Seller and admin scopes come in 8b.
+- Chats are deleted 30 days after `lastMessageAt` (messages cascade). Seller and admin scopes came in 8b (no new tables).
+- **AI listing checks** (8c, migration `20261206090000_listing_checks`): `listing_checks` keeps one row per listing, the latest result and whether new content waits. `fingerprint` is a SHA-256 of what shoppers read; a save queues a check only when it differs from `checkedFingerprint`. A job claims a row with a conditional update (QUEUED → CHECKING with `lockedUntil`, CHECK `listing_checks_checking_chk`), so two servers can't check one listing at once, and a crashed check is taken again after it. The result is written only if the fingerprint is still the one checked (a listing changed mid-check gets checked again instead). CHECK `listing_checks_result_chk`: a finished check says when and of what, and has a score unless Claude declined (then none).
+- A risky result is a `product_flags` row with source AI: no reporter or order, one of the report reasons or AI_DECLINED, and a score unless declined (CHECK `product_flags_ai_chk`); buyer reports never have a score (`product_flags_score_source_chk`). A partial unique index (`product_flags_one_open_ai`) allows one OPEN AI flag per listing: a new check updates it. Moderation's Keep / Remove close it with any reports.
 
 ## What lives in Redis instead
 

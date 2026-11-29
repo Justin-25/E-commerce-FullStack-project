@@ -68,6 +68,10 @@ function summary(action: string, label: string, m: Meta): string {
       return `Kept listing ${it}${m && m.warned ? " and warned the seller" : ""}`;
     case "product.remove":
       return `Removed listing ${it}${m && m.warned ? " and warned the seller" : ""}`;
+    case "product.ai_flag":
+      // System rows (8c): no admin did this; the listing stays live until Moderation decides.
+      if (m && m.declined) return `Vendora AI couldn't check listing ${it} and flagged it for a person`;
+      return `Vendora AI ${m && m.updated ? "updated its flag on" : "flagged"} listing ${it}${m && typeof m.riskScore === "number" ? ` (risk ${m.riskScore})` : ""}`;
     case "product.restore":
       return `Restored listing ${it}${m && m.warningWithdrawn ? " and withdrew the warning" : ""}`;
     case "admin.create":

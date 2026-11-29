@@ -9,6 +9,8 @@ const KEEP_SECONDS = 2 * 24 * 60 * 60;
 
 /** Questions per Philippine day: signed-out visitors (per network address), signed-in shoppers, sellers and admins (8b). */
 export const QUESTIONS_PER_DAY = { visitor: 10, shopper: 30, staff: 50 } as const;
+/** Listing checks per store per Philippine day (8c). */
+export const CHECKS_PER_STORE_PER_DAY = 20;
 
 /** Who is asking, for the daily count: a signed-in account, or a signed-out visitor's network address. */
 export type Asker = { kind: "user"; userId: string; perDay: number; bucket?: "staff" } | { kind: "visitor"; ipKey: string; perDay: number };
@@ -83,6 +85,20 @@ export class AiLimits {
   async questionsLeft(asker: Asker): Promise<number> {
     const used = Number((await this.deps.kv.get(this.questionKey(asker))) ?? 0);
     return Math.max(0, asker.perDay - used);
+  }
+
+  /** The next midnight in Manila (when the counts start again). */
+  nextDay(): Date {
+    return new Date(manilaDayStart(this.now()).getTime() + DAY_MS);
+  }
+
+  /**
+   * Counts one listing check (8c) for a store: false once today's are used up (the rest wait until tomorrow),
+   * so a seller re-saving listings all day can't use up the budget everyone shares.
+   */
+  async countCheck(storeId: string): Promise<boolean> {
+    const used = await this.deps.kv.increment(`ai:check:s:${storeId}:${manilaDay(this.now())}`, KEEP_SECONDS);
+    return used <= CHECKS_PER_STORE_PER_DAY;
   }
 
   /** Adds an answer's cost to today's total. */

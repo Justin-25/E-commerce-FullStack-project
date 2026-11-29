@@ -43,9 +43,9 @@ beforeAll(async () => {
 afterAll(async () => db?.close());
 
 describe("migration structure", () => {
-  it("creates all 38 tables (30 from milestone 2 + trusted_devices, refunds, store_daily_visits, two_factor_resets, store_slug_redirects, store_warnings, ai_conversations, ai_messages)", async () => {
+  it("creates all 39 tables (30 from milestone 2 + trusted_devices, refunds, store_daily_visits, two_factor_resets, store_slug_redirects, store_warnings, ai_conversations, ai_messages, listing_checks)", async () => {
     const { n } = await one<{ n: number }>(`SELECT count(*)::int AS n FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE'`);
-    expect(n).toBe(38);
+    expect(n).toBe(39);
   });
 
   it("really builds every index the migration declares", async () => {
@@ -62,11 +62,11 @@ describe("migration structure", () => {
     }
   });
 
-  it("has the 65 foreign keys and 66 safety (CHECK) rules", async () => {
+  it("has the 66 foreign keys and 74 safety (CHECK) rules", async () => {
     const fk = await one<{ n: number }>(`SELECT count(*)::int AS n FROM information_schema.table_constraints WHERE constraint_schema = 'public' AND constraint_type = 'FOREIGN KEY'`);
     const chk = await one<{ n: number }>(`SELECT count(*)::int AS n FROM pg_constraint WHERE contype = 'c' AND conname LIKE '%\\_chk'`);
-    expect(fk.n).toBe(65);
-    expect(chk.n).toBe(66);
+    expect(fk.n).toBe(66);
+    expect(chk.n).toBe(74);
   });
 });
 
@@ -229,6 +229,28 @@ describe("orders, reviews & money", () => {
     await expect(report("MISLEADING")).rejects.toThrow(/product_flags_one_open_report|unique/i); // a second open one from the same shopper
     await report("MISLEADING", `, "resolvedAt", status`); // a decided one beside it is fine
     await fails(`UPDATE product_flags SET status = 'KEPT' WHERE "productId" = $1 AND status = 'OPEN'`, [p], /product_flags_resolved_chk/);
+  });
+
+  it("an AI flag (8c) has no reporter, a known reason and a score unless Claude declined; one open per listing; a listing check's result hangs together", async () => {
+    const p = await product(await store(await user()));
+    const flag = (reason: string, risk: number | null, extra = "") => db.query(`INSERT INTO product_flags (id, "productId", source, reason, "riskScore"${extra ? ', "reporterId"' : ""}) VALUES (gen_random_uuid(), $1, 'AI', $2, $3${extra ? ", $4" : ""})`, extra ? [p, reason, risk, extra] : [p, reason, risk]);
+    await expect(flag("LOOKS_BAD", 90)).rejects.toThrow(/product_flags_ai_chk/);
+    await expect(flag("COUNTERFEIT", null)).rejects.toThrow(/product_flags_ai_chk/); // a score, unless declined
+    await expect(flag("COUNTERFEIT", 90, await user())).rejects.toThrow(/product_flags_ai_chk/); // no reporter
+    await expect(flag("COUNTERFEIT", 101)).rejects.toThrow(/product_flags_risk_chk/);
+    await flag("COUNTERFEIT", 92);
+    await expect(flag("AI_DECLINED", null)).rejects.toThrow(/product_flags_one_open_ai|unique/i); // one open AI flag per listing
+    await fails(`INSERT INTO product_flags (id, "productId", source, reason, "riskScore", "reporterId") VALUES (gen_random_uuid(), $1, 'BUYER_REPORT', 'COUNTERFEIT', 50, $2)`, [p, await user()], /product_flags_score_source_chk/);
+
+    const check = (sql: string, params: unknown[] = []) => db.query(`INSERT INTO listing_checks ("productId", fingerprint, "queuedAt", "dueAt", "updatedAt"${sql}) VALUES ($1, $2, now(), now(), now()${params.map((_, i) => `, $${i + 3}`).join("")})`, [p, hash(1), ...params]);
+    await fails(`INSERT INTO listing_checks ("productId", fingerprint, "queuedAt", "dueAt", "updatedAt") VALUES ($1, 'not-a-hash', now(), now(), now())`, [p], /listing_checks_fingerprint_chk/);
+    await expect(check(`, status`, ["CHECKING"])).rejects.toThrow(/listing_checks_checking_chk/); // says until when
+    await expect(check(`, "checkedAt"`, [new Date()])).rejects.toThrow(/listing_checks_result_chk/); // a result says of what...
+    await expect(check(`, "checkedAt", "checkedFingerprint"`, [new Date(), hash(1)])).rejects.toThrow(/listing_checks_result_chk/); // ...and has a score
+    await expect(check(`, declined, "riskScore"`, [true, 50])).rejects.toThrow(/listing_checks_result_chk/); // declined: no score
+    await expect(check(`, reason`, ["LOOKS_BAD"])).rejects.toThrow(/listing_checks_reason_chk/);
+    await expect(check(`, quotes`, [["a", "b", "c", "d"]])).rejects.toThrow(/listing_checks_counts_chk/);
+    await check(`, "checkedAt", "checkedFingerprint", "riskScore", reason, quotes`, [new Date(), hash(1), 8, "NONE", ["juice grooves"]]);
   });
 
   it("keeps payouts consistent: one in progress per store, paid has a date and a transfer reference, failed a reason, a payout line takes money out", async () => {

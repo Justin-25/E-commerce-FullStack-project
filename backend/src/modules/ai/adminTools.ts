@@ -358,27 +358,28 @@ export function adminTools(deps: { prisma: PrismaClient; now?: () => Date }): Ai
     defineTool({
       name: "moderation_overview",
       description:
-        "Reported listings (Moderation role): open reports by reason and how many come from buyers, the most-reported listings, decisions in a period (kept, removed, restored), warnings given and stores suspended for warnings. The most-reported listings can be shown as a table.",
+        "Reported listings (Moderation role): shoppers' open reports by reason and how many come from buyers, the most-reported listings, Vendora AI's open flags (listings its checks found risky) by reason, decisions in a period (kept, removed, for reports and AI flags apart), warnings given and stores suspended for warnings. The most-reported listings can be shown as a table.",
       status: "Checking reported listings…",
       input: z.object({ period: periodInput }).strict(),
       async run({ period }, ctx) {
         const refused = missingRole(ctx, "MODERATION");
         if (refused) return refused;
         const r = periodRange((period ?? "last_30_days") as Period, now());
-        const [byReason, fromBuyers, top, decided, removed, warnings, suspendedForWarnings] = await Promise.all([
+        const [byReason, fromBuyers, top, decided, removed, warnings, suspendedForWarnings, aiOpen] = await Promise.all([
           prisma.productFlag.groupBy({ by: ["reason"], where: { status: "OPEN", source: "BUYER_REPORT" }, _count: { _all: true } }),
           prisma.productFlag.count({ where: { status: "OPEN", source: "BUYER_REPORT", orderId: { not: null } } }),
           prisma.$queryRaw<{ id: string; title: string; store: string; reports: number }[]>`
             SELECT p.id, p.title, s.name AS store, count(*)::int AS reports
             FROM product_flags f JOIN products p ON p.id = f."productId" JOIN stores s ON s.id = p."storeId"
-            WHERE f.status = 'OPEN' GROUP BY p.id, p.title, s.name ORDER BY reports DESC, p.title LIMIT ${TABLE_ROWS}`,
-          prisma.productFlag.groupBy({ by: ["status"], where: { status: { not: "OPEN" }, resolvedAt: { gte: r.from, lt: r.to } }, _count: { _all: true } }),
+            WHERE f.status = 'OPEN' AND f.source = 'BUYER_REPORT' GROUP BY p.id, p.title, s.name ORDER BY reports DESC, p.title LIMIT ${TABLE_ROWS}`,
+          prisma.productFlag.groupBy({ by: ["source", "status"], where: { status: { not: "OPEN" }, resolvedAt: { gte: r.from, lt: r.to } }, _count: { _all: true } }),
           prisma.product.count({ where: { removedAt: { gte: r.from, lt: r.to } } }),
           prisma.storeWarning.count({ where: { createdAt: { gte: r.from, lt: r.to }, withdrawnAt: null } }),
-          prisma.store.count({ where: { status: "SUSPENDED", suspendedCause: "WARNINGS" } })
+          prisma.store.count({ where: { status: "SUSPENDED", suspendedCause: "WARNINGS" } }),
+          prisma.productFlag.groupBy({ by: ["reason"], where: { status: "OPEN", source: "AI" }, _count: { _all: true } })
         ]);
-        const REASON: Record<string, string> = { COUNTERFEIT: "counterfeit", MISLEADING: "misleading", PROHIBITED: "prohibited item", MISSING_PERMIT: "missing permit", OFFENSIVE: "offensive", OTHER: "something else" };
-        const flags = (s: string) => decided.find((d) => d.status === s)?._count._all ?? 0;
+        const REASON: Record<string, string> = { COUNTERFEIT: "counterfeit", MISLEADING: "misleading", PROHIBITED: "prohibited item", MISSING_PERMIT: "missing permit", OFFENSIVE: "offensive", OTHER: "something else", AI_DECLINED: "AI couldn't check it" };
+        const flags = (source: "BUYER_REPORT" | "AI", s: string) => decided.find((d) => d.source === source && d.status === s)?._count._all ?? 0;
         return new WithTable(
           {
             open_reports: byReason.reduce((n, x) => n + x._count._all, 0),
@@ -386,8 +387,12 @@ export function adminTools(deps: { prisma: PrismaClient; now?: () => Date }): Ai
             open_from_buyers: fromBuyers,
             most_reported: top.map((x) => ({ listing: x.title, store: x.store, open_reports: x.reports })),
             period: r.label,
-            reports_kept_in_period: flags("KEPT"),
-            reports_closed_by_removal_in_period: flags("REMOVED"),
+            open_ai_flags: aiOpen.reduce((n, x) => n + x._count._all, 0),
+            open_ai_flags_by_reason: Object.fromEntries(aiOpen.map((x) => [REASON[x.reason] ?? x.reason, x._count._all])),
+            reports_kept_in_period: flags("BUYER_REPORT", "KEPT"),
+            reports_closed_by_removal_in_period: flags("BUYER_REPORT", "REMOVED"),
+            ai_flags_kept_in_period: flags("AI", "KEPT"),
+            ai_flags_closed_by_removal_in_period: flags("AI", "REMOVED"),
             listings_removed_in_period: removed,
             warnings_in_period: warnings,
             stores_suspended_for_warnings_now: suspendedForWarnings

@@ -62,6 +62,7 @@ import { TokenService } from "./modules/auth/tokens.js";
 import { AnthropicModel } from "./lib/ai.js";
 import { aiRouter } from "./modules/ai/ai.routes.js";
 import { AssistantService } from "./modules/ai/assistant.service.js";
+import { ListingCheckService } from "./modules/ai/listingChecks.js";
 import { AiLimits } from "./modules/ai/limits.js";
 
 loadEnvFile();
@@ -145,10 +146,11 @@ if (prisma) {
   // Vendora AI (milestone 8): the shopping assistant and "Ask your data" in Seller Center.
   const model = config.ANTHROPIC_API_KEY ? new AnthropicModel(config.ANTHROPIC_API_KEY, config.AI_MODEL, logger) : null;
   if (!model) logger.info("ANTHROPIC_API_KEY is not set — Vendora AI is off");
+  const aiLimits = new AiLimits({ kv, budgetUsd: config.AI_DAILY_BUDGET_USD });
   const assistant = new AssistantService({
     prisma,
     model,
-    limits: new AiLimits({ kv, budgetUsd: config.AI_DAILY_BUDGET_USD }),
+    limits: aiLimits,
     catalog,
     orders,
     cart,
@@ -160,6 +162,11 @@ if (prisma) {
   routers.push(aiRouter({ assistant, guards, config }));
   // Chats are kept 30 days after their last message.
   every(60 * 60_000, "the old AI chats clean-up", () => assistant.deleteOld());
+  // 8c: published listings whose content changed, checked by Vendora AI (its own model setting; same daily budget).
+  const checkModel = config.AI_CHECK_MODEL ?? config.AI_MODEL;
+  const judge = config.ANTHROPIC_API_KEY ? (checkModel === config.AI_MODEL && model ? model : new AnthropicModel(config.ANTHROPIC_API_KEY, checkModel, logger)) : null;
+  const listingChecks = new ListingCheckService({ prisma, judge, limits: aiLimits, secret: config.CODE_HASH_SECRET, logger });
+  every(60_000, "the AI listing checks", () => listingChecks.runDue());
   routers.push(
     sellerRouter({
       onboarding,

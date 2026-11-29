@@ -236,6 +236,13 @@ enum FlagStatus {
   REMOVED
 }
 
+/// A listing check (8c): waiting (QUEUED), being checked now (CHECKING), or nothing to do (IDLE).
+enum ListingCheckStatus {
+  QUEUED
+  CHECKING
+  IDLE
+}
+
 // ==================== 1 · accounts & security ====================
 
 model User {
@@ -668,6 +675,8 @@ model Product {
   flags           ProductFlag[]
   /// Chats opened from this product page ("Ask about this product").
   aiConversations AiConversation[]
+  /// Vendora AI's check of this listing (8c).
+  listingCheck    ListingCheck?
 
   @@unique([storeId, slug])
   @@index([categoryId, status])
@@ -1063,7 +1072,7 @@ model ProductFlag {
   source         FlagSource
   reason         String     @db.VarChar(255)
   message        String?    @db.Text
-  riskScore      Int? // 0–100, AI only (CHECK)
+  riskScore      Int? // 0–100, AI only (CHECK); an AI flag has one unless Claude declined (reason AI_DECLINED)
   status         FlagStatus @default(OPEN)
   reporterId     String?    @db.Uuid
   resolvedById   String?    @db.Uuid
@@ -1081,6 +1090,46 @@ model ProductFlag {
   @@index([status, createdAt])
   @@index([productId])
   @@map("product_flags")
+}
+
+/// Vendora AI's check of a published listing (8c), one row per listing: the latest result, and whether new
+/// content waits to be checked. Queued when what shoppers read changes (its fingerprint); a background job
+/// checks it; a risky result opens an AI flag (product_flags, source AI) for Moderation. Sellers never see it.
+model ListingCheck {
+  productId          String             @id @db.Uuid
+  status             ListingCheckStatus @default(QUEUED)
+  /// sha256 (hex) of what shoppers read now: title, description, specs, category, options, cover photo, price band.
+  fingerprint        String             @db.Char(64)
+  queuedAt           DateTime           @db.Timestamptz(3)
+  /// Not before this: 2 minutes after the last change (five saves in a row = one check), later after a failure.
+  dueAt              DateTime           @db.Timestamptz(3)
+  /// Tries for the queued content (a failure waits longer each time; never given up).
+  attempts           Int                @default(0)
+  /// While CHECKING: a crashed check is taken again after this.
+  lockedUntil        DateTime?          @db.Timestamptz(3)
+  lastError          String?            @db.VarChar(200)
+  /// The last finished check (of the content with this fingerprint).
+  checkedFingerprint String?            @db.Char(64)
+  checkedAt          DateTime?          @db.Timestamptz(3)
+  /// 0–100 (CHECK); null when Claude declined to read the listing.
+  riskScore          Int?
+  /// COUNTERFEIT, MISLEADING, PROHIBITED, MISSING_PERMIT, OFFENSIVE, OTHER or NONE (CHECK).
+  reason             String?            @db.VarChar(20)
+  /// Claude's note for the moderator (1–2 sentences).
+  note               String?            @db.VarChar(600)
+  /// The listing's own words that worried Claude (only quotes really found in the listing are kept).
+  quotes             String[]           @default([])
+  declined           Boolean            @default(false)
+  /// Whether the cover photo was sent (text only when there was none or after a failed try).
+  withPhoto          Boolean            @default(false)
+  model              String?            @db.VarChar(64)
+  costMicroUsd       Int                @default(0)
+  updatedAt          DateTime           @updatedAt @db.Timestamptz(3)
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([status, dueAt])
+  @@map("listing_checks")
 }
 
 /// Every admin action (and sensitive system action) is recorded here.

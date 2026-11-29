@@ -46,17 +46,18 @@ import { reportsRouter } from "../../src/modules/moderation/reports.routes.js";
 import { ReportService } from "../../src/modules/moderation/reports.service.js";
 import { aiRouter } from "../../src/modules/ai/ai.routes.js";
 import { AssistantService } from "../../src/modules/ai/assistant.service.js";
+import { ListingCheckService } from "../../src/modules/ai/listingChecks.js";
 import { AiLimits } from "../../src/modules/ai/limits.js";
 import { FakeClaude } from "./fakeClaude.js";
-import type { AiModel } from "../../src/lib/ai.js";
+import type { AiJudge, AiModel } from "../../src/lib/ai.js";
 
 /**
  * The real catalog, reviews and store routes on a fresh test database filled with the
  * demo data (63 products, demo shoppers, orders and reviews), plus the real sign-in
  * stack, so signed-in actions like Follow are tested with real cookies and CSRF tokens.
- * Vendora AI runs on a scripted fake Claude unless `opts.model` is given (the live check).
+ * Vendora AI runs on a scripted fake Claude unless `opts.model` / `opts.judge` are given (the live check).
  */
-export async function createCatalogHarness(opts: { model?: AiModel } = {}) {
+export async function createCatalogHarness(opts: { model?: AiModel; judge?: AiJudge } = {}) {
   const paymongo = new FakePaymongo();
   const media = new FakeMedia();
   const claude = new FakeClaude();
@@ -73,6 +74,7 @@ export async function createCatalogHarness(opts: { model?: AiModel } = {}) {
     payouts?: PayoutService;
     moderation?: ModerationService;
     assistant?: AssistantService;
+    listingChecks?: ListingCheckService;
   } = {};
   /** Moves the clock of the background jobs and Seller Center orders (a day, a week) without waiting. */
   const clock = { offsetMs: 0 };
@@ -123,6 +125,8 @@ export async function createCatalogHarness(opts: { model?: AiModel } = {}) {
         now
       });
       services.assistant = assistant;
+      // 8c: the job is called directly by the tests (the server runs it every minute).
+      services.listingChecks = new ListingCheckService({ prisma, judge: opts.judge ?? claude, limits: new AiLimits({ kv, budgetUsd: 2, now }), secret: deps.config.CODE_HASH_SECRET, logger, now });
       return [
         aiRouter({ assistant, guards, config: deps.config }),
         notificationsRouter({ priceDrops, guards }),
@@ -177,7 +181,7 @@ export async function createCatalogHarness(opts: { model?: AiModel } = {}) {
     if (!s) throw new Error(`no ${name} service yet`);
     return s as NonNullable<(typeof services)[K]>;
   };
-  return { ...h, demo, idOf, paymongo, media, orders, priceDrops, clock, delivery: service("delivery"), sellerOrders: service("sellerOrders"), lowStock: service("lowStock"), refunds: service("refunds"), cancellation: service("cancellation"), visits: service("visits"), payouts: service("payouts"), moderation: service("moderation"), assistant: service("assistant"), claude };
+  return { ...h, demo, idOf, paymongo, media, orders, priceDrops, clock, delivery: service("delivery"), sellerOrders: service("sellerOrders"), lowStock: service("lowStock"), refunds: service("refunds"), cancellation: service("cancellation"), visits: service("visits"), payouts: service("payouts"), moderation: service("moderation"), assistant: service("assistant"), listingChecks: service("listingChecks"), claude };
 }
 
 export type CatalogHarness = Awaited<ReturnType<typeof createCatalogHarness>>;

@@ -1,4 +1,4 @@
-import type { FlagStatus, Prisma, PrismaClient } from "../../generated/prisma/client.js";
+import type { FlagStatus, ListingCheck, Prisma, PrismaClient } from "../../generated/prisma/client.js";
 import { BackgroundMailer } from "../../lib/backgroundMailer.js";
 import type { EmailSender } from "../../lib/email.js";
 import { AppError } from "../../lib/errors.js";
@@ -7,6 +7,7 @@ import type { Logger } from "../../lib/logger.js";
 import { REPORT_REASON_LABEL, type ReportReason } from "../moderation/reports.service.js";
 import { shortName } from "../seller/orders.service.js";
 import { listingRemovedEmail, listingRestoredEmail, sellerWarnedEmail, storeReactivatedEmail, type WarningOutcome } from "../seller/seller.emails.js";
+import { AI_DECLINED, AI_FLAG_THRESHOLD } from "../ai/listingChecks.js";
 import { adminUser } from "./access.js";
 import { ADMIN_PAGE_SIZE, type ModerationListQuery } from "./admin.schemas.js";
 import { audit } from "./audit.js";
@@ -19,7 +20,31 @@ export const WARNING_WINDOW_DAYS = 90;
 export const WARNING_SUSPENSION_DAYS = 7;
 const notFound = () => new AppError(404, "NOT_FOUND", "This listing doesn't exist.");
 const conflict = (reason: string, message: string) => new AppError(409, "CONFLICT", message, { details: { reason } });
-const reasonLabel = (reason: string) => REPORT_REASON_LABEL[reason as ReportReason] ?? reason;
+const reasonLabel = (reason: string) => (reason === AI_DECLINED ? "Vendora AI couldn't check it" : (REPORT_REASON_LABEL[reason as ReportReason] ?? reason));
+/** "Looks fine" for NONE; the report reasons otherwise. */
+const checkLabel = (reason: string | null) => (reason === null ? null : reason === "NONE" ? "Looks fine" : reasonLabel(reason));
+
+/** A queue row's AI line ("AI 92 · Counterfeit or fake"): the listing's latest finished check, if any. */
+function aiSummary(c: Pick<ListingCheck, "riskScore" | "reason" | "declined" | "checkedAt"> | undefined) {
+  if (!c?.checkedAt) return null;
+  return { riskScore: c.riskScore, reason: c.reason, label: c.declined ? reasonLabel(AI_DECLINED) : checkLabel(c.reason), declined: c.declined, risky: c.declined || (c.riskScore ?? 0) >= AI_FLAG_THRESHOLD, checkedAt: c.checkedAt.toISOString() };
+}
+
+/**
+ * The listing page's "Vendora AI check" panel: the latest result (score, reason, note, the listing's own words that
+ * worried it), whether the content changed since (a new check waiting), or that it was never checked.
+ */
+function aiCheckView(c: ListingCheck | null) {
+  if (!c) return { state: "not_checked" as const, result: null };
+  const waiting = c.checkedFingerprint !== c.fingerprint && c.status !== "IDLE";
+  const state = waiting ? ("waiting" as const) : c.checkedAt && c.checkedFingerprint === c.fingerprint ? ("checked" as const) : c.checkedAt ? ("outdated" as const) : ("not_checked" as const);
+  return {
+    state,
+    result: c.checkedAt
+      ? { ...aiSummary(c), note: c.note, quotes: c.quotes, withPhoto: c.withPhoto, model: c.model }
+      : null
+  };
+}
 
 /**
  * Admin → Product moderation (milestone 7d, Moderation role). Shoppers' reports are grouped per listing
@@ -30,6 +55,8 @@ const reasonLabel = (reason: string) => REPORT_REASON_LABEL[reason as ReportReas
  * it when the 7 days end, and Support can lift it early. A removed listing can be restored (inactive), with
  * its warning withdrawn if Moderation chooses. Each action is audited with the change; the seller is emailed.
  * No "Confirm it's you" here: these are frequent decisions that move no money (all audited).
+ * Vendora AI's flags (8c) are a third tab, riskiest first; the same Keep / Remove closes them (with any reports),
+ * and every listing shows the AI's latest check of it.
  */
 export class ModerationService {
   private readonly mailer: BackgroundMailer;
@@ -59,37 +86,45 @@ export class ModerationService {
   async queue(adminId: string, query: ModerationListQuery) {
     const { prisma } = this.deps;
     await adminUser(prisma, adminId, "MODERATION");
-    const open = query.tab === "open";
-    const status: Prisma.ProductFlagWhereInput = open ? { status: "OPEN" } : { status: { in: ["KEPT", "REMOVED"] } };
+    const status: Prisma.ProductFlagWhereInput =
+      query.tab === "open" ? { status: "OPEN", source: "BUYER_REPORT" } : query.tab === "ai" ? { status: "OPEN", source: "AI" } : { status: { in: ["KEPT", "REMOVED"] } };
     const search: Prisma.ProductFlagWhereInput = query.q
       ? { product: { OR: [{ title: { contains: likeLiteral(query.q), mode: "insensitive" } }, { store: { name: { contains: likeLiteral(query.q), mode: "insensitive" } } }] } }
       : {};
     const where: Prisma.ProductFlagWhereInput = { AND: [status, search] };
-    const [groups, allGroups, openListings, resolvedListings] = await Promise.all([
+    const [groups, allGroups, openListings, aiListings, resolvedListings] = await Promise.all([
       prisma.productFlag.groupBy({
         by: ["productId"],
         where,
         _count: { _all: true },
         _min: { createdAt: true },
         _max: { resolvedAt: true },
-        orderBy: open ? [{ _count: { productId: "desc" } }, { _min: { createdAt: "asc" } }, { productId: "asc" }] : [{ _max: { resolvedAt: "desc" } }, { productId: "asc" }],
+        orderBy:
+          query.tab === "open"
+            ? [{ _count: { productId: "desc" } }, { _min: { createdAt: "asc" } }, { productId: "asc" }]
+            : query.tab === "ai"
+              ? [{ _max: { riskScore: "desc" } }, { _min: { createdAt: "asc" } }, { productId: "asc" }] // riskiest first (declined ones, no score, before them)
+              : [{ _max: { resolvedAt: "desc" } }, { productId: "asc" }],
         skip: (query.page - 1) * ADMIN_PAGE_SIZE,
         take: ADMIN_PAGE_SIZE
       }),
       prisma.productFlag.groupBy({ by: ["productId"], where }),
-      prisma.productFlag.groupBy({ by: ["productId"], where: { status: "OPEN" } }),
+      prisma.productFlag.groupBy({ by: ["productId"], where: { status: "OPEN", source: "BUYER_REPORT" } }),
+      prisma.productFlag.groupBy({ by: ["productId"], where: { status: "OPEN", source: "AI" } }),
       prisma.productFlag.groupBy({ by: ["productId"], where: { status: { in: ["KEPT", "REMOVED"] } } })
     ]);
     const ids = groups.map((g) => g.productId);
-    const [products, reasons, buyers] = await Promise.all([
+    const [products, reasons, buyers, checks] = await Promise.all([
       prisma.product.findMany({
         where: { id: { in: ids } },
         select: { id: true, title: true, slug: true, status: true, images: { orderBy: { sortOrder: "asc" }, take: 1, select: { url: true } }, store: { select: { id: true, name: true, slug: true } } }
       }),
       prisma.productFlag.groupBy({ by: ["productId", "reason"], where: { AND: [status, { productId: { in: ids } }] }, _count: { _all: true } }),
-      prisma.productFlag.groupBy({ by: ["productId"], where: { AND: [status, { productId: { in: ids } }, { orderId: { not: null } }] }, _count: { _all: true } })
+      prisma.productFlag.groupBy({ by: ["productId"], where: { AND: [status, { productId: { in: ids } }, { orderId: { not: null } }] }, _count: { _all: true } }),
+      prisma.listingCheck.findMany({ where: { productId: { in: ids }, checkedAt: { not: null } }, select: { productId: true, riskScore: true, reason: true, declined: true, checkedAt: true } })
     ]);
     const byId = new Map(products.map((p) => [p.id, p]));
+    const checkOf = new Map(checks.map((c) => [c.productId, c]));
     return {
       items: groups.flatMap((g) => {
         const p = byId.get(g.productId);
@@ -105,11 +140,12 @@ export class ModerationService {
               .sort((a, b) => b._count._all - a._count._all || a.reason.localeCompare(b.reason))
               .map((r) => ({ reason: r.reason, label: reasonLabel(r.reason), count: r._count._all })),
             firstReportedAt: g._min.createdAt?.toISOString() ?? null,
-            decidedAt: g._max.resolvedAt?.toISOString() ?? null
+            decidedAt: g._max.resolvedAt?.toISOString() ?? null,
+            ai: aiSummary(checkOf.get(p.id))
           }
         ];
       }),
-      counts: { open: openListings.length, resolved: resolvedListings.length },
+      counts: { open: openListings.length, ai: aiListings.length, resolved: resolvedListings.length },
       page: query.page,
       pageSize: ADMIN_PAGE_SIZE,
       totalItems: allGroups.length,
@@ -148,14 +184,15 @@ export class ModerationService {
       }
     });
     if (!p) throw notFound();
-    const [flags, history] = await Promise.all([
+    const [flags, history, check] = await Promise.all([
       prisma.productFlag.findMany({
         where: { productId },
         orderBy: [{ createdAt: "desc" }, { id: "desc" }],
         take: 100,
         include: { reporter: { select: { name: true } }, order: { select: { orderNumber: true } }, resolvedBy: { select: { name: true } } }
       }),
-      prisma.auditLog.findMany({ where: { targetType: "product", targetId: productId }, orderBy: [{ createdAt: "desc" }, { id: "desc" }], take: 50, include: { actor: { select: { name: true } } } })
+      prisma.auditLog.findMany({ where: { targetType: "product", targetId: productId }, orderBy: [{ createdAt: "desc" }, { id: "desc" }], take: 50, include: { actor: { select: { name: true } } } }),
+      prisma.listingCheck.findUnique({ where: { productId } })
     ]);
     const since = new Date(now.getTime() - WARNING_WINDOW_DAYS * DAY_MS);
     const prices = p.variants.map((v) => v.priceCentavos);
@@ -187,6 +224,7 @@ export class ModerationService {
         reason: f.reason,
         label: reasonLabel(f.reason),
         message: f.message,
+        riskScore: f.riskScore,
         reporter: f.reporter ? shortName(f.reporter.name) : null,
         order: f.order ? `VD-${f.order.orderNumber}` : null,
         status: f.status,
@@ -194,6 +232,7 @@ export class ModerationService {
         decidedAt: f.resolvedAt?.toISOString() ?? null,
         decidedBy: f.resolvedBy?.name ?? null
       })),
+      aiCheck: aiCheckView(check),
       openReports: open,
       canKeep: open > 0,
       canRemove: p.status !== "REMOVED",

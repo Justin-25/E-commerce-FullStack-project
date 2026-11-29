@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Vendora API
-  version: 0.21.0
+  version: 0.22.0
   description: |
     Backend for Vendora, a multi-vendor marketplace (Philippines, prices in ₱).
     Platform basics (milestone 1): health checks, the error format, request IDs and rate limiting.
@@ -2744,13 +2744,17 @@ paths:
 
   /api/v1/admin/moderation:
     get:
-      summary: Reported listings (Moderation)
-      description: Open reports grouped per listing, most reports first (then the oldest); or decided ones, newest decision first. 20 a page; search by title or store. `counts` ignore the search.
+      summary: Reported and AI-flagged listings (Moderation)
+      description: >-
+        `open`: shoppers' open reports grouped per listing, most reports first (then the oldest). `ai` (8c): listings
+        Vendora AI's checks flagged (a score of 70 or more, or Claude declined to read it), riskiest first (declined ones,
+        with no score, before them); the listing stays live until Moderation decides. `resolved`: decided ones (reports
+        and AI flags), newest decision first. 20 a page; search by title or store. `counts` ignore the search.
       operationId: listModeration
       tags: [admin]
       security: [{ accessCookie: [] }]
       parameters:
-        - { name: tab, in: query, schema: { type: string, enum: [open, resolved], default: open } }
+        - { name: tab, in: query, schema: { type: string, enum: [open, ai, resolved], default: open } }
         - { name: q, in: query, schema: { type: string, maxLength: 100 } }
         - { name: page, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 1 } }
       responses:
@@ -2766,7 +2770,7 @@ paths:
       - { name: productId, in: path, required: true, schema: { type: string, format: uuid } }
     get:
       summary: One reported listing (Moderation)
-      description: The listing as shoppers see it, the store's warnings, every report (reporters as "Maria S." and their order, never an email) and past decisions.
+      description: The listing as shoppers see it, the store's warnings, every report and AI flag (reporters as "Maria S." and their order, never an email; AI flags with their score), Vendora AI's latest check of it (8c) and past decisions. Keep and Remove close the AI flag too.
       operationId: getModerationListing
       tags: [admin]
       security: [{ accessCookie: [] }]
@@ -4718,7 +4722,8 @@ components:
               reasons: { type: array, items: { type: object, properties: { reason: { type: string }, label: { type: string }, count: { type: integer } } } }
               firstReportedAt: { type: [string, "null"], format: date-time }
               decidedAt: { type: [string, "null"], format: date-time }
-        counts: { type: object, properties: { open: { type: integer }, resolved: { type: integer } } }
+              ai: { type: [object, "null"], description: "The listing's latest Vendora AI check (8c), if it has one.", properties: { riskScore: { type: [integer, "null"], minimum: 0, maximum: 100 }, reason: { type: [string, "null"], enum: [COUNTERFEIT, MISLEADING, PROHIBITED, MISSING_PERMIT, OFFENSIVE, OTHER, NONE, null] }, label: { type: [string, "null"], example: Counterfeit or fake }, declined: { type: boolean, description: Claude declined to read it (no score). }, risky: { type: boolean, description: "70 or more, or declined." }, checkedAt: { type: string, format: date-time } } }
+        counts: { type: object, properties: { open: { type: integer, description: Listings with open shoppers' reports. }, ai: { type: integer, description: Listings with an open AI flag. }, resolved: { type: integer } } }
         page: { type: integer }
         pageSize: { type: integer, const: 20 }
         totalItems: { type: integer }
@@ -4755,16 +4760,38 @@ components:
             properties:
               id: { type: string, format: uuid }
               source: { type: string, enum: [BUYER_REPORT, AI] }
-              reason: { type: string }
+              reason: { type: string, description: "A report reason; for AI flags also AI_DECLINED (Claude declined to read the listing)." }
               label: { type: string }
-              message: { type: [string, "null"] }
-              reporter: { type: [string, "null"], example: Maria S. }
+              message: { type: [string, "null"], description: "The shopper's message, or Vendora AI's note for the moderator." }
+              riskScore: { type: [integer, "null"], description: "AI flags: Vendora AI's latest score (0–100; null when it declined). Reports: null." }
+              reporter: { type: [string, "null"], example: Maria S., description: null for AI flags. }
               order: { type: [string, "null"], example: VD-21288 }
               status: { type: string, enum: [OPEN, KEPT, REMOVED] }
               at: { type: string, format: date-time }
               decidedAt: { type: [string, "null"], format: date-time }
               decidedBy: { type: [string, "null"] }
-        openReports: { type: integer }
+        aiCheck:
+          type: object
+          description: >-
+            Vendora AI's check of this listing (8c): `checked` (the content shoppers see now), `waiting` (it changed;
+            a new check is queued), `outdated` (changed while hidden, not checked again yet), `not_checked` (published
+            before 8c, or never active). Sellers never see this.
+          properties:
+            state: { type: string, enum: [checked, waiting, outdated, not_checked] }
+            result:
+              type: [object, "null"]
+              properties:
+                riskScore: { type: [integer, "null"] }
+                reason: { type: [string, "null"] }
+                label: { type: [string, "null"] }
+                declined: { type: boolean }
+                risky: { type: boolean }
+                checkedAt: { type: string, format: date-time }
+                note: { type: [string, "null"], description: Claude's note for the moderator. }
+                quotes: { type: array, items: { type: string }, description: "The listing's own words that worried it (only quotes really in the listing)." }
+                withPhoto: { type: boolean, description: Whether the cover photo was checked too. }
+                model: { type: [string, "null"] }
+        openReports: { type: integer, description: Open reports and AI flags. }
         canKeep: { type: boolean }
         canRemove: { type: boolean }
         canRestore: { type: boolean }

@@ -6,6 +6,7 @@ import { likeLiteral } from "../../lib/like.js";
 import type { Logger } from "../../lib/logger.js";
 import type { MediaStorage, StoredMedia, UploadTicket } from "../../lib/media.js";
 import { isUniqueViolation } from "../../lib/prismaErrors.js";
+import { queueListingCheck } from "../ai/listingChecks.js";
 import { readSpecs } from "../catalog/catalog.service.js";
 import { variantPricing } from "../catalog/pricing.js";
 import { MAX_DEAL_DAYS, SELLER_LOW_STOCK, SELLER_PAGE_SIZE, type ProductInput, type SellerProductListQuery } from "./products.schemas.js";
@@ -238,6 +239,7 @@ export class SellerProductService {
         }
         for (const [i, p] of input.photos.entries()) await tx.productImage.create({ data: photoData(product.id, i, p, uploaded) });
         await knownLowStock(tx, product.id, now);
+        await queueListingCheck(tx, product.id, now); // Vendora AI checks published listings (8c); sellers aren't told
         return product.id;
       })
     );
@@ -343,6 +345,7 @@ export class SellerProductService {
           }
         });
         await knownLowStock(tx, productId, now);
+        await queueListingCheck(tx, productId, now); // a check again only if what shoppers read changed (8c)
         return gone.flatMap((g) => (g.publicId ? [{ publicId: g.publicId, url: g.url }] : []));
       })
     );

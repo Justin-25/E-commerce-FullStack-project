@@ -66,6 +66,8 @@ const schema = z
     ANTHROPIC_API_KEY: optional(z.string().regex(/^sk-ant-[A-Za-z0-9_-]{20,}$/, "must be an Anthropic API key (sk-ant-…)")),
     /** Which Claude model answers. Changing it needs no code change (prices for the budget are in src/lib/ai.ts). */
     AI_MODEL: z.preprocess((v) => (v === "" ? undefined : v), z.string().regex(/^claude-[a-z0-9-]{3,60}$/, "must be a Claude model id like claude-opus-5-5").default("claude-opus-5-5")),
+    /** Which Claude model checks listings (8c); the same as AI_MODEL unless set. */
+    AI_CHECK_MODEL: z.preprocess((v) => (v === "" ? undefined : v), z.string().regex(/^claude-[a-z0-9-]{3,60}$/, "must be a Claude model id like claude-opus-5-5").optional()),
     /** Spending cap per Philippine day, in US dollars. When it's reached, the assistant rests until midnight. */
     AI_DAILY_BUDGET_USD: z.preprocess((v) => (v === "" ? undefined : v), z.coerce.number().positive().max(1000).default(2))
   })

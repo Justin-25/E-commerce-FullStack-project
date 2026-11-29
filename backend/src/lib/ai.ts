@@ -1,6 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import type {
   BetaContentBlock,
+  BetaContentBlockParam,
   BetaMessage,
   BetaMessageParam,
   BetaStopReason,
@@ -65,6 +66,44 @@ export interface AiModel {
 }
 
 /**
+ * One question with a fixed-format answer (8c listing checks): no tools and no chat, just instructions, one user
+ * message (an image and text) and a JSON schema the API holds the answer to.
+ */
+export interface AiJudgeRequest {
+  system: string;
+  content: BetaContentBlockParam[];
+  /** A JSON schema. The API doesn't support number or length limits in it, so those are checked in code. */
+  schema: Record<string, unknown>;
+  userKey: string;
+}
+
+export interface AiJudgeResponse {
+  /** The answer parsed from JSON; null when Claude declined (refusal), stopped early or wrote something else. */
+  json: unknown;
+  stopReason: BetaStopReason | null;
+  model: string;
+  usage: AiUsage;
+}
+
+/** What listing checks need from Claude. Tests use a scripted fake. */
+export interface AiJudge {
+  readonly name: string;
+  judge(request: AiJudgeRequest): Promise<AiJudgeResponse>;
+}
+
+/**
+ * The answer text of a response: with a fallback, the declining model's partial text comes before the last
+ * `fallback` block and the fallback model's whole answer after it, so only the text after it counts.
+ */
+export function answerText(content: BetaContentBlock[]): string {
+  const last = content.map((b) => b.type).lastIndexOf("fallback");
+  return content
+    .slice(last + 1)
+    .flatMap((b) => (b.type === "text" ? [b.text] : []))
+    .join("");
+}
+
+/**
  * Prices in US dollars per million tokens (Anthropic's list prices, 5-minute cache writes), used only for the
  * daily budget. A model that isn't listed is counted at a high price, so the budget errs on the safe side.
  */
@@ -126,7 +165,7 @@ const BETAS = [
  * - "fallbacks: default": if a safety check declines a harmless question, Anthropic retries it on another model
  *   instead of failing (Haiku has no fallback, so it isn't sent there).
  */
-export class AnthropicModel implements AiModel {
+export class AnthropicModel implements AiModel, AiJudge {
   private readonly client: Anthropic;
 
   constructor(
@@ -172,4 +211,40 @@ export class AnthropicModel implements AiModel {
       throw new AiUnavailableError(err instanceof Anthropic.APIError ? err.status : undefined, err);
     }
   }
+
+  /**
+   * A fixed-format answer (structured outputs: `output_config.format`), not streamed (it's short). Low effort,
+   * the same refusal fallback, and a cache breakpoint on the instructions only: they're the same for every check,
+   * while the listing after them never repeats (caching it would only cost the cache-write premium).
+   */
+  async judge(request: AiJudgeRequest): Promise<AiJudgeResponse> {
+    const fallback = !this.name.startsWith("claude-haiku");
+    try {
+      const message = await this.client.beta.messages.create({
+        model: this.name,
+        max_tokens: JUDGE_MAX_TOKENS,
+        system: [{ type: "text", text: request.system, cache_control: { type: "ephemeral" } }],
+        messages: [{ role: "user", content: request.content }],
+        thinking: { type: "adaptive" },
+        output_config: { effort: "low", format: { type: "json_schema", schema: request.schema } },
+        metadata: { user_id: request.userKey },
+        ...(fallback ? { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const } : {})
+      });
+      if (message.stop_reason === "refusal") this.logger?.warn({ model: message.model, details: message.stop_details }, "Claude declined a listing check");
+      let json: unknown = null;
+      if (message.stop_reason === "end_turn") {
+        try {
+          json = JSON.parse(answerText(message.content));
+        } catch {
+          json = null;
+        }
+      }
+      return { json, stopReason: message.stop_reason, model: message.model, usage: usageOf(message, this.name) };
+    } catch (err) {
+      throw new AiUnavailableError(err instanceof Anthropic.APIError ? err.status : undefined, err);
+    }
+  }
 }
+
+/** A listing check's answer is a few sentences of JSON; this leaves room for the (low-effort) thinking before it. */
+const JUDGE_MAX_TOKENS = 4_000;

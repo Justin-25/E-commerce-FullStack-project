@@ -1,17 +1,20 @@
 import { randomUUID } from "node:crypto";
 import type { BetaContentBlock, BetaStopReason } from "@anthropic-ai/sdk/resources/beta/messages/messages";
-import { AiAbortedError, usageOf, type AiModel, type AiRequest, type AiResponse } from "../../src/lib/ai.js";
+import { AiAbortedError, usageOf, type AiJudge, type AiJudgeRequest, type AiJudgeResponse, type AiModel, type AiRequest, type AiResponse } from "../../src/lib/ai.js";
 
 /** One scripted reply: what Claude "says", or an error it throws. A function can look at the request first. */
 export type Reply = { content: BetaContentBlock[]; stopReason?: BetaStopReason; model?: string; tokens?: { input?: number; output?: number }; droppedThinking?: number } | Error;
 export type Step = Reply | ((request: AiRequest) => Reply | Promise<Reply>);
+/** One scripted listing check answer (8c): the JSON, or a refusal, or an error it throws. */
+export type Verdict = { json?: unknown; stopReason?: BetaStopReason; model?: string; tokens?: { input?: number; output?: number } } | Error;
+export type VerdictStep = Verdict | ((request: AiJudgeRequest) => Verdict | Promise<Verdict>);
 
 /**
  * A stand-in for Claude in tests (no network, no cost): it answers with the scripted replies in order,
  * streams their text in small pieces like the real API, and keeps a deep copy of every request it got,
  * so tests can check exactly what was sent (the transcript, the tool results, that no address leaked).
  */
-export class FakeClaude implements AiModel {
+export class FakeClaude implements AiModel, AiJudge {
   readonly name = "claude-opus-5-5";
   readonly requests: AiRequest[] = [];
   /**
@@ -20,6 +23,9 @@ export class FakeClaude implements AiModel {
    */
   readonly stepErrors: unknown[] = [];
   private readonly script: Step[] = [];
+  /** Listing checks (8c): every request, and the scripted answers in order. */
+  readonly judgeRequests: AiJudgeRequest[] = [];
+  private readonly verdicts: VerdictStep[] = [];
   /** Called after each streamed piece; a test can abort the request here to simulate a closed chat. */
   onPiece: (() => void) | null = null;
 
@@ -32,11 +38,43 @@ export class FakeClaude implements AiModel {
     return this.script.length;
   }
 
+  verdict(...steps: VerdictStep[]) {
+    this.verdicts.push(...steps);
+    return this;
+  }
+
+  get pendingVerdicts() {
+    return this.verdicts.length;
+  }
+
   reset() {
     this.requests.length = 0;
     this.stepErrors.length = 0;
     this.script.length = 0;
+    this.judgeRequests.length = 0;
+    this.verdicts.length = 0;
     this.onPiece = null;
+  }
+
+  async judge(request: AiJudgeRequest): Promise<AiJudgeResponse> {
+    this.judgeRequests.push(structuredClone(request));
+    const step = this.verdicts.shift();
+    if (!step) throw new Error("FakeClaude: no listing check answer scripted for this request");
+    let v: Verdict;
+    try {
+      v = typeof step === "function" ? await step(request) : step;
+    } catch (err) {
+      this.stepErrors.push(err);
+      throw err;
+    }
+    if (v instanceof Error) throw v;
+    const stopReason = v.stopReason ?? "end_turn";
+    const model = v.model ?? this.name;
+    const usage = usageOf(
+      { model, usage: { input_tokens: v.tokens?.input ?? 2000, output_tokens: v.tokens?.output ?? 300, cache_read_input_tokens: 0, cache_creation_input_tokens: 0, iterations: null } as never },
+      this.name
+    );
+    return { json: stopReason === "end_turn" ? (v.json ?? null) : null, stopReason, model, usage };
   }
 
   async stream(request: AiRequest, { onText, signal }: { onText: (delta: string) => void; signal: AbortSignal }): Promise<AiResponse> {

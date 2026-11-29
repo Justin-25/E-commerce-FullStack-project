@@ -163,7 +163,8 @@ export const auditListSchema = z
 
 // --- Moderation (milestone 7d) ---
 
-export const MODERATION_TABS = ["open", "resolved"] as const;
+/** Open shoppers' reports, open AI flags (8c), and decided ones (both). */
+export const MODERATION_TABS = ["open", "ai", "resolved"] as const;
 export type ModerationTab = (typeof MODERATION_TABS)[number];
 /** Listings with reports: open ones (most reports first), or decided ones (newest decision first); search by title or store. */
 export const moderationListSchema = z.object({ tab: z.enum(MODERATION_TABS, { error: "Unknown tab" }).default("open"), q: search, page });
