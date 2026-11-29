@@ -36,6 +36,8 @@ jobs:
           cache: npm
           cache-dependency-path: backend/package-lock.json
       - run: npm ci
+      # The database client is generated code (not in git): the seed script imports it.
+      - run: npm run db:generate
       # The first run creates the tables (before Render starts the API for the first time); later runs change nothing.
       - run: npm run db:migrate
       - run: npm run db:status

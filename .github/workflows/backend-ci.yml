@@ -80,6 +80,7 @@ jobs:
           cache: npm
           cache-dependency-path: backend/package-lock.json
       - run: npm ci
+      - run: npm run db:generate
       # Before the new code starts. Migrations only add (tables, columns, rules), so the code still running works
       # with them; a change that removes something is done in two deploys (stop using it, then remove it).
       - name: Migrate the production database
