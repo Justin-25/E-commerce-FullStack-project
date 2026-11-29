@@ -101,11 +101,24 @@ jobs:
             got=$(curl --silent --max-time 70 "$API/health" | node -e 'let s="";process.stdin.on("data",(d)=>(s+=d)).on("end",()=>{try{console.log(JSON.parse(s).version??"")}catch{console.log("")}})')
             if [ "$got" = "$want" ]; then
               echo "Live: $want"
-              curl --fail --silent --show-error --max-time 30 "$API/ready"
-              exit 0
+              # Right after a start the database may still be waking up (Neon sleeps after 5 idle minutes; /ready
+              # gives each check 2 seconds), so readiness gets a few tries.
+              for j in 1 2 3 4 5 6; do
+                if curl --fail --silent --show-error --max-time 30 "$API/ready"; then echo; exit 0; fi
+                echo " (not ready yet, try $j/6)"
+                sleep 10
+              done
+              echo "Live but not ready: check the database and Redis settings in Render."
+              exit 1
             fi
             echo "Waiting ($i/60): running ${got:-nothing yet}"
             sleep 20
           done
           echo "The new version didn't go live within 20 minutes: check the deploy in Render."
           exit 1
+      # Rate limits and sign-in lockouts must count each visitor, not a proxy. Compares the address the live API counts
+      # with this machine's own (TRUST_PROXY_HOPS, 3 on Render); fails if Render's proxies ever change.
+      - name: Check the API counts each visitor by their own address
+        run: npm run check:visitor-ip -- "$API"
+        env:
+          API: ${{ vars.PROD_API_URL }}

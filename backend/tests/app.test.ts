@@ -1,6 +1,7 @@
 import { pino } from "pino";
 import request from "supertest";
 import { describe, expect, it } from "vitest";
+import { visitorFingerprint } from "../scripts/check-visitor-ip.js";
 import { redactUrl } from "../src/middleware/requestLogger.js";
 import { buildApp } from "./helpers.js";
 
@@ -138,6 +139,19 @@ describe("rate limiting", () => {
     expect(res.status).toBe(429);
     expect(res.body.error.code).toBe("RATE_LIMITED");
     expect(res.headers["ratelimit-policy"]).toBeDefined();
+  });
+
+  it("counts the address TRUST_PROXY_HOPS points at, and its fingerprint is what the deploy check compares (9a)", async () => {
+    // On Render, measured live: X-Forwarded-For arrives as "visitor, Cloudflare's edge, Render's internal proxy"
+    // (10.x) and Express counts 3 entries from the right.
+    const app = buildApp({ env: { TRUST_PROXY_HOPS: "3" }, checks: {} });
+    const pkOf = async (xff: string) => /pk=:([^:]+):/.exec((await request(app).get("/ready").set("X-Forwarded-For", xff)).headers["ratelimit-policy"] ?? "")?.[1];
+    expect(await pkOf("203.0.113.5, 172.68.1.1, 10.20.30.40")).toBe(visitorFingerprint("203.0.113.5"));
+    // A visitor's own fake entry sits further left (Cloudflare adds the real address after it) and is never counted.
+    expect(await pkOf("198.51.100.9, 203.0.113.5, 172.68.1.1, 10.20.30.40")).toBe(visitorFingerprint("203.0.113.5"));
+    // One hop too few counts a proxy, the mistake the live check caught.
+    const tooFew = buildApp({ env: { TRUST_PROXY_HOPS: "2" }, checks: {} });
+    expect(/pk=:([^:]+):/.exec((await request(tooFew).get("/ready").set("X-Forwarded-For", "203.0.113.5, 172.68.1.1, 10.20.30.40")).headers["ratelimit-policy"] ?? "")?.[1]).toBe(visitorFingerprint("172.68.1.1"));
   });
 });
 

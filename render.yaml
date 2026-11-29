@@ -20,9 +20,11 @@ services:
         value: "24"
       - key: LOG_LEVEL
         value: info
-      # Render's own proxy is one hop in front of the app: the visitor's IP is the one it adds (rate limits).
+      # Measured live (2026-11-29): X-Forwarded-For reaches the app as "visitor, Cloudflare's edge, Render's internal
+      # proxy", so the visitor is 3 entries from the right. 1 or 2 counted a proxy (everyone sharing one rate limit);
+      # more would let a visitor fake their address. The deploy job checks it after every deploy.
       - key: TRUST_PROXY_HOPS
-        value: "1"
+        value: "3"
       - key: EMAIL_PROVIDER
         value: brevo
       - key: EMAIL_FROM_NAME

@@ -503,6 +503,14 @@ repository:
 (the server reads `.env` when there is one) with `NODE_ENV=production` and the settings above: it refuses to
 start with anything unsafe (http addresses, the dev outbox, missing database or Redis, reused keys).
 
+**The visitor's real address:** rate limits and sign-in lockouts count each visitor by their address, which the API
+reads from `X-Forwarded-For`, `TRUST_PROXY_HOPS` entries from the right. On Render it's **3**, measured live: the
+header arrives as "visitor, Cloudflare's edge, Render's internal proxy". With 1 (the first guess) the API counted
+Render's internal address, so every visitor would have shared one rate limit; a fake address a visitor writes sits to
+the left of the real one (Cloudflare adds it after), so it's never counted. `npm run check:visitor-ip -- <API address>`
+compares the address the live API counts (its RateLimit-Policy fingerprint) with your own, without printing either,
+and the deploy job runs it after every deploy. With the website in front (9b) there's one more proxy, so it changes.
+
 **Rolling back:** Render → the service → Events → an earlier deploy → "Rollback". The database isn't rolled back
 (migrations only add), so the earlier code keeps working with it.
 
@@ -622,5 +630,7 @@ openapi/openapi.yaml     the API contract
 | Data minimisation | Sellers see a buyer's full address and phone only while the package still has to reach them; lists, exports and delivered orders show "Maria S." and the city. Store visits are counted without cookies or personal data (a daily-salted hash, never stored). |
 | No secrets in git | `.env` is git-ignored; `npm run secrets` writes keys without printing them; config errors name a variable but never its value. |
 | HTTPS | Production requires https origins and `APP_URL`, sets HSTS, and uses `__Host-`/`__Secure-` Secure cookies. |
+| Real visitor address | Behind Cloudflare and Render's proxy, the visitor's address is read 3 entries from the right of `X-Forwarded-For` (measured live, checked after every deploy), so rate limits and lockouts count people, not proxies, and a faked header changes nothing. |
+| Dependencies | `npm audit` is read at every build. Known item (2026-11-29): 3 "high" reports for `effect`, a regex slowdown (ReDoS) that needs untrusted text in one `effect` feature. Only the Prisma command-line tool uses it (to read our own `prisma.config.ts` at generate and migrate time); the running API never loads it and no visitor input reaches it. npm's suggested fix downgrades Prisma 7 to 6.12 (a breaking change), and every Prisma 7 release pins the same version, so it stays until a Prisma update moves `effect` to 3.22.1 or later. |
 
 Milestone 3 (sign-in & security) is complete. "Delete account" comes once orders exist (it must keep order records).
