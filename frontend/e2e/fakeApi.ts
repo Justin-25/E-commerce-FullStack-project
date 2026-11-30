@@ -1,0 +1,43 @@
+import type { Page, Route } from "@playwright/test";
+
+type Role = "CUSTOMER" | "SELLER" | "ADMIN";
+export const user = (role: Role = "CUSTOMER") => ({
+  id: "0193b2c4-0000-7000-8000-000000000001",
+  email: "maria.santos@example.com",
+  name: "Maria Santos",
+  role,
+  emailVerified: true,
+  twoFactorEnabled: role !== "CUSTOMER",
+  createdAt: "2026-03-01T00:00:00.000Z"
+});
+
+/** The header's category menu (GET /categories), shaped like the real answer. */
+export const categories = [
+  ["electronics", "Electronics"],
+  ["fashion", "Fashion"],
+  ["home-kitchen", "Home & Kitchen"],
+  ["beauty", "Beauty"]
+].map(([slug, name], i) => ({ id: `0193b2c4-0000-7000-8000-00000000000${i}`, slug, name, productCount: 12, children: [] }));
+
+export const json = (route: Route, status: number, body: unknown) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
+
+/**
+ * Fakes the API inside the browser: GET /auth/me answers as `signedInAs` (or 401 when signed out), GET /auth/csrf gives a
+ * token, GET /categories gives four categories, and anything else not given in `extra` is a 404, so a test can't reach a real server by accident.
+ */
+export async function fakeApi(page: Page, { signedInAs = null as Role | null, extra = {} as Record<string, (route: Route) => unknown> } = {}) {
+  const calls: string[] = [];
+  await page.route("**/api/**", async (route) => {
+    const req = route.request();
+    const path = new URL(req.url()).pathname;
+    calls.push(`${req.method()} ${path}`);
+    const handler = extra[`${req.method()} ${path}`];
+    if (handler) return handler(route);
+    if (path === "/api/v1/auth/me") return signedInAs ? json(route, 200, { user: user(signedInAs) }) : json(route, 401, { error: { code: "UNAUTHORIZED", message: "Please sign in to continue." } });
+    if (path === "/api/v1/auth/refresh") return json(route, 401, { error: { code: "UNAUTHORIZED", message: "Please sign in to continue." } });
+    if (path === "/api/v1/auth/csrf") return json(route, 200, { csrfToken: "e2e-token" });
+    if (path === "/api/v1/categories") return json(route, 200, { categories });
+    return json(route, 404, { error: { code: "NOT_FOUND", message: `Not faked in this test: ${req.method()} ${path}` } });
+  });
+  return calls;
+}

@@ -1,0 +1,60 @@
+# Vendora website (frontend)
+
+The shopper, seller and admin website for Vendora, a Philippine multi-vendor marketplace. It talks to the API in
+`../backend` (live at https://vendora-api-ys96.onrender.com).
+
+**Stack:** React 19 · TypeScript · Vite · React Router · TanStack Query · Tailwind CSS v4 · Radix (Dialog, Tabs) ·
+openapi-fetch · Vitest · Playwright + axe.
+
+## Run it
+
+```bash
+npm install
+npm run dev          # http://localhost:5173 — /api is proxied to the backend on :4000
+```
+
+| Script | What it does |
+| --- | --- |
+| `npm run dev` | Dev server. `/dev/ui` shows every component (the UI kit). |
+| `npm run build` | Type-check and build for production (`dist/`). |
+| `npm run typecheck` / `npm run lint` | TypeScript and ESLint (no warnings allowed). |
+| `npm test` | Unit tests (Vitest), e.g. the API client's CSRF and refresh logic. |
+| `npm run test:e2e` | End-to-end tests on the production build, desktop (1440) and phone (Pixel 7), with axe accessibility checks. The API is faked in the browser, so no backend is needed. |
+| `npm run api:types` | Regenerates `src/api/schema.d.ts` from `../backend/openapi/openapi.yaml`. |
+| `npm run tokens` | Regenerates `src/styles/tokens.css` from `design/tokens.json`. |
+
+On Windows, run Vitest from PowerShell (Git Bash's drive-letter casing breaks its file matching).
+
+## How it fits together
+
+- **Design → code.** Figma is the source of truth. A private Figma plugin exports the design system (variables, text
+  styles, shadows, icons) to JSON; `npm run tokens -- <export.json>` turns it into `design/tokens.json`, the Tailwind
+  theme (`src/styles/tokens.css`) and the icon set (`src/components/icons/iconPaths.ts`). Figma's names are kept:
+  the color `text/secondary` is the class `text-text-secondary`, the text style `Heading/H1` is `type-heading-h1`.
+  Tailwind's own colors, radii, shadows and font sizes are switched off, so only design tokens can be used.
+- **API.** Types are generated from the backend's OpenAPI file; CI fails if they're out of date, so a changed endpoint
+  breaks the build instead of a page. `src/api/client.ts` adds the CSRF header to every change, retries once with a
+  fresh token, and refreshes the sign-in once (shared by all requests) when the short-lived access cookie expires.
+  Sign-in lives in httpOnly cookies; the website never sees a token.
+- **Data.** TanStack Query, one cache key per data shape (`["me"]` is always `User | null`).
+- **Routes and layouts.** `src/app/router.tsx` lists every page with the layout around it: store (header, footer,
+  phone tab bar), account, checkout, sign-in, seller onboarding, Seller Center and Admin. Guards only decide what to
+  show; the API checks every request itself.
+- **Components.** `src/components/ui` are our own components matching Figma; Radix supplies the hard behavior
+  (focus trap, Escape, arrow keys). One shared `Modal` handles confirmations and results; form errors stay inline.
+- **Motion.** Calm and short (150–400 ms, ease-out, only opacity and transform), and nothing moves when the visitor
+  asks for reduced motion.
+
+## Folders
+
+```
+src/api          generated API types + the fetch client
+src/app          providers, router, query client
+src/auth         who's signed in, page guards, sign out
+src/components   icons, ui (base components), layout (page shells), brand (logo)
+src/pages        pages (dev/UiKit is the component gallery)
+src/styles       tokens.css (generated) + global styles and animations
+design/          tokens.json (generated from the Figma export)
+e2e/             Playwright tests and the in-browser fake API
+scripts/         tokens.mjs
+```

@@ -1,0 +1,139 @@
+import { createBrowserRouter, type RouteObject } from "react-router";
+import { RequireAdmin, RequireAuth, RequireSeller } from "@/auth/guards";
+import { AccountLayout } from "@/components/layout/AccountLayout";
+import { AuthLayout } from "@/components/layout/AuthLayout";
+import { CheckoutLayout } from "@/components/layout/CheckoutLayout";
+import { DashboardLayout } from "@/components/layout/DashboardLayout";
+import { OnboardingLayout } from "@/components/layout/OnboardingLayout";
+import { StoreLayout } from "@/components/layout/StoreLayout";
+import { InfoPage } from "@/pages/InfoPage";
+import { Placeholder } from "@/pages/Placeholder";
+import { Root } from "./Root";
+
+/**
+ * Every page of the design, with the addresses the backend already sends in emails and AI answers (/products/:id,
+ * /orders/:ref, /reset-password, /checkout/payment, /seller/orders/:id, /admin/approvals/:id, …). Pages a later
+ * milestone builds are placeholders for now. /orders/:ref takes an order id (emails) or a number like VD-21458 (AI).
+ * Guards sit outside the dashboard layouts, so a shopper never sees the Seller Center sidebar flash.
+ */
+const page = (path: string, title: string, milestone: string): RouteObject => ({ path, handle: { title }, element: <Placeholder title={title} milestone={milestone} /> });
+const dash = (path: string, title: string, milestone: string): RouteObject => ({ path, handle: { title }, element: <Placeholder title={title} milestone={milestone} headingInLayout /> });
+
+// The UI kit (/dev/ui) is for comparing components with Figma: in `npm run dev`, and in builds made with
+// VITE_SHOW_UI_KIT=true (the end-to-end tests). It's a separate file, so the real site never downloads it.
+const showUiKit = import.meta.env.DEV || import.meta.env.VITE_SHOW_UI_KIT === "true";
+
+const routes: RouteObject[] = [
+  {
+    element: <Root />,
+    children: [
+      {
+        element: <StoreLayout />,
+        children: [
+          page("/", "Home", "F3"),
+          page("/search", "Search", "F3"),
+          page("/products/:id", "Product", "F3"),
+          page("/stores/:slug", "Store", "F3"),
+          page("/cart", "Cart", "F4"),
+          page("/unsubscribe", "Unsubscribe", "F2"),
+          { path: "/info/:topic", element: <InfoPage /> },
+          {
+            element: <RequireAuth />,
+            children: [
+              {
+                element: <AccountLayout />,
+                children: [
+                  page("/wishlist", "Wishlist", "F3"),
+                  page("/orders", "Your orders", "F4"),
+                  page("/orders/:ref", "Order", "F4"),
+                  page("/account", "Account", "F2"),
+                  page("/account/security", "Sign-in & security", "F2"),
+                  page("/account/addresses", "Addresses", "F2"),
+                  page("/account/two-step-reset", "Confirm two-step reset", "F2")
+                ]
+              }
+            ]
+          },
+          page("*", "Page not found", "F3")
+        ]
+      },
+      {
+        element: <AuthLayout />,
+        children: [
+          page("/sign-in", "Sign in", "F2"),
+          page("/sign-up", "Create account", "F2"),
+          page("/verify-email", "Verify your email", "F2"),
+          page("/two-step", "Two-step verification", "F2"),
+          page("/forgot-password", "Forgot password", "F2"),
+          page("/reset-password", "Reset password", "F2")
+        ]
+      },
+      {
+        element: (
+          <RequireAuth>
+            <CheckoutLayout />
+          </RequireAuth>
+        ),
+        children: [page("/checkout", "Checkout", "F4"), page("/checkout/payment", "Payment", "F4")]
+      },
+      {
+        element: (
+          <RequireAuth>
+            <OnboardingLayout />
+          </RequireAuth>
+        ),
+        children: [page("/seller/onboarding", "Open your store", "F6")]
+      },
+      {
+        element: (
+          <RequireSeller>
+            <DashboardLayout area="seller" />
+          </RequireSeller>
+        ),
+        children: [
+          dash("/seller", "Dashboard", "F6"),
+          dash("/seller/products", "Products", "F6"),
+          dash("/seller/products/new", "Add product", "F6"),
+          dash("/seller/products/:id", "Edit product", "F6"),
+          dash("/seller/orders", "Orders", "F6"),
+          dash("/seller/orders/:id", "Order", "F6"),
+          dash("/seller/payouts", "Payouts", "F6"),
+          dash("/seller/reviews", "Reviews", "F6"),
+          dash("/seller/store", "Store settings", "F6")
+        ]
+      },
+      {
+        // What each admin may do depends on their admin roles (Support, Finance, Moderation): the API checks that.
+        element: (
+          <RequireAdmin>
+            <DashboardLayout area="admin" />
+          </RequireAdmin>
+        ),
+        children: [
+          dash("/admin", "Marketplace overview", "F7"),
+          dash("/admin/approvals", "Seller approvals", "F7"),
+          dash("/admin/approvals/:id", "Application", "F7"),
+          dash("/admin/money/payouts", "Payouts", "F7"),
+          dash("/admin/money/refunds", "Refunds", "F7"),
+          dash("/admin/users", "Users", "F7"),
+          dash("/admin/users/:id", "User", "F7"),
+          dash("/admin/stores", "Stores", "F7"),
+          dash("/admin/stores/:id", "Store", "F7"),
+          dash("/admin/moderation", "Product moderation", "F7"),
+          dash("/admin/moderation/:id", "Listing", "F7"),
+          dash("/admin/audit", "Audit log", "F7")
+        ]
+      },
+      ...(showUiKit
+        ? [
+            {
+              path: "/dev/ui",
+              lazy: async () => ({ Component: (await import("@/pages/dev/UiKit")).default })
+            }
+          ]
+        : [])
+    ]
+  }
+];
+
+export const router = createBrowserRouter(routes);

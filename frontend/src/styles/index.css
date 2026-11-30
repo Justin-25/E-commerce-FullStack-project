@@ -1,0 +1,71 @@
+@import "tailwindcss";
+/* Colors, spacing, radii, text styles and shadows from the Figma file (npm run tokens; don't edit tokens.css). */
+@import "./tokens.css";
+
+/* Motion (CLAUDE.md): ease-out, 150–400 ms, opacity and transform only, nothing with reduced motion. */
+@theme {
+  --ease-vendora: cubic-bezier(0.22, 1, 0.36, 1);
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-reveal] {
+    transition:
+      opacity 400ms var(--ease-vendora),
+      transform 400ms var(--ease-vendora);
+  }
+  [data-reveal="hidden"] {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+
+  /* Modal, menus and side sheets (Radix keeps them on screen until the closing animation ends). */
+  .vd-overlay[data-state="open"] {
+    animation: vd-fade-in 200ms var(--ease-vendora);
+  }
+  .vd-overlay[data-state="closed"] {
+    animation: vd-fade-out 150ms var(--ease-vendora);
+  }
+  .vd-modal[data-state="open"] {
+    animation: vd-rise-in 250ms var(--ease-vendora);
+  }
+  .vd-modal[data-state="closed"] {
+    animation: vd-rise-out 150ms var(--ease-vendora);
+  }
+  .vd-sheet[data-state="open"] {
+    animation: vd-slide-in 250ms var(--ease-vendora);
+  }
+  .vd-sheet[data-state="closed"] {
+    animation: vd-slide-out 150ms var(--ease-vendora);
+  }
+}
+@keyframes vd-fade-in {
+  from { opacity: 0; }
+}
+@keyframes vd-fade-out {
+  to { opacity: 0; }
+}
+@keyframes vd-rise-in {
+  from { opacity: 0; transform: translateY(16px); }
+}
+@keyframes vd-rise-out {
+  to { opacity: 0; transform: translateY(16px); }
+}
+@keyframes vd-slide-in {
+  from { opacity: 0; transform: translateX(-16px); }
+}
+@keyframes vd-slide-out {
+  to { opacity: 0; transform: translateX(-16px); }
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    min-height: 100dvh;
+  }
+  :focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+  }
+}

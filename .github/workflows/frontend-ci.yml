@@ -1,0 +1,51 @@
+name: Frontend CI
+
+on:
+  push:
+    branches: [main]
+    paths: ["frontend/**", "backend/openapi/openapi.yaml", ".github/workflows/frontend-ci.yml"]
+  pull_request:
+    paths: ["frontend/**", "backend/openapi/openapi.yaml", ".github/workflows/frontend-ci.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: API types, typecheck, lint, unit tests, build, end-to-end tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      # The website's API types come from the backend's openapi.yaml: if the API changed without `npm run api:types`,
+      # this fails here instead of a page breaking in production.
+      - name: API types match openapi.yaml
+        run: |
+          npm run api:types
+          git diff --exit-code -- src/api/schema.d.ts || { echo "::error::src/api/schema.d.ts is out of date: run npm run api:types in frontend/ and commit it"; exit 1; }
+      # The theme (colors, text styles, radii, shadows) is generated from design/tokens.json, the Figma export.
+      - name: Theme matches design/tokens.json
+        run: |
+          npm run tokens
+          git diff --exit-code -- src/styles/tokens.css || { echo "::error::src/styles/tokens.css is out of date: run npm run tokens in frontend/ and commit it"; exit 1; }
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+      # End-to-end tests on the production build, desktop and phone, with the API faked in the browser (no backend).
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: frontend/playwright-report
+          retention-days: 7

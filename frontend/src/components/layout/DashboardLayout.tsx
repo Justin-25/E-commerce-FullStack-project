@@ -1,0 +1,143 @@
+import * as Dialog from "@radix-ui/react-dialog";
+import { useState, type FormEvent } from "react";
+import { Link, NavLink, Outlet, useLocation, useMatches, useNavigate } from "react-router";
+import { useAssistant } from "@/app/assistantContext";
+import { useMe } from "@/auth/session";
+import { Logo } from "@/components/brand/Logo";
+import { Icon } from "@/components/icons/Icon";
+import { Avatar } from "@/components/ui/Avatar";
+import { SearchInput } from "@/components/ui/SearchInput";
+import { cn } from "@/lib/cn";
+import { ADMIN_NAV, SELLER_NAV } from "./links";
+import { SkipLink } from "./SkipLink";
+
+type Area = "seller" | "admin";
+
+const AREA = {
+  seller: { nav: SELLER_NAV, badge: "SELLER", badgeClass: "bg-bg-accent text-text-on-accent", avatar: "accent", role: "Seller", search: "Search orders, products…", searchTo: "/seller/products" },
+  admin: { nav: ADMIN_NAV, badge: "ADMIN", badgeClass: "bg-bg-ai text-text-inverse", avatar: "ai", role: "Admin", search: "Search orders, sellers, users…", searchTo: "/admin/users" }
+} as const;
+
+/** The page's title comes from its route (`handle.title`): the top bar shows it as the page's heading. */
+function usePageTitle(): string {
+  const matches = useMatches();
+  for (let i = matches.length - 1; i >= 0; i--) {
+    const h = matches[i]?.handle as { title?: string } | undefined;
+    if (h?.title) return h.title;
+  }
+  return "";
+}
+
+/** Figma _dash.js sidebar: 248 px navy, logo + role tag, the menu, "Ask your data", and who's signed in at the bottom. */
+function Sidebar({ area, onNavigate }: { area: Area; onNavigate?: () => void }) {
+  const a = AREA[area];
+  const me = useMe().data;
+  const assistant = useAssistant();
+  return (
+    <div className="flex h-full flex-col gap-1 bg-bg-inverse px-4 py-6">
+      <div className="flex items-center gap-2 px-1 pb-5">
+        <Logo inverse bare to={area === "seller" ? "/seller" : "/admin"} />
+        <span className={cn("rounded-sm px-2 py-0.5 type-label-xs", a.badgeClass)}>{a.badge}</span>
+      </div>
+      <nav aria-label={area === "seller" ? "Seller Center" : "Admin"} className="flex flex-col gap-1">
+        {a.nav.map((l) => (
+          <NavLink
+            key={l.to}
+            to={l.to}
+            end={l.end}
+            onClick={onNavigate}
+            className={({ isActive }) =>
+              cn("flex h-10 items-center gap-3 rounded-md px-3", isActive ? "bg-bg-inverse-soft type-label-m text-text-inverse" : "type-body-s text-text-inverse-muted hover:bg-bg-inverse-soft/60")
+            }
+          >
+            {({ isActive }) => (
+              <>
+                <Icon name={l.icon} size={18} className={isActive ? "text-icon-inverse" : "text-icon-secondary"} />
+                {l.label}
+              </>
+            )}
+          </NavLink>
+        ))}
+      </nav>
+      <button type="button" onClick={() => assistant.open("data")} className="mt-1 flex items-center gap-3 rounded-md bg-bg-ai px-3 py-2.5 type-label-m text-text-inverse hover:bg-bg-ai/90">
+        <Icon name="sparkles" size={18} />
+        Ask your data
+      </button>
+      <span className="flex-1" />
+      {me && (
+        <Link to="/account" onClick={onNavigate} className="flex items-center gap-2.5 border-t border-border-inverse px-1 pt-4">
+          <Avatar name={me.name} size="s" tone={a.avatar} />
+          <span className="flex min-w-0 flex-col">
+            {/* Screen readers hear "Your account: SoundCraft Audio, Seller"; the visible words stay part of the name. */}
+            <span className="sr-only">Your account: </span>
+            <span className="truncate type-label-s text-text-inverse">{me.name}</span>
+            <span className="truncate type-body-xs text-text-inverse-muted">{a.role}</span>
+          </span>
+        </Link>
+      )}
+    </div>
+  );
+}
+
+function MobileSidebar({ area }: { area: Area }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <Dialog.Root open={open} onOpenChange={setOpen}>
+      <Dialog.Trigger aria-label="Menu" className="flex size-10 items-center justify-center rounded-full text-icon-inverse">
+        <Icon name="menu" size={24} />
+      </Dialog.Trigger>
+      <Dialog.Portal>
+        <Dialog.Overlay className="vd-overlay fixed inset-0 z-50 bg-bg-inverse/55" />
+        <Dialog.Content aria-describedby={undefined} className="vd-sheet fixed inset-y-0 left-0 z-50 w-62 max-w-[85vw] overflow-y-auto shadow-xl outline-none">
+          <Dialog.Title className="sr-only">Menu</Dialog.Title>
+          <Sidebar area={area} onNavigate={() => setOpen(false)} />
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
+  );
+}
+
+/**
+ * Seller Center and Admin (Figma _dash.js). Desktop: sidebar + a 72 px top bar with the page title and search, the page
+ * on light grey with 32 px padding. Phones: a navy top bar whose ☰ opens the same sidebar as a sheet.
+ * The search box opens the main list with the words (Seller: products; Admin: users) until F6/F7 decide more.
+ */
+export function DashboardLayout({ area }: { area: Area }) {
+  const a = AREA[area];
+  const title = usePageTitle();
+  const me = useMe().data;
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const onSearch = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const q = String(new FormData(e.currentTarget).get("q") ?? "").trim();
+    void navigate(q ? `${a.searchTo}?q=${encodeURIComponent(q)}` : a.searchTo);
+  };
+  return (
+    <div className="flex min-h-dvh bg-bg-subtle">
+      <SkipLink />
+      <title>{`${title} · ${area === "seller" ? "Seller Center" : "Admin"} · Vendora`}</title>
+      <aside className="sticky top-0 hidden h-dvh w-62 shrink-0 overflow-y-auto lg:block">
+        <Sidebar area={area} />
+      </aside>
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="hidden h-18 items-center gap-3 border-b border-border-default bg-bg-page px-8 lg:flex">
+          <h1 className="min-w-0 flex-1 truncate type-heading-h3 text-text-primary">{title}</h1>
+          <form role="search" onSubmit={onSearch} key={pathname}>
+            <SearchInput name="q" size="s" label={a.search.replace("…", "")} placeholder={a.search} className="w-75" />
+          </form>
+        </header>
+        <header className="flex h-14 items-center gap-2 bg-bg-inverse px-3 lg:hidden">
+          <MobileSidebar area={area} />
+          <Logo inverse bare to={area === "seller" ? "/seller" : "/admin"} />
+          <span className="flex-1" />
+          {me && <Avatar name={me.name} size="s" tone={a.avatar} />}
+        </header>
+        <main id="main" tabIndex={-1} className="flex flex-1 flex-col gap-4 p-4 outline-none lg:gap-6 lg:p-8">
+          <h1 className="type-heading-h3 text-text-primary lg:hidden">{title}</h1>
+          <Outlet />
+        </main>
+      </div>
+    </div>
+  );
+}
