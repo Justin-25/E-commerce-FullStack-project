@@ -122,3 +122,9 @@ jobs:
         run: npm run check:visitor-ip -- "$API"
         env:
           API: ${{ vars.PROD_API_URL }}
+      # And through the website (F1b): Vercel's secret header must be accepted by the version that just went live.
+      - name: Check the same through the website
+        if: vars.WEBSITE_URL != ''
+        run: npm run check:visitor-ip -- "$SITE"
+        env:
+          SITE: ${{ vars.WEBSITE_URL }}

@@ -3,7 +3,7 @@
  * sign-in lockouts hold per person, not per proxy:
  *
  *   npm run check:visitor-ip -- https://vendora-api-ys96.onrender.com     (the API directly)
- *   npm run check:visitor-ip -- https://vendora-ph.vercel.app             (through the website, F1b)
+ *   npm run check:visitor-ip -- https://vendora-ph-chi.vercel.app             (through the website, F1b)
  *
  * (Node 24 runs this file without a build step too: node scripts/check-visitor-ip.ts <url>.)
  *

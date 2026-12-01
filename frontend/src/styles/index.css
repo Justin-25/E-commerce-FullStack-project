@@ -7,14 +7,16 @@
   --ease-vendora: cubic-bezier(0.22, 1, 0.36, 1);
 }
 @media (prefers-reduced-motion: no-preference) {
-  [data-reveal] {
-    transition:
-      opacity 400ms var(--ease-vendora),
-      transform 400ms var(--ease-vendora);
-  }
+  /* A section below the fold hides at once when the page loads (no fade-out), then fades in once it's scrolled to:
+     only the reveal is animated. (The fade used to apply both ways, so sections faded OUT for 400 ms at load.) */
   [data-reveal="hidden"] {
     opacity: 0;
     transform: translateY(16px);
+  }
+  [data-reveal="revealed"] {
+    transition:
+      opacity 400ms var(--ease-vendora),
+      transform 400ms var(--ease-vendora);
   }
 
   /* Modal, menus and side sheets (Radix keeps them on screen until the closing animation ends). */

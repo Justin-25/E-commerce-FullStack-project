@@ -33,7 +33,7 @@ services:
         value: brevo
       - key: EMAIL_FROM_NAME
         value: Vendora
-      # The website, https://vendora-ph.vercel.app (F1b): links in emails, payment return pages, allowed origin.
+      # The website, https://vendora-ph-chi.vercel.app (F1b): links in emails, payment return pages, allowed origin.
       - key: APP_URL
         sync: false
       - key: CORS_ORIGINS

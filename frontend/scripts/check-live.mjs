@@ -1,10 +1,10 @@
-// Checks the live website (F1b), read-only:   npm run check:live -- https://vendora-ph.vercel.app
+// Checks the live website (F1b), read-only:   npm run check:live -- https://vendora-ph-chi.vercel.app
 //
 // Runs after every website deploy (frontend-ci.yml) and by hand. It only reads: pages, one public API list, and the
 // CSRF cookie (a GET that stores nothing on the server). Exit code 1 if anything is wrong.
 const site = process.argv[2]?.replace(/\/+$/, "");
 if (!site || !/^https:\/\/[a-z0-9.-]+$/i.test(site)) {
-  console.error("Give the website's https address, e.g. npm run check:live -- https://vendora-ph.vercel.app");
+  console.error("Give the website's https address, e.g. npm run check:live -- https://vendora-ph-chi.vercel.app");
   process.exit(1);
 }
 

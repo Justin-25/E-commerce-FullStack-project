@@ -48,7 +48,7 @@ On Windows, run Vitest from PowerShell (Git Bash's drive-letter casing breaks it
 
 ## Live on Vercel (F1b)
 
-https://vendora-ph.vercel.app, on Vercel's free plan. `vercel.json` is the whole setup:
+https://vendora-ph-chi.vercel.app, on Vercel's free plan. `vercel.json` is the whole setup:
 
 - **`/api/*` goes to the API on Render**, so the website and the API share one address: the sign-in cookies are
   first-party and no CORS is needed. Vercel adds a secret header to those requests (`x-vendora-proxy`, from the

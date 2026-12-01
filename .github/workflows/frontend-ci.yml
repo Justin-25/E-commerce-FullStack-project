@@ -45,7 +45,7 @@ jobs:
       # End-to-end tests on the production build, desktop and phone, with the API faked in the browser (no backend).
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: playwright-report
@@ -90,6 +90,13 @@ jobs:
       - name: Check the live website
         run: node frontend/scripts/check-live.mjs "$SITE"
       # Through the website the API must count each visitor by their own address too (the secret header from Vercel),
-      # and a forged secret or X-Forwarded-For must change nothing.
+      # and a forged secret or X-Forwarded-For must change nothing. When the same push also changed the API, Render may
+      # still be deploying it (the API's own deploy job checks this path again once it's live), so up to 5 tries.
       - name: Check the API counts each visitor by their own address through the website
-        run: node backend/scripts/check-visitor-ip.ts "$SITE"
+        run: |
+          for i in 1 2 3 4 5; do
+            if node backend/scripts/check-visitor-ip.ts "$SITE"; then exit 0; fi
+            echo "Try $i/5 failed; checking again in 60 s (the API may still be deploying)."
+            sleep 60
+          done
+          exit 1

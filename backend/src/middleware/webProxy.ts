@@ -8,7 +8,7 @@ export const WEB_PROXY_HEADER = "x-vendora-proxy";
 const digest = (value: string) => createHash("sha256").update(value).digest();
 
 /**
- * The real visitor behind the website (F1b). The website at vendora-ph.vercel.app forwards /api/* to this API, which
+ * The real visitor behind the website (F1b). The website at vendora-ph-chi.vercel.app forwards /api/* to this API, which
  * adds a hop (Vercel) in front of Render's own two (Cloudflare, Render's proxy). The API is also reachable directly,
  * where TRUST_PROXY_HOPS (3) is right. One hop count can't fit both, so:
  *

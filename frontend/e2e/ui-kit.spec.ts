@@ -80,3 +80,27 @@ test("quantity stepper stops at its limits and says the new number", async ({ pa
   await expect(stepper.getByRole("status")).toHaveText("5");
   await expect(stepper.getByRole("button", { name: "Increase quantity" })).toBeDisabled();
 });
+
+test("scroll-in motion: a section below the fold hides at once at load, then fades in when scrolled to", async ({ page }) => {
+  // The Reveal wrapper around the last section, sampled every frame (in-between opacities mean it's animating).
+  const sample = (ms: number) =>
+    page.evaluate(async (duration) => {
+      const el = document.querySelector("#icons")?.parentElement;
+      const out: number[] = [];
+      const start = performance.now();
+      while (performance.now() - start < duration) {
+        out.push(el ? Number(getComputedStyle(el).opacity) : -1);
+        await new Promise((r) => requestAnimationFrame(r));
+      }
+      return out;
+    }, ms);
+  await page.reload(); // sample from the start of a fresh load
+  await page.locator("#icons").waitFor({ state: "attached" });
+  const atLoad = await sample(500);
+  expect(atLoad.filter((o) => o > 0 && o < 1), "no fade-out at load").toEqual([]);
+  expect(atLoad.at(-1)).toBe(0);
+  await page.locator("#icons").scrollIntoViewIfNeeded();
+  const onScroll = await sample(700);
+  expect(onScroll.some((o) => o > 0 && o < 1), "fades in").toBe(true);
+  expect(onScroll.at(-1)).toBe(1);
+});

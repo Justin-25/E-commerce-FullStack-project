@@ -1,5 +1,5 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+import { expectNoSeriousA11yProblems } from "./a11y";
 import { fakeApi } from "./fakeApi";
 
 test.describe("routes and guards (F1a)", () => {
@@ -58,8 +58,6 @@ test.describe("routes and guards (F1a)", () => {
     await fakeApi(page);
     await page.goto("/search");
     await expect(page.getByRole("heading", { name: "Search" })).toBeVisible();
-    const results = await new AxeBuilder({ page }).analyze();
-    const serious = results.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
-    expect(serious.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
+    await expectNoSeriousA11yProblems(page, "search");
   });
 });
