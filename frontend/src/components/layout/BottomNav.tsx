@@ -33,6 +33,7 @@ export function BottomNav() {
   return (
     <nav
       aria-label="Main"
+      data-tab-bar
       className="fixed inset-x-0 bottom-0 z-40 flex justify-between border-t border-border-default bg-bg-page px-2 pt-2 pb-[max(1.5rem,env(safe-area-inset-bottom))] lg:hidden"
     >
       <Tab to="/" icon="home" label="Home" end />

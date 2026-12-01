@@ -46,6 +46,29 @@ On Windows, run Vitest from PowerShell (Git Bash's drive-letter casing breaks it
 - **Motion.** Calm and short (150–400 ms, ease-out, only opacity and transform), and nothing moves when the visitor
   asks for reduced motion.
 
+## Live on Vercel (F1b)
+
+https://vendora-ph.vercel.app, on Vercel's free plan. `vercel.json` is the whole setup:
+
+- **`/api/*` goes to the API on Render**, so the website and the API share one address: the sign-in cookies are
+  first-party and no CORS is needed. Vercel adds a secret header to those requests (`x-vendora-proxy`, from the
+  `WEB_PROXY_SECRET` setting on Vercel and Render), so the API trusts the visitor address Vercel reports and nobody
+  else's. Vercel's CDN doesn't cache API answers (seller visit counts and rate limits need every request).
+- **Deep links work:** any other address that isn't a file gets `index.html` (the app's router takes over); a missing
+  file under `/assets` or `/images` is a real 404.
+- **Security headers** on every page: a Content-Security-Policy (only this site's scripts; images also from
+  Cloudinary; no framing), nosniff, a strict referrer policy and no camera/microphone/location. `vite preview` sends
+  the same headers, so the end-to-end tests run under the production policy.
+- Built files under `/assets` have hashed names and are cached for a year.
+
+**How it goes live:** push to `main` → CI (types, lint, unit and end-to-end tests, build) → the deploy job builds with
+the Vercel CLI and deploys, then `npm run check:live` and the API's visitor-address check run against the live site.
+Vercel's own Git deploys are off (`git.deploymentEnabled: false`), so nothing goes live without passing CI.
+
+**The free API sleeps** after 15 idle minutes; the first request then takes about 30 seconds (Vercel waits up to 120).
+If a request waits more than 5 seconds and the API hasn't answered in the last 14 minutes, a notice says the server is
+waking up, and it leaves when the answer comes (`src/api/serverWake.ts`).
+
 ## Folders
 
 ```

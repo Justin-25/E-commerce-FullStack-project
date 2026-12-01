@@ -37,6 +37,26 @@
     animation: vd-slide-out 150ms var(--ease-vendora);
   }
 }
+/* "Waking up the server…" (WakeNotice): bottom centre; on phones and tablets above the tab bar when there is one. */
+.vd-wake {
+  bottom: 1rem;
+}
+@media (min-width: 64rem) {
+  .vd-wake {
+    bottom: 2rem;
+  }
+}
+@media (max-width: 63.999rem) {
+  body:has([data-tab-bar]) .vd-wake {
+    bottom: calc(3.75rem + max(1.5rem, env(safe-area-inset-bottom)) + 0.75rem);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .vd-wake-box {
+    animation: vd-rise-in 300ms var(--ease-vendora);
+  }
+}
+
 @keyframes vd-fade-in {
   from { opacity: 0; }
 }

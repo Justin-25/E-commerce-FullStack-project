@@ -7,6 +7,7 @@ import { createQueryParser } from "./lib/queryParser.js";
 import { createCsrf, originCheck, type Csrf } from "./middleware/csrf.js";
 import { errorHandler, notFound } from "./middleware/errorHandler.js";
 import { rateLimiter } from "./middleware/rateLimit.js";
+import { webProxyVisitor } from "./middleware/webProxy.js";
 import { requestLogger } from "./middleware/requestLogger.js";
 import { securityMiddleware } from "./middleware/security.js";
 import { healthRouter, type ReadinessChecks } from "./modules/health/health.routes.js";
@@ -38,7 +39,7 @@ export interface AppOptions {
 /**
  * Builds the Express app without starting a server, so tests can exercise the
  * exact same app with fake dependencies. Middleware order matters:
- * request ID/logging → security headers + CORS → rate limit → cookies → webhooks (raw body, signed)
+ * website proxy check (real visitor) → request ID/logging → security headers + CORS → rate limit → cookies → webhooks (raw body, signed)
  * → JSON body (10 KB) → CSRF (Origin check + token, on POST/PUT/PATCH/DELETE) → routes → 404 → error handler.
  */
 export function createApp({ config, logger, checks = {}, rateLimitStore, csrf = createCsrf(config), routers = [], webhooks = [], readinessTimeoutMs = 2000 }: AppOptions): Express {
@@ -47,6 +48,7 @@ export function createApp({ config, logger, checks = {}, rateLimitStore, csrf = 
   app.set("trust proxy", config.TRUST_PROXY_HOPS);
   app.set("query parser", createQueryParser(REPEATABLE_QUERY_KEYS));
 
+  app.use(webProxyVisitor(config.WEB_PROXY_SECRET));
   app.use(requestLogger(logger));
   app.use(securityMiddleware(config));
   app.use(

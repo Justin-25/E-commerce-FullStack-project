@@ -1,3 +1,4 @@
+import { Router } from "express";
 import { pino } from "pino";
 import request from "supertest";
 import { describe, expect, it } from "vitest";
@@ -152,6 +153,44 @@ describe("rate limiting", () => {
     // One hop too few counts a proxy, the mistake the live check caught.
     const tooFew = buildApp({ env: { TRUST_PROXY_HOPS: "2" }, checks: {} });
     expect(/pk=:([^:]+):/.exec((await request(tooFew).get("/ready").set("X-Forwarded-For", "203.0.113.5, 172.68.1.1, 10.20.30.40")).headers["ratelimit-policy"] ?? "")?.[1]).toBe(visitorFingerprint("172.68.1.1"));
+  });
+});
+
+describe("visitors who come through the website (F1b, Vercel in front)", () => {
+  // Through Vercel, measured live in F1b: X-Forwarded-For = "visitor, Vercel's egress, Cloudflare's edge" + Render's
+  // own 10.x, one hop more than direct calls. Vercel rebuilds the header, so its first entry is the visitor.
+  const SECRET = "Q2hhbmdlLW1lLXRoaXMtaXMtYS10ZXN0LXNlY3JldC0zMmJ5dGVz";
+  const VIA_VERCEL = "198.51.100.7, 76.76.21.9, 172.68.1.1, 10.20.30.40";
+  const echo = Router().get("/echo", (req, res) => {
+    res.json({ ip: req.ip, header: req.headers["x-vendora-proxy"] ?? null });
+  });
+  const app = (env: Record<string, string> = {}) => buildApp({ env: { TRUST_PROXY_HOPS: "3", WEB_PROXY_SECRET: SECRET, ...env }, routers: [echo], checks: {} });
+  const pk = (res: request.Response) => /pk=:([^:]+):/.exec(res.headers["ratelimit-policy"] ?? "")?.[1];
+
+  it("with the website's secret, counts the visitor Vercel reports, and routes never see the secret", async () => {
+    const res = await request(app()).get("/api/v1/echo").set("X-Forwarded-For", VIA_VERCEL).set("x-vendora-proxy", SECRET);
+    expect(res.body).toEqual({ ip: "198.51.100.7", header: null });
+    expect(pk(res)).toBe(visitorFingerprint("198.51.100.7")); // the rate limit counts the visitor too
+  });
+
+  it("without the secret, or with a wrong one, falls back to the hop count (nobody can pick their own address)", async () => {
+    for (const secret of [undefined, "wrong", SECRET.slice(0, -1), SECRET.toLowerCase()]) {
+      const req = request(app()).get("/api/v1/echo").set("X-Forwarded-For", VIA_VERCEL);
+      const res = await (secret === undefined ? req : req.set("x-vendora-proxy", secret));
+      expect(res.body, String(secret)).toEqual({ ip: "76.76.21.9", header: null }); // 3 hops from the right
+    }
+  });
+
+  it("ignores the header when no secret is configured, and a forwarded value that isn't an address", async () => {
+    const off = buildApp({ env: { TRUST_PROXY_HOPS: "3" }, routers: [echo], checks: {} });
+    expect((await request(off).get("/api/v1/echo").set("X-Forwarded-For", VIA_VERCEL).set("x-vendora-proxy", SECRET)).body.ip).toBe("76.76.21.9");
+    // Not an address in the first place: the hop count decides, as for a direct call.
+    const junk = await request(app()).get("/api/v1/echo").set("X-Forwarded-For", "not-an-ip, 76.76.21.9, 172.68.1.1, 10.20.30.40").set("x-vendora-proxy", SECRET);
+    expect(junk.body.ip).toBe("76.76.21.9");
+  });
+
+  it("refuses a WEB_PROXY_SECRET that is too short", () => {
+    expect(() => app({ WEB_PROXY_SECRET: "short" })).toThrow(/WEB_PROXY_SECRET/);
   });
 });
 

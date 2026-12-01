@@ -16,6 +16,7 @@
     "api:types": "openapi-typescript ../backend/openapi/openapi.yaml -o src/api/schema.d.ts",
     "tokens": "node scripts/tokens.mjs",
     "images": "node scripts/images.mjs",
+    "check:live": "node scripts/check-live.mjs",
     "check": "npm run typecheck && npm run lint && npm test && npm run build"
   },
   "engines": {

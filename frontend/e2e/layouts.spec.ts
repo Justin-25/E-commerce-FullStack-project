@@ -219,3 +219,44 @@ test("phones never scroll sideways (CLAUDE.md: no horizontal page scroll)", asyn
     expect(overflow, `${path} is ${overflow}px wider than the screen`).toBeLessThanOrEqual(0);
   }
 });
+
+test("a slow first answer shows 'Waking up the server…' until the API answers (Render's free plan sleeps)", async ({ page }, info) => {
+  // The API is asleep: every request takes 7 seconds, like a cold start (shortened). (If anything answered quickly,
+  // the website would rightly conclude the server is awake and show nothing.)
+  const asleep = (body: unknown) => async (route: Route) => {
+    await new Promise((r) => setTimeout(r, 7_000));
+    return json(route, 200, body);
+  };
+  await fakeApi(page, { extra: { "GET /api/v1/auth/me": asleep({ user: user("CUSTOMER") }), "GET /api/v1/categories": asleep({ categories: [] }) } });
+  await page.goto("/");
+  const notice = page.getByRole("status").filter({ hasText: "Waking up the server…" });
+  await expect(notice).toBeHidden(); // nothing for the first 5 seconds
+  await expect(notice).toBeVisible({ timeout: 6_000 });
+  if (info.project.name === "phone") {
+    // Above the tab bar, not under it.
+    const box = await notice.getByText("Waking up the server…").locator("xpath=../..").boundingBox();
+    const bar = await page.getByRole("navigation", { name: "Main" }).boundingBox();
+    expect(box && bar && box.y + box.height <= bar.y).toBe(true);
+  }
+  await expect(page.getByRole("link", { name: /Hello, Maria/ }).or(page.getByRole("link", { name: "Account" }))).toBeVisible({ timeout: 5_000 });
+  await expect(notice).toBeHidden();
+});
+
+test("pages run under the production Content-Security-Policy without anything blocked", async ({ page }) => {
+  const blocked: string[] = [];
+  page.on("console", (m) => {
+    if (/Content Security Policy|Refused to/i.test(m.text())) blocked.push(m.text());
+  });
+  await fakeApi(page, { signedInAs: "SELLER" });
+  const res = await page.goto("/");
+  expect(res?.headers()["content-security-policy"]).toContain("default-src 'self'");
+  expect(res?.headers()["x-frame-options"]).toBe("DENY");
+  for (const path of ["/sign-in", "/seller", "/dev/ui", "/checkout"]) {
+    await page.goto(path);
+    await page.waitForLoadState("networkidle");
+  }
+  await page.goto("/dev/ui");
+  await page.getByRole("button", { name: "Open a delete confirmation" }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  expect(blocked).toEqual([]);
+});

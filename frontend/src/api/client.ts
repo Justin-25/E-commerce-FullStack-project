@@ -1,5 +1,6 @@
 import createClient from "openapi-fetch";
 import type { paths } from "./schema";
+import { watchRequest } from "./serverWake";
 
 /**
  * The one way the website talks to the API. Types come from backend/openapi/openapi.yaml (`npm run api:types`), so a
@@ -91,7 +92,7 @@ async function keepCsrf(res: Response): Promise<void> {
 
 function getCsrf(): Promise<string> {
   if (csrfToken) return Promise.resolve(csrfToken);
-  csrfLoading ??= fetch(CSRF_URL, { credentials: "same-origin", headers: { accept: "application/json" } })
+  csrfLoading ??= watchRequest(fetch(CSRF_URL, { credentials: "same-origin", headers: { accept: "application/json" } }))
     .then(async (res) => {
       if (!res.ok) throw new ApiError(res.status, await res.json().catch(() => null));
       const body = (await res.json()) as { csrfToken: string };
@@ -107,7 +108,7 @@ function getCsrf(): Promise<string> {
 function refreshOnce(): Promise<"refreshed" | "signed_out"> {
   refreshing ??= (async () => {
     for (let attempt = 0; attempt < 2; attempt++) {
-      const res = await fetch(REFRESH_URL, { method: "POST", credentials: "same-origin", headers: { "x-csrf-token": await getCsrf(), accept: "application/json" } });
+      const res = await watchRequest(fetch(REFRESH_URL, { method: "POST", credentials: "same-origin", headers: { "x-csrf-token": await getCsrf(), accept: "application/json" } }));
       if (res.ok || res.status === 409) return "refreshed" as const; // 409: another tab refreshed a moment ago
       if (res.status === 403 && (await readCode(res)) === "CSRF_INVALID") {
         csrfToken = null;
@@ -132,7 +133,7 @@ export async function apiFetch(input: Request): Promise<Response> {
     if (unsafe) req.headers.set("x-csrf-token", await getCsrf());
     let res: Response;
     try {
-      res = await fetch(req);
+      res = await watchRequest(fetch(req)); // "waking up the server" notice when it takes long (serverWake.ts)
     } catch {
       return new Response(null, { status: NETWORK_STATUS, statusText: "network" });
     }

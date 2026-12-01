@@ -25,11 +25,15 @@ services:
       # more would let a visitor fake their address. The deploy job checks it after every deploy.
       - key: TRUST_PROXY_HOPS
         value: "3"
+      # F1b: the website (Vercel) forwards /api here and proves it with this secret (header x-vendora-proxy); then the
+      # API counts the visitor Vercel reports. The same random value is set on Vercel. Direct calls still use the hops.
+      - key: WEB_PROXY_SECRET
+        sync: false
       - key: EMAIL_PROVIDER
         value: brevo
       - key: EMAIL_FROM_NAME
         value: Vendora
-      # 9a: the API's own https address (no website yet); 9b: the website's.
+      # The website, https://vendora-ph.vercel.app (F1b): links in emails, payment return pages, allowed origin.
       - key: APP_URL
         sync: false
       - key: CORS_ORIGINS
