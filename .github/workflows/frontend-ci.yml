@@ -53,8 +53,9 @@ jobs:
           retention-days: 7
 
   # The website goes live only after everything above passed (vercel.json turns off Vercel's own Git deploys).
-  # Needs, once: repository variables WEBSITE_URL, VERCEL_ORG_ID, VERCEL_PROJECT_ID, and the secret VERCEL_TOKEN in
-  # the "production" environment. Until the variables exist this job is skipped.
+  # Needs, once: repository variables WEBSITE_URL, VERCEL_ORG_ID, VERCEL_PROJECT_ID (repository, not environment: the
+  # condition below can't see environment variables), and the secret VERCEL_TOKEN in the "production" environment.
+  # Until the variables exist this job is skipped.
   deploy:
     name: Deploy the website to Vercel, check it live
     needs: check

@@ -55,7 +55,7 @@ const schema = z
     GEO_HEADERS: z.enum(["none", "vercel", "cloudflare"]).default("none"),
     /**
      * F1b: the secret the website's proxy (Vercel) adds to every /api request it forwards (header x-vendora-proxy).
-     * With it, the API counts the visitor Vercel reports; without it (or when empty) only TRUST_PROXY_HOPS is used.
+     * With it, the API counts one hop more (Vercel) than TRUST_PROXY_HOPS; without it (or when empty) only TRUST_PROXY_HOPS is used.
      * The same value is set on Vercel. At least 32 random bytes.
      */
     WEB_PROXY_SECRET: optional(z.string().regex(/^[A-Za-z0-9_+/-]{43,}={0,2}$/, "must be at least 32 random bytes in base64url (the same value as on Vercel)")),

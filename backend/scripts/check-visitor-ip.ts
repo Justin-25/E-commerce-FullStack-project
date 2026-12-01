@@ -22,7 +22,11 @@ import { fileURLToPath } from "node:url";
 /** express-rate-limit's `pk` (draft-8 headers): base64 of the first 12 hex characters of sha256(key); the key is the IPv4 address. */
 export const visitorFingerprint = (key: string): string => Buffer.from(createHash("sha256").update(key).digest("hex").slice(0, 12)).toString("base64");
 
-const FAKE = "203.0.113.77";
+const FAKE = "8.8.4.4";
+// Vercel passes a visitor's own X-Forwarded-For on to the API for some requests and drops it for others (measured live
+// 2026-12-02 through one Vercel server: 9 of 12 and 5 of 12 tries), so one try per case can pass by luck. Each faked
+// case is tried this many times, and every try must count this machine.
+const TRIES = 8;
 
 async function counted(api: string, headers: Record<string, string> = {}): Promise<string | null> {
   const nocache = Math.random().toString(36).slice(2);
@@ -39,17 +43,21 @@ async function main(api: string): Promise<number> {
   }
   const expected = visitorFingerprint(mine);
   const plain = await counted(api);
-  const faked = await counted(api, { "X-Forwarded-For": FAKE });
-  const forged = await counted(api, { "X-Forwarded-For": FAKE, "x-vendora-proxy": `forged-${Math.random().toString(36).slice(2)}` });
-  if (!plain || !faked || !forged) {
+  const faked: (string | null)[] = [];
+  for (let i = 0; i < TRIES; i++) {
+    faked.push(await counted(api, { "X-Forwarded-For": FAKE }));
+    faked.push(await counted(api, { "X-Forwarded-For": FAKE, "x-vendora-proxy": `forged-${Math.random().toString(36).slice(2)}` }));
+  }
+  if (!plain || faked.some((pk) => !pk)) {
     console.error("The API sent no RateLimit-Policy fingerprint: is the rate limiter on, and did express-rate-limit change its headers?");
     return 1;
   }
-  if (plain === expected && faked === expected && forged === expected) {
-    console.log("OK: the API counts this visitor by their own address; a faked X-Forwarded-For or a forged website secret doesn't change it.");
+  if (plain === expected && faked.every((pk) => pk === expected)) {
+    console.log(`OK: the API counts this visitor by their own address; a faked X-Forwarded-For or a forged website secret doesn't change it (${faked.length} tries).`);
     return 0;
   }
-  if (faked === visitorFingerprint(FAKE) || forged === visitorFingerprint(FAKE)) console.error("WRONG: a faked X-Forwarded-For decides who is counted: TRUST_PROXY_HOPS is too high, or a forged website secret was accepted.");
+  const won = faked.filter((pk) => pk === visitorFingerprint(FAKE)).length;
+  if (won) console.error(`WRONG: a faked X-Forwarded-For decided who is counted in ${won} of ${faked.length} tries: TRUST_PROXY_HOPS is too high, the website hop is counted wrong, or a forged website secret was accepted.`);
   else if (new URL(api).hostname.endsWith(".vercel.app")) console.error("WRONG through the website: the API counts a proxy, not the visitor. Is WEB_PROXY_SECRET the same on Vercel and Render?");
   else console.error("WRONG: the API counts a proxy's address, not the visitor's: TRUST_PROXY_HOPS is too low (or the proxies changed).");
   return 1;

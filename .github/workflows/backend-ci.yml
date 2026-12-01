@@ -62,6 +62,8 @@ jobs:
   deploy:
     name: Migrate production, deploy to Render, wait until live
     needs: check
+    # PROD_API_URL must be a REPOSITORY variable: this condition runs before the job enters the "production"
+    # environment, so environment variables read as empty here (that silently skipped every deploy until F1b).
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.PROD_API_URL != ''
     runs-on: ubuntu-latest
     environment: production

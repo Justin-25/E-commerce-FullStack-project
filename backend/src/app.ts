@@ -48,7 +48,7 @@ export function createApp({ config, logger, checks = {}, rateLimitStore, csrf = 
   app.set("trust proxy", config.TRUST_PROXY_HOPS);
   app.set("query parser", createQueryParser(REPEATABLE_QUERY_KEYS));
 
-  app.use(webProxyVisitor(config.WEB_PROXY_SECRET));
+  app.use(webProxyVisitor(config.WEB_PROXY_SECRET, config.TRUST_PROXY_HOPS));
   app.use(requestLogger(logger));
   app.use(securityMiddleware(config));
   app.use(

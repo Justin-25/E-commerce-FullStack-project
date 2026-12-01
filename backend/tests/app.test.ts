@@ -158,7 +158,8 @@ describe("rate limiting", () => {
 
 describe("visitors who come through the website (F1b, Vercel in front)", () => {
   // Through Vercel, measured live in F1b: X-Forwarded-For = "visitor, Vercel's egress, Cloudflare's edge" + Render's
-  // own 10.x, one hop more than direct calls. Vercel rebuilds the header, so its first entry is the visitor.
+  // own 10.x, one hop more than direct calls. For many requests Vercel KEEPS whatever X-Forwarded-For the visitor sent
+  // and adds the real address after it (measured live 2026-12-02), so only counting from the right is safe.
   const SECRET = "Q2hhbmdlLW1lLXRoaXMtaXMtYS10ZXN0LXNlY3JldC0zMmJ5dGVz";
   const VIA_VERCEL = "198.51.100.7, 76.76.21.9, 172.68.1.1, 10.20.30.40";
   const echo = Router().get("/echo", (req, res) => {
@@ -173,6 +174,15 @@ describe("visitors who come through the website (F1b, Vercel in front)", () => {
     expect(pk(res)).toBe(visitorFingerprint("198.51.100.7")); // the rate limit counts the visitor too
   });
 
+  it("with the secret, addresses the visitor wrote themselves are never counted (they sit to the left)", async () => {
+    // What the live check caught: a visitor sends "X-Forwarded-For: 8.8.4.4" and Vercel adds the real address after it.
+    for (const written of ["8.8.4.4", "8.8.4.4, 1.1.1.1", "not-an-ip", "8.8.4.4, not-an-ip", "::1"]) {
+      const res = await request(app()).get("/api/v1/echo").set("X-Forwarded-For", `${written}, ${VIA_VERCEL}`).set("x-vendora-proxy", SECRET);
+      expect(res.body.ip, written).toBe("198.51.100.7");
+      expect(pk(res), written).toBe(visitorFingerprint("198.51.100.7"));
+    }
+  });
+
   it("without the secret, or with a wrong one, falls back to the hop count (nobody can pick their own address)", async () => {
     for (const secret of [undefined, "wrong", SECRET.slice(0, -1), SECRET.toLowerCase()]) {
       const req = request(app()).get("/api/v1/echo").set("X-Forwarded-For", VIA_VERCEL);
@@ -181,12 +191,15 @@ describe("visitors who come through the website (F1b, Vercel in front)", () => {
     }
   });
 
-  it("ignores the header when no secret is configured, and a forwarded value that isn't an address", async () => {
+  it("ignores the header when no secret is configured; a chain too short, or no address where the visitor should be, falls back to the hops", async () => {
     const off = buildApp({ env: { TRUST_PROXY_HOPS: "3" }, routers: [echo], checks: {} });
     expect((await request(off).get("/api/v1/echo").set("X-Forwarded-For", VIA_VERCEL).set("x-vendora-proxy", SECRET)).body.ip).toBe("76.76.21.9");
-    // Not an address in the first place: the hop count decides, as for a direct call.
+    // Not an address where the visitor should be: the hop count decides, as for a direct call (a proxy, never a fake).
     const junk = await request(app()).get("/api/v1/echo").set("X-Forwarded-For", "not-an-ip, 76.76.21.9, 172.68.1.1, 10.20.30.40").set("x-vendora-proxy", SECRET);
     expect(junk.body.ip).toBe("76.76.21.9");
+    // Fewer entries than hops + 1 (not what Vercel sends): nothing is read from the left end either.
+    const short = await request(app()).get("/api/v1/echo").set("X-Forwarded-For", "76.76.21.9, 172.68.1.1, 10.20.30.40").set("x-vendora-proxy", SECRET);
+    expect(short.body.ip).toBe("76.76.21.9");
   });
 
   it("refuses a WEB_PROXY_SECRET that is too short", () => {
