@@ -22,6 +22,7 @@ npm run dev          # http://localhost:5173 — /api is proxied to the backend 
 | `npm run test:e2e` | End-to-end tests on the production build, desktop (1440) and phone (Pixel 7), with axe accessibility checks. The API is faked in the browser, so no backend is needed. |
 | `npm run api:types` | Regenerates `src/api/schema.d.ts` from `../backend/openapi/openapi.yaml`. |
 | `npm run tokens` | Regenerates `src/styles/tokens.css` from `design/tokens.json`. |
+| `npm run images` | Turns images exported from Figma (`design/exports/`, git-ignored) into small WebP files in `public/images/`. |
 
 On Windows, run Vitest from PowerShell (Git Bash's drive-letter casing breaks its file matching).
 

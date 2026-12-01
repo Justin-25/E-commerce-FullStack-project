@@ -149,11 +149,19 @@ test.describe("checkout and sign-in layouts", () => {
 
   test("sign-in pages: brand panel on desktop, a way back to shopping everywhere", async ({ page }, info) => {
     await fakeApi(page);
+    const photo: number[] = [];
+    page.on("response", (r) => r.url().endsWith("/images/auth-panel.webp") && photo.push(r.status()));
     await page.goto("/sign-in");
     await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
     const panel = page.getByText("One account. 2M+ products from 12,000 trusted sellers.");
-    if (info.project.name === "desktop") await expect(panel).toBeVisible();
-    else await expect(panel).toBeHidden();
+    if (info.project.name === "desktop") {
+      await expect(panel).toBeVisible();
+      await expect.poll(() => photo).toEqual([200]); // the panel's photo loads…
+    } else {
+      await expect(panel).toBeHidden();
+      await page.waitForLoadState("networkidle");
+      expect(photo).toEqual([]); // …and phones, which don't show the panel, never download it.
+    }
     await expectNoSeriousA11yProblems(page, "sign-in");
     await page.getByRole("link", { name: "Back to shopping" }).filter({ visible: true }).click();
     await expect(page).toHaveURL(/\/$/);

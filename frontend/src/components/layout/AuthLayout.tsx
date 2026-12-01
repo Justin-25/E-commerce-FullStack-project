@@ -12,12 +12,13 @@ const PROMISES: [IconName, string][] = [
 ];
 
 /**
- * Figma "AuthBrandPanel": 640 px, 56 padding, logo at the top, the promise at the bottom. Figma's panel has a photo under
- * a dark gradient; until that photo is exported into the repo, the gradient alone is used (same text contrast).
+ * Figma "AuthBrandPanel": 640 px, 56 padding, logo at the top, the promise at the bottom. The background is the photo
+ * under its dark gradient, exported from Figma as one image (plugin "Export images", then `npm run images` → public/images/auth-panel.webp,
+ * 1280 × 1800). Navy shows while it loads. It's a CSS background on a panel that phones hide, so phones never download it.
  */
 function AuthBrandPanel() {
   return (
-    <aside className="sticky top-0 hidden h-dvh w-160 shrink-0 flex-col justify-between bg-linear-160 from-bg-inverse-soft to-bg-inverse p-14 lg:flex">
+    <aside className="sticky top-0 hidden h-dvh w-160 shrink-0 flex-col justify-between bg-bg-inverse bg-[url(/images/auth-panel.webp)] bg-cover bg-center p-14 lg:flex">
       <Logo inverse className="self-start" />
       <div className="flex flex-col gap-6">
         <p className="type-display-l text-text-inverse">One account. 2M+ products from 12,000 trusted sellers.</p>

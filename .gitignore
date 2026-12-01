@@ -19,6 +19,8 @@ coverage/
 frontend/design/figma-scripts/
 # Figma screen exports for coding (on your PC only; the README shows a few final screenshots)
 frontend/design/screens/
+# Raw image exports from Figma (big); `npm run images` turns them into the small WebP files in public/images/
+frontend/design/exports/
 
 # Playwright output
 playwright-report/
