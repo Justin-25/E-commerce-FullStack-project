@@ -38,6 +38,11 @@ On Windows, run Vitest from PowerShell (Git Bash's drive-letter casing breaks it
   fresh token, and refreshes the sign-in once (shared by all requests) when the short-lived access cookie expires.
   Sign-in lives in httpOnly cookies; the website never sees a token.
 - **Data.** TanStack Query, one cache key per data shape (`["me"]` is always `User | null`).
+- **Signing in (F2a).** `/sign-in` shows every step the API can ask for after a right password (`?step=two-factor`,
+  `google-link`, `two-factor-setup`: the same names the API's Google callback redirects with). `?next=` only accepts a
+  path on this site, so the sign-in page can't be used to send people elsewhere (open redirect). The reset link's
+  token comes after `#` (never sent to a server) and is removed from the address bar once read. Form errors sit next to
+  their field and clear when it changes. These pages load only when opened.
 - **Routes and layouts.** `src/app/router.tsx` lists every page with the layout around it: store (header, footer,
   phone tab bar), account, checkout, sign-in, seller onboarding, Seller Center and Admin. Guards only decide what to
   show; the API checks every request itself.

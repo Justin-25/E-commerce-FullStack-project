@@ -152,7 +152,7 @@ test.describe("checkout and sign-in layouts", () => {
     const photo: number[] = [];
     page.on("response", (r) => r.url().endsWith("/images/auth-panel.webp") && photo.push(r.status()));
     await page.goto("/sign-in");
-    await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Welcome back" })).toBeVisible();
     const panel = page.getByText("One account. 2M+ products from 12,000 trusted sellers.");
     if (info.project.name === "desktop") {
       await expect(panel).toBeVisible();
@@ -206,6 +206,8 @@ test("phones never scroll sideways (CLAUDE.md: no horizontal page scroll)", asyn
     ["/", null],
     ["/dev/ui", null],
     ["/sign-in", null],
+    ["/sign-up", null],
+    ["/sign-in?step=two-factor", null],
     ["/info/privacy", null],
     ["/checkout", "CUSTOMER"],
     ["/orders", "CUSTOMER"],

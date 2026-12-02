@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { createBrowserRouter, type RouteObject } from "react-router";
 import { RequireAdmin, RequireAuth, RequireSeller } from "@/auth/guards";
 import { AccountLayout } from "@/components/layout/AccountLayout";
@@ -6,6 +7,7 @@ import { CheckoutLayout } from "@/components/layout/CheckoutLayout";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { OnboardingLayout } from "@/components/layout/OnboardingLayout";
 import { StoreLayout } from "@/components/layout/StoreLayout";
+import { TwoStepRedirect } from "@/pages/auth/TwoStepRedirect";
 import { InfoPage } from "@/pages/InfoPage";
 import { Placeholder } from "@/pages/Placeholder";
 import { Root } from "./Root";
@@ -18,6 +20,8 @@ import { Root } from "./Root";
  */
 const page = (path: string, title: string, milestone: string): RouteObject => ({ path, handle: { title }, element: <Placeholder title={title} milestone={milestone} /> });
 const dash = (path: string, title: string, milestone: string): RouteObject => ({ path, handle: { title }, element: <Placeholder title={title} milestone={milestone} headingInLayout /> });
+/** A page loaded only when it is opened (its own small file), e.g. the sign-in pages most visitors never see. */
+const lazyPage = (path: string, load: () => Promise<{ default: () => ReactNode }>): RouteObject => ({ path, lazy: async () => ({ Component: (await load()).default }) });
 
 // The UI kit (/dev/ui) is for comparing components with Figma: in `npm run dev`, and in builds made with
 // VITE_SHOW_UI_KIT=true (the end-to-end tests). It's a separate file, so the real site never downloads it.
@@ -37,8 +41,8 @@ const routes: RouteObject[] = [
           page("/cart", "Cart", "F4"),
           page("/unsubscribe", "Unsubscribe", "F2"),
           // Real pages (Google needs both to publish "Continue with Google"); loaded only when opened.
-          { path: "/info/privacy", lazy: async () => ({ Component: (await import("@/pages/legal/PrivacyPage")).default }) },
-          { path: "/info/terms", lazy: async () => ({ Component: (await import("@/pages/legal/TermsPage")).default }) },
+          lazyPage("/info/privacy", () => import("@/pages/legal/PrivacyPage")),
+          lazyPage("/info/terms", () => import("@/pages/legal/TermsPage")),
           { path: "/info/:topic", element: <InfoPage /> },
           {
             element: <RequireAuth />,
@@ -63,12 +67,12 @@ const routes: RouteObject[] = [
       {
         element: <AuthLayout />,
         children: [
-          page("/sign-in", "Sign in", "F2"),
-          page("/sign-up", "Create account", "F2"),
-          page("/verify-email", "Verify your email", "F2"),
-          page("/two-step", "Two-step verification", "F2"),
-          page("/forgot-password", "Forgot password", "F2"),
-          page("/reset-password", "Reset password", "F2")
+          lazyPage("/sign-in", () => import("@/pages/auth/SignInPage")),
+          lazyPage("/sign-up", () => import("@/pages/auth/SignUpPage")),
+          lazyPage("/verify-email", () => import("@/pages/auth/VerifyEmailPage")),
+          { path: "/two-step", element: <TwoStepRedirect /> },
+          lazyPage("/forgot-password", () => import("@/pages/auth/ForgotPasswordPage")),
+          lazyPage("/reset-password", () => import("@/pages/auth/ResetPasswordPage"))
         ]
       },
       {

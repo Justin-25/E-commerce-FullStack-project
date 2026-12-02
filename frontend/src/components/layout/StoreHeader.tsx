@@ -2,6 +2,7 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
 import { useAssistant } from "@/app/assistantContext";
+import { safeNext, withNext } from "@/auth/authUtils";
 import { useMe, type User } from "@/auth/session";
 import { Logo } from "@/components/brand/Logo";
 import { Icon } from "@/components/icons/Icon";
@@ -104,8 +105,15 @@ function DesktopSearch() {
   );
 }
 
+/** "Sign in" from any page comes back to that page afterwards. */
+function useSignInLink(): string {
+  const { pathname, search } = useLocation();
+  return withNext("/sign-in", safeNext(pathname + search));
+}
+
 function DesktopHeader() {
   const { search } = useLocation();
+  const signInLink = useSignInLink();
   const me = useMe().data;
   const assistant = useAssistant();
   const work = workLink(me);
@@ -148,7 +156,7 @@ function DesktopHeader() {
         {/* Keyed by the URL so the box shows the current search after any navigation. */}
         <DesktopSearch key={search} />
         <div className="flex shrink-0 items-center gap-5">
-          <Link to={me ? "/account" : "/sign-in"} className="flex items-center gap-2 text-icon-primary">
+          <Link to={me ? "/account" : signInLink} className="flex items-center gap-2 text-icon-primary">
             <Icon name="user" size={22} />
             <span className="flex flex-col">
               <span className="type-body-xs text-text-muted">{me ? `Hello, ${firstName(me)}` : "Hello, sign in"}</span>
@@ -197,6 +205,7 @@ function DesktopHeader() {
 /** Phones and tablets: the ☰ menu. Not in Figma (proposed in F1a): the same links as the desktop header, in a side sheet. */
 function MobileMenu() {
   const me = useMe().data;
+  const signInLink = useSignInLink();
   const work = workLink(me);
   const [open, setOpen] = useState(false);
   const item = "flex h-11 items-center rounded-md px-3 type-body-s text-text-primary hover:bg-bg-muted";
@@ -229,7 +238,7 @@ function MobileMenu() {
             ))}
           </nav>
           <nav aria-label="Your account" className="flex flex-col border-t border-border-default pt-4">
-            <Link to={me ? "/account" : "/sign-in"} onClick={close} className={item}>
+            <Link to={me ? "/account" : signInLink} onClick={close} className={item}>
               {me ? "Account" : "Sign in"}
             </Link>
             <Link to="/orders" onClick={close} className={item}>

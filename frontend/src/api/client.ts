@@ -19,7 +19,16 @@ const UNSAFE = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 const CSRF_URL = "/api/v1/auth/csrf";
 const REFRESH_URL = "/api/v1/auth/refresh";
 /** No refresh-and-retry for these: they are how you get signed in (a 401 there is the real answer). */
-const NO_REFRESH = [REFRESH_URL, "/api/v1/auth/login", "/api/v1/auth/register", "/api/v1/auth/verify-email", "/api/v1/auth/2fa/verify", "/api/v1/auth/logout"];
+const NO_REFRESH = [
+  REFRESH_URL,
+  "/api/v1/auth/login",
+  "/api/v1/auth/register",
+  "/api/v1/auth/verify-email",
+  "/api/v1/auth/2fa/verify",
+  "/api/v1/auth/google/link", // 401 = wrong password
+  "/api/v1/auth/reset-password",
+  "/api/v1/auth/logout"
+];
 
 /** The API's error format: { error: { code, message, requestId, fields?, details? } }. */
 export class ApiError extends Error {

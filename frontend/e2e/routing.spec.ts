@@ -7,7 +7,7 @@ test.describe("routes and guards (F1a)", () => {
     await fakeApi(page);
     await page.goto("/orders?tab=to-ship");
     await expect(page).toHaveURL(/\/sign-in\?next=%2Forders%3Ftab%3Dto-ship$/);
-    await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Welcome back" })).toBeVisible();
   });
 
   test("a shopper reaches their account pages but not Seller Center or admin", async ({ page }) => {
@@ -38,7 +38,7 @@ test.describe("routes and guards (F1a)", () => {
     for (const [path, heading] of [
       ["/products/0193b2c4-0000-7000-8000-000000000123", "Product"],
       ["/orders/VD-21458", "Order"],
-      ["/reset-password", "Reset password"],
+      ["/reset-password", "Create a new password"],
       ["/checkout/payment", "Payment"],
       ["/admin/approvals/0193b2c4-0000-7000-8000-000000000777", "Application"],
       ["/admin/money/refunds", "Refunds"]
