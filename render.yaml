@@ -26,7 +26,7 @@ services:
       - key: TRUST_PROXY_HOPS
         value: "3"
       # F1b: the website (Vercel) forwards /api here and proves it with this secret (header x-vendora-proxy); then the
-      # API counts one hop more (Vercel) from the right. The same random value is set on Vercel. Direct calls: the hops.
+      # API counts the visitor in the Forwarded header Vercel sets. The same random value is set on Vercel. Direct: hops.
       - key: WEB_PROXY_SECRET
         sync: false
       - key: EMAIL_PROVIDER

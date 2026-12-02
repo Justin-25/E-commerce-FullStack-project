@@ -6,7 +6,6 @@ import type { Logger } from "./lib/logger.js";
 import { createQueryParser } from "./lib/queryParser.js";
 import { createCsrf, originCheck, type Csrf } from "./middleware/csrf.js";
 import { errorHandler, notFound } from "./middleware/errorHandler.js";
-import { forwardingProbe } from "./middleware/forwardingProbe.js";
 import { rateLimiter } from "./middleware/rateLimit.js";
 import { webProxyVisitor } from "./middleware/webProxy.js";
 import { requestLogger } from "./middleware/requestLogger.js";
@@ -49,8 +48,7 @@ export function createApp({ config, logger, checks = {}, rateLimitStore, csrf = 
   app.set("trust proxy", config.TRUST_PROXY_HOPS);
   app.set("query parser", createQueryParser(REPEATABLE_QUERY_KEYS));
 
-  app.use(forwardingProbe); // TEMPORARY (F1b-2): measures Vercel's address headers; removed with the fix
-  app.use(webProxyVisitor(config.WEB_PROXY_SECRET, config.TRUST_PROXY_HOPS));
+  app.use(webProxyVisitor(config.WEB_PROXY_SECRET));
   app.use(requestLogger(logger));
   app.use(securityMiddleware(config));
   app.use(

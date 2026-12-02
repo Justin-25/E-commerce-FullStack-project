@@ -516,12 +516,17 @@ and the deploy job runs it after every deploy.
 **Through the website (F1b):** the website (Vercel) passes `/api/*` on to this API, which adds one more proxy in front,
 while the API stays reachable directly too, so no single hop count fits both. Vercel therefore adds a secret header
 (`x-vendora-proxy`, the value of `WEB_PROXY_SECRET`, set on both Vercel and Render). On a request with the right
-secret the visitor is read one entry further from the right (`TRUST_PROXY_HOPS` + 1, the extra hop being Vercel);
-without it, or with a wrong one, `TRUST_PROXY_HOPS` decides as before. Never the first entry: for many requests Vercel
-keeps whatever `X-Forwarded-For` a visitor sends and adds the real address after it (the first version trusted the
-first entry, and the live check caught a faked address being counted). The header is removed before logging, compared
-in constant time, and `check:visitor-ip` tries a fake address and a forged secret 8 times each (Vercel passes the
-visitor's header on only some of the time), against both addresses.
+secret the visitor is the address in the standard `Forwarded` header (`for=…`), which Vercel sets itself; anything
+unexpected there, no secret, or a wrong one, and `TRUST_PROXY_HOPS` decides as before (through the website that counts
+Vercel's address: shared, but never one a visitor chose).
+
+Why `Forwarded` and not `X-Forwarded-For`: on many requests Vercel forwards the `X-Forwarded-For` a visitor typed **in
+place of** their real address (despite its docs), so neither trusting its first entry nor counting from its right
+works; the live check caught both. A temporary probe then measured every address header through the website (140
+requests, with faked headers): only `Forwarded` was always the real visitor, and a typed one was always overwritten
+(`x-vercel-forwarded-for` was passed through, `x-real-ip` isn't sent). The secret header is removed before logging and
+compared in constant time, and `check:visitor-ip` fakes every address header and a forged secret, 8 times each (Vercel
+passes a typed header on only some of the time), against both addresses.
 
 **Rolling back:** Render → the service → Events → an earlier deploy → "Rollback". The database isn't rolled back
 (migrations only add), so the earlier code keeps working with it.
@@ -642,7 +647,7 @@ openapi/openapi.yaml     the API contract
 | Data minimisation | Sellers see a buyer's full address and phone only while the package still has to reach them; lists, exports and delivered orders show "Maria S." and the city. Store visits are counted without cookies or personal data (a daily-salted hash, never stored). |
 | No secrets in git | `.env` is git-ignored; `npm run secrets` writes keys without printing them; config errors name a variable but never its value. |
 | HTTPS | Production requires https origins and `APP_URL`, sets HSTS, and uses `__Host-`/`__Secure-` Secure cookies. |
-| Real visitor address | Behind Cloudflare and Render's proxy, the visitor's address is read 3 entries from the right of `X-Forwarded-For` (measured live, checked after every deploy), so rate limits and lockouts count people, not proxies, and a faked header changes nothing. Through the website, Vercel proves itself with a secret header (`WEB_PROXY_SECRET`) and one more hop is counted from the right, so an address the visitor writes is never used; a forged secret changes nothing (F1b). |
+| Real visitor address | Behind Cloudflare and Render's proxy, the visitor's address is read 3 entries from the right of `X-Forwarded-For` (measured live, checked after every deploy), so rate limits and lockouts count people, not proxies, and a faked header changes nothing. Through the website, Vercel proves itself with a secret header (`WEB_PROXY_SECRET`) and the visitor is read from the `Forwarded` header Vercel sets (measured: always real, typed ones overwritten); `X-Forwarded-For` isn't trusted there, and a forged secret changes nothing (F1b). |
 | Dependencies | `npm audit` is read at every build. Known item (2026-11-29): 3 "high" reports for `effect`, a regex slowdown (ReDoS) that needs untrusted text in one `effect` feature. Only the Prisma command-line tool uses it (to read our own `prisma.config.ts` at generate and migrate time); the running API never loads it and no visitor input reaches it. npm's suggested fix downgrades Prisma 7 to 6.12 (a breaking change), and every Prisma 7 release pins the same version, so it stays until a Prisma update moves `effect` to 3.22.1 or later. |
 
 Milestone 3 (sign-in & security) is complete. "Delete account" comes once orders exist (it must keep order records).
