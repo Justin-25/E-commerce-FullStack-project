@@ -206,6 +206,7 @@ test("phones never scroll sideways (CLAUDE.md: no horizontal page scroll)", asyn
     ["/", null],
     ["/dev/ui", null],
     ["/sign-in", null],
+    ["/info/privacy", null],
     ["/checkout", "CUSTOMER"],
     ["/orders", "CUSTOMER"],
     ["/seller", "SELLER"],
@@ -251,7 +252,7 @@ test("pages run under the production Content-Security-Policy without anything bl
   const res = await page.goto("/");
   expect(res?.headers()["content-security-policy"]).toContain("default-src 'self'");
   expect(res?.headers()["x-frame-options"]).toBe("DENY");
-  for (const path of ["/sign-in", "/seller", "/dev/ui", "/checkout"]) {
+  for (const path of ["/sign-in", "/info/privacy", "/seller", "/dev/ui", "/checkout"]) {
     await page.goto(path);
     await page.waitForLoadState("networkidle");
   }

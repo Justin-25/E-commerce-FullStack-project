@@ -36,6 +36,9 @@ const routes: RouteObject[] = [
           page("/stores/:slug", "Store", "F3"),
           page("/cart", "Cart", "F4"),
           page("/unsubscribe", "Unsubscribe", "F2"),
+          // Real pages (Google needs both to publish "Continue with Google"); loaded only when opened.
+          { path: "/info/privacy", lazy: async () => ({ Component: (await import("@/pages/legal/PrivacyPage")).default }) },
+          { path: "/info/terms", lazy: async () => ({ Component: (await import("@/pages/legal/TermsPage")).default }) },
           { path: "/info/:topic", element: <InfoPage /> },
           {
             element: <RequireAuth />,
