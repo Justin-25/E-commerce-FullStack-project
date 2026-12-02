@@ -202,6 +202,24 @@ describe("visitors who come through the website (F1b, Vercel in front)", () => {
     expect(short.body.ip).toBe("76.76.21.9");
   });
 
+  it("TEMPORARY probe: shows header names and fingerprints of address headers, never a value", async () => {
+    const res = await request(app())
+      .get("/api/v1/echo")
+      .set("X-Forwarded-For", "8.8.4.4, 198.51.100.7")
+      .set("X-Real-IP", "198.51.100.7")
+      .set("Forwarded", 'for=192.0.2.43;proto=https, for="[2001:db8::1]:4711"')
+      .set("x-vendora-proxy", SECRET);
+    const raw = res.headers["x-vendora-forwarding-probe"] as string;
+    expect(raw).not.toContain(SECRET);
+    expect(raw).not.toContain("198.51.100.7");
+    const probe = JSON.parse(raw) as Record<string, string[]>;
+    expect(probe.names).toContain("x-vendora-proxy");
+    expect(probe["x-forwarded-for"]).toEqual([visitorFingerprint("8.8.4.4"), visitorFingerprint("198.51.100.7")]);
+    expect(probe["x-real-ip"]).toEqual([visitorFingerprint("198.51.100.7")]);
+    expect(probe.forwarded).toEqual([visitorFingerprint("192.0.2.43"), visitorFingerprint("2001:db8::1")]);
+    expect(probe["x-vercel-forwarded-for"]).toBeUndefined();
+  });
+
   it("refuses a WEB_PROXY_SECRET that is too short", () => {
     expect(() => app({ WEB_PROXY_SECRET: "short" })).toThrow(/WEB_PROXY_SECRET/);
   });
