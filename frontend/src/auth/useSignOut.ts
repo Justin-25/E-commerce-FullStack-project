@@ -14,3 +14,6 @@ export function useSignOut() {
     onSuccess: () => window.location.assign("/")
   });
 }
+
+/** What AccountLayout hands to its pages: its own sign-out, so the menu page shares the one "still signed in" Modal. */
+export type AccountOutlet = { signOut: ReturnType<typeof useSignOut> };

@@ -1,6 +1,6 @@
 import { NavLink, Outlet } from "react-router";
 import { useMe } from "@/auth/session";
-import { useSignOut } from "@/auth/useSignOut";
+import { useSignOut, type AccountOutlet } from "@/auth/useSignOut";
 import { Icon } from "@/components/icons/Icon";
 import { Avatar } from "@/components/ui/Avatar";
 import { Modal } from "@/components/ui/Modal";
@@ -9,7 +9,7 @@ import { ACCOUNT_NAV, CONTAINER } from "./links";
 
 /**
  * Figma _account.js: inside the store layout, a 264 px account menu (profile, links, Sign out) beside the page, on a
- * light grey background. Phones and tablets hide the menu: /account lists the same links there (F2).
+ * light grey background. Phones and tablets hide the menu: /account shows it as a page there, with Sign out (AccountPage).
  */
 export function AccountLayout() {
   const me = useMe().data;
@@ -57,7 +57,7 @@ export function AccountLayout() {
           </button>
         </aside>
         <div className="flex min-w-0 flex-1 flex-col gap-5">
-          <Outlet />
+          <Outlet context={{ signOut } satisfies AccountOutlet} />
         </div>
       </div>
       <Modal
