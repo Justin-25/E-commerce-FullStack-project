@@ -463,7 +463,8 @@ paths:
     post:
       summary: Start turning on two-step verification
       description: |
-        Signed in, or during sign-in for sellers and admins who got `two_factor_setup_required`.
+        Signed in (needs "Confirm it's you"), or during sign-in for sellers and admins who got
+        `two_factor_setup_required` (they just proved who they are: password, Google or a reset link).
         Returns the `otpauth://` link to show as a QR code (draw it in the browser; never send it to a
         QR web service, it contains the secret) and the key to type in by hand. Nothing changes until
         `/2fa/enable` succeeds; starting again replaces the pending secret.
@@ -479,7 +480,9 @@ paths:
         "401":
           description: UNAUTHORIZED. Not signed in and no set-up step in progress.
           content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
-        "403": { $ref: "#/components/responses/CsrfInvalid" }
+        "403":
+          description: REAUTH_REQUIRED (signed in; open "Confirm it's you", then retry) or CSRF_INVALID.
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
         "409":
           description: CONFLICT. Two-step verification is already on.
           content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
@@ -490,8 +493,8 @@ paths:
     post:
       summary: Confirm the first code from the app; turns two-step verification on
       description: |
-        Returns 10 backup codes, shown only this once (only hashes are stored). During a seller/admin
-        sign-in this also signs in, so the response is SignedIn plus `backupCodes`.
+        Signed in, it needs "Confirm it's you" too. Returns 10 backup codes, shown only this once (only
+        hashes are stored). During a seller/admin sign-in this also signs in, so the response is SignedIn plus `backupCodes`.
         The owner gets a "two-step verification is on" email.
       operationId: enableTwoFactor
       tags: [auth]
@@ -516,7 +519,9 @@ paths:
         "401":
           description: UNAUTHORIZED. Not signed in and no set-up step in progress.
           content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
-        "403": { $ref: "#/components/responses/CsrfInvalid" }
+        "403":
+          description: REAUTH_REQUIRED (signed in; open "Confirm it's you", then retry) or CSRF_INVALID.
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
         "409":
           description: CONFLICT. Already on, or set-up wasn't started.
           content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }

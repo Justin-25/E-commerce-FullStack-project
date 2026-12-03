@@ -59,8 +59,8 @@ Design and reasoning: [`docs/database-design.md`](docs/database-design.md).
 | `POST /api/v1/auth/change-password` | Current + new password → other devices signed out, this one stays signed in |
 | `POST /api/v1/auth/2fa/verify` | After `two_factor_required`: the authenticator code or a backup code (+ "trust this device") |
 | `GET /api/v1/auth/2fa` | Two-step verification status, whether it's required, backup codes left |
-| `POST /api/v1/auth/2fa/setup` | Start turning it on: QR link + key to type in |
-| `POST /api/v1/auth/2fa/enable` | First app code → it's on; returns 10 backup codes (shown once) |
+| `POST /api/v1/auth/2fa/setup` | Start turning it on (after "Confirm it's you"): QR link + key to type in |
+| `POST /api/v1/auth/2fa/enable` | First app code → it's on (after "Confirm it's you"); returns 10 backup codes (shown once) |
 | `POST /api/v1/auth/2fa/disable` | Shoppers only; needs an app or backup code |
 | `POST /api/v1/auth/2fa/backup-codes` | A new set of 10 backup codes (needs an app code) |
 | `GET /api/v1/auth/security` | The Security page summary: email, password last changed, 2FA, which "Confirm it's you" proof |
@@ -78,6 +78,7 @@ How it works:
 - **Refresh-token rotation.** Each refresh pass works once. If an old one is used again, someone copied it, so every device in that sign-in chain is signed out.
 - **Instant sign-out.** Checking an access pass costs no database query: the signature, plus one Redis lookup for "signed out", "chain revoked" or "password changed".
 - **Two-step verification.** After a correct password (or a reset link), people with 2FA get `two_factor_required` and a 5-minute httpOnly step cookie; no session exists until the authenticator code (or a backup code) is right. Codes can't be replayed, wrong ones count toward the lockout, and "Trust this device for 30 days" skips the code on that browser only. Sellers and admins must have it: without it they get `two_factor_setup_required` and set it up before getting in. If someone loses their phone and backup codes, support resets it after checking who they are (admin screen in milestone 7).
+- **Adding an authenticator app needs "Confirm it's you".** The app becomes the proof for that very check, so a signed-in session alone can't add one (it could otherwise confirm with its own app and change the email; found and fixed in F2b). Sellers and admins who set it up while signing in have just proved who they are (password, Google or a reset link).
 - **"Confirm it's you" before sensitive changes.** The strongest proof the account has: the authenticator code if 2FA is on, else the password, else a code by email (accounts without a password). It lasts 10 minutes and only on the sign-in where it was done, so a stolen session can't borrow it. Sensitive endpoints answer `REAUTH_REQUIRED` until then.
 - **Devices and activity.** Each sign-in chain is one device, named from its User-Agent with a small built-in reader. The location comes from the hosting provider's headers (`GEO_HEADERS`), none locally. "Sign out of all other devices" also ends their 2FA trust.
 - **Google sign-in** is the server-side OAuth 2.0 authorization-code flow with PKCE (`openid-client`, a certified OpenID Connect library). State, nonce and PKCE verifier live in an encrypted httpOnly cookie for 10 minutes; Google's ID token signature, issuer, audience and nonce are checked. Google replaces the password, not 2FA. Matching rules:

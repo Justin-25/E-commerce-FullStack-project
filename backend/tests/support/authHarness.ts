@@ -174,13 +174,23 @@ export async function createAuthHarness(env: Record<string, string> = {}, option
       await memory.delete(...[-2, -1, 0, 1, 2].map((d) => authKeys.totpUsed(userId, counter + d)));
     },
 
-    /** Turns 2FA on for the signed-in browser, like a person scanning the QR code. */
+    /**
+     * Turns 2FA on for the signed-in browser, like a person scanning the QR code. "Confirm it's you" is only lent for it
+     * and taken back (unless the test had confirmed itself): left on, it would last 10 minutes, and tests that check that
+     * something asks for it would pass for the wrong reason. The confirmation itself is tested in twoFactor.test.ts.
+     */
     async enableTwoFactor(browser: Browser) {
+      const userId = String((await browser.get(AUTH.me)).body.user.id);
+      const open = await db.prisma.session.findMany({ where: { userId, revokedAt: null }, select: { familyId: true } });
+      const lent: string[] = [];
+      for (const key of new Set(open.map((s) => authKeys.confirmed(s.familyId)))) if (!(await memory.get(key))) lent.push(key);
+      for (const key of lent) await memory.set(key, "1", 600);
       const setup = await browser.post(AUTH.twoFactorSetup);
       expect(setup.status).toBe(200);
       const manualKey = String(setup.body.manualKey);
       const res = await browser.post(AUTH.twoFactorEnable, { code: totpCode(manualKey) });
       expect(res.status).toBe(200);
+      if (lent.length) await memory.delete(...lent);
       return { manualKey, otpauthUri: String(setup.body.otpauthUri), backupCodes: res.body.backupCodes as string[] };
     },
 

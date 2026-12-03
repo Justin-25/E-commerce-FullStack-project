@@ -341,7 +341,8 @@ export interface paths {
         put?: never;
         /**
          * Start turning on two-step verification
-         * @description Signed in, or during sign-in for sellers and admins who got `two_factor_setup_required`.
+         * @description Signed in (needs "Confirm it's you"), or during sign-in for sellers and admins who got
+         *     `two_factor_setup_required` (they just proved who they are: password, Google or a reset link).
          *     Returns the `otpauth://` link to show as a QR code (draw it in the browser; never send it to a
          *     QR web service, it contains the secret) and the key to type in by hand. Nothing changes until
          *     `/2fa/enable` succeeds; starting again replaces the pending secret.
@@ -364,8 +365,8 @@ export interface paths {
         put?: never;
         /**
          * Confirm the first code from the app; turns two-step verification on
-         * @description Returns 10 backup codes, shown only this once (only hashes are stored). During a seller/admin
-         *     sign-in this also signs in, so the response is SignedIn plus `backupCodes`.
+         * @description Signed in, it needs "Confirm it's you" too. Returns 10 backup codes, shown only this once (only
+         *     hashes are stored). During a seller/admin sign-in this also signs in, so the response is SignedIn plus `backupCodes`.
          *     The owner gets a "two-step verification is on" email.
          */
         post: operations["enableTwoFactor"];
@@ -6210,7 +6211,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            403: components["responses"]["CsrfInvalid"];
+            /** @description REAUTH_REQUIRED (signed in; open "Confirm it's you", then retry) or CSRF_INVALID. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
             /** @description CONFLICT. Two-step verification is already on. */
             409: {
                 headers: {
@@ -6264,7 +6273,15 @@ export interface operations {
                     "application/json": components["schemas"]["Error"];
                 };
             };
-            403: components["responses"]["CsrfInvalid"];
+            /** @description REAUTH_REQUIRED (signed in; open "Confirm it's you", then retry) or CSRF_INVALID. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
             /** @description CONFLICT. Already on, or set-up wasn't started. */
             409: {
                 headers: {

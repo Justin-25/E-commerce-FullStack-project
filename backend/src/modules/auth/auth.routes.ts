@@ -167,9 +167,16 @@ export function authRouter({ service, security, google, tokens, csrf, guards, co
     res.json(await service.twoFactorStatus(req.auth.userId));
   });
 
-  /** Set-up is allowed when signed in, or during sign-in for sellers/admins who must set it up first. */
+  /**
+   * Set-up is allowed when signed in, or during sign-in for sellers/admins who must set it up first (they just proved
+   * who they are: password, Google or a reset link). Signed in, it needs "Confirm it's you": the app becomes the proof for that very check, so without it
+   * anyone at an unlocked browser could add their own app, confirm with it, and take the account over.
+   */
   const setupSubject = async (req: Request) => {
-    if (req.auth) return { userId: req.auth.userId };
+    if (req.auth) {
+      await security.requireConfirmed(req.auth);
+      return { userId: req.auth.userId };
+    }
     const challengeToken = cookie(req, tokens.cookieNames.challenge);
     const challenge = await service.findChallenge(challengeToken);
     if (challenge?.type === "two_factor_setup") return { userId: challenge.userId, challengeToken };

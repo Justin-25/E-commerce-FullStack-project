@@ -25,6 +25,7 @@ describe("turning two-step verification on", () => {
     const { browser, user } = await h.signUp({ email: "setup@example.com" });
     expect((await browser.get(AUTH.twoFactor)).body).toEqual({ enabled: false, enabledAt: null, required: false, backupCodesLeft: 0 });
 
+    expect((await browser.post(AUTH.confirm, { password: GOOD_PASSWORD })).status).toBe(200);
     const setup = await browser.post(AUTH.twoFactorSetup);
     expect(setup.status).toBe(200);
     expect(setup.body.otpauthUri).toMatch(/^otpauth:\/\/totp\/Vendora:setup%40example\.com\?.*issuer=Vendora/);
@@ -53,6 +54,36 @@ describe("turning two-step verification on", () => {
     expect(h.outbox.lastTo("setup@example.com")?.kind).toBe("two-factor-enabled");
     expect((await h.db.prisma.securityEvent.findMany({ where: { userId: user.id } })).map((e) => e.type)).toContain("TWO_FA_ENABLED");
     expect((await browser.post(AUTH.twoFactorSetup)).status).toBe(409);
+  });
+
+  // The app becomes the proof for "Confirm it's you", so a session alone must not be able to add one: whoever sat at an
+  // unlocked, signed-in browser could otherwise add their own app, confirm with it, and change the email.
+  it("signed in, both steps need 'Confirm it's you', on this device and within its 10 minutes", async () => {
+    const { browser, user } = await h.signUp({ email: "setup-reauth@example.com" });
+    const otherDevice = await h.browser();
+    expect((await signIn(otherDevice, "setup-reauth@example.com")).body.status).toBe("signed_in");
+    const refused = async (b: Browser, path: string, body?: object) => {
+      const res = await b.post(path, body);
+      expect([res.status, res.body.error?.code]).toEqual([403, "REAUTH_REQUIRED"]);
+    };
+    const stored = () => h.db.prisma.user.findUniqueOrThrow({ where: { id: user.id }, select: { twoFactorSecret: true, twoFactorEnabledAt: true } });
+
+    await refused(browser, AUTH.twoFactorSetup);
+    await refused(browser, AUTH.twoFactorEnable, { code: "123456" });
+    expect(await stored()).toEqual({ twoFactorSecret: null, twoFactorEnabledAt: null });
+
+    expect((await browser.post(AUTH.confirm, { password: GOOD_PASSWORD })).status).toBe(200);
+    const setup = await browser.post(AUTH.twoFactorSetup);
+    expect(setup.status).toBe(200);
+    await refused(otherDevice, AUTH.twoFactorSetup); // confirmed on one device only
+    await refused(otherDevice, AUTH.twoFactorEnable, { code: totpCode(setup.body.manualKey) });
+
+    h.advance(601); // the 10 minutes ran out between the QR code and the first code
+    await refused(browser, AUTH.twoFactorEnable, { code: totpCode(setup.body.manualKey) });
+    expect((await stored()).twoFactorEnabledAt).toBeNull();
+
+    expect((await browser.post(AUTH.confirm, { password: GOOD_PASSWORD })).status).toBe(200);
+    expect((await browser.post(AUTH.twoFactorEnable, { code: totpCode(setup.body.manualKey) })).status).toBe(200);
   });
 
   it("needs a signed-in user (or a seller/admin in the middle of signing in)", async () => {
