@@ -1,0 +1,29 @@
+// Dates as the design writes them ("Sep 2, 2026", "Today, 2:41 PM"), in the visitor's own time zone.
+
+const plain = (s: string) => s.replaceAll(String.fromCharCode(0x202f), " "); // newer browsers put a narrow no-break space before AM/PM
+
+/** "Sep 2, 2026" */
+export const formatDate = (iso: string): string => new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric" }).format(new Date(iso));
+
+/** "Today, 2:41 PM", "Yesterday, 9:05 AM", "Nov 12, 11:08 PM", and with the year when it's not this one. */
+export function formatWhen(iso: string, now = new Date()): string {
+  const date = new Date(iso);
+  const time = plain(new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit" }).format(date));
+  const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+  if (date.toDateString() === now.toDateString()) return `Today, ${time}`;
+  if (date.toDateString() === yesterday.toDateString()) return `Yesterday, ${time}`;
+  const day = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", ...(date.getFullYear() === now.getFullYear() ? {} : { year: "numeric" }) }).format(date);
+  return `${day}, ${time}`;
+}
+
+/**
+ * When another device was last active. The API's time is accurate to about 15 minutes, so nothing under an hour is
+ * given in minutes.
+ */
+export function formatLastActive(iso: string, now = Date.now()): string {
+  const hours = Math.floor((now - new Date(iso).getTime()) / 3_600_000);
+  if (hours < 1) return "Active in the last hour";
+  if (hours < 24) return `${hours} ${hours === 1 ? "hour" : "hours"} ago`;
+  const days = Math.floor(hours / 24);
+  return days < 30 ? `${days} ${days === 1 ? "day" : "days"} ago` : formatDate(iso);
+}

@@ -1,0 +1,31 @@
+import { describe, expect, it } from "vitest";
+import { formatDate, formatLastActive, formatWhen } from "./time";
+
+// Built from local parts, so the tests pass in any time zone.
+const at = (y: number, m: number, d: number, h = 12, min = 0) => new Date(y, m - 1, d, h, min);
+const now = at(2026, 12, 3, 15);
+
+describe("formatWhen / formatDate", () => {
+  it("says Today and Yesterday, then the day, and the year only when it's another one", () => {
+    expect(formatWhen(at(2026, 12, 3, 14, 41).toISOString(), now)).toBe("Today, 2:41 PM");
+    expect(formatWhen(at(2026, 12, 2, 23, 59).toISOString(), now)).toBe("Yesterday, 11:59 PM");
+    expect(formatWhen(at(2026, 11, 12, 23, 8).toISOString(), now)).toBe("Nov 12, 11:08 PM");
+    expect(formatWhen(at(2025, 11, 12, 9, 5).toISOString(), now)).toBe("Nov 12, 2025, 9:05 AM");
+    expect(formatDate(at(2026, 9, 2).toISOString())).toBe("Sep 2, 2026");
+  });
+  it("knows yesterday across a month and a year", () => {
+    expect(formatWhen(at(2026, 12, 31, 8).toISOString(), at(2027, 1, 1, 7))).toBe("Yesterday, 8:00 AM");
+  });
+});
+
+describe("formatLastActive", () => {
+  const ago = (hours: number) => new Date(now.getTime() - hours * 3_600_000).toISOString();
+  it("never gives minutes (the API's time is about 15 minutes exact)", () => {
+    expect(formatLastActive(ago(0.1), now.getTime())).toBe("Active in the last hour");
+    expect(formatLastActive(ago(1), now.getTime())).toBe("1 hour ago");
+    expect(formatLastActive(ago(2.5), now.getTime())).toBe("2 hours ago");
+    expect(formatLastActive(ago(24), now.getTime())).toBe("1 day ago");
+    expect(formatLastActive(ago(24 * 3), now.getTime())).toBe("3 days ago");
+    expect(formatLastActive(at(2026, 9, 2).toISOString(), now.getTime())).toBe("Sep 2, 2026");
+  });
+});

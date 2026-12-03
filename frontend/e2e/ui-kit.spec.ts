@@ -43,6 +43,7 @@ test("a Modal with a form: Enter submits, and an empty required field stops it",
   await password.fill("correct horse battery staple");
   await password.press("Enter");
   await expect(dialog).toBeHidden();
+  await expect(page.getByRole("button", { name: "Open “Confirm it's you”" })).toBeFocused(); // a field that takes focus must not lose the way back
 });
 
 test("form error sits next to its field and is linked to it", async ({ page }) => {

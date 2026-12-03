@@ -43,6 +43,10 @@ On Windows, run Vitest from PowerShell (Git Bash's drive-letter casing breaks it
   path on this site, so the sign-in page can't be used to send people elsewhere (open redirect). The reset link's
   token comes after `#` (never sent to a server) and is removed from the address bar once read. Form errors sit next to
   their field and clear when it changes. These pages load only when opened.
+- **Sign-in & security (F2b-1).** `src/pages/account/security`. Sensitive changes go through `useConfirmItsYou`: the API
+  picks the proof (app code, password, or an emailed code) and refuses the change itself without it (`REAUTH_REQUIRED`);
+  the page only asks at the right time. Everything on the page is cached under `["security"]`, so one change refreshes
+  all of it. Every activity type must have a title (`ACTIVITY`), or the build fails.
 - **Routes and layouts.** `src/app/router.tsx` lists every page with the layout around it: store (header, footer,
   phone tab bar), account, checkout, sign-in, seller onboarding, Seller Center and Admin. Guards only decide what to
   show; the API checks every request itself.

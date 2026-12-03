@@ -45,6 +45,8 @@ export function Modal({ open, onOpenChange, title, description, tone = "default"
   const onlyClose = !onConfirm && !formId;
   // Radix gives focus back to its own Trigger button; this Modal is opened from code (any button, a finished request),
   // so it remembers what had focus when it opened and returns there when it closes (keyboard users keep their place).
+  // Two ways in: Radix asks where to put focus (onOpenAutoFocus), or a field inside takes it first (autoFocus). Radix
+  // doesn't ask then, but the focus event says where focus came from (onFocus).
   const returnFocusTo = useRef<HTMLElement | null>(null);
   return (
     <Dialog.Root open={open} onOpenChange={(next) => !busy && onOpenChange(next)}>
@@ -59,8 +61,13 @@ export function Modal({ open, onOpenChange, title, description, tone = "default"
             onOpenAutoFocus={() => {
               returnFocusTo.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
             }}
+            onFocus={(e) => {
+              const from = e.relatedTarget;
+              if (!returnFocusTo.current && from instanceof HTMLElement && !e.currentTarget.contains(from)) returnFocusTo.current = from;
+            }}
             onCloseAutoFocus={(e) => {
               const el = returnFocusTo.current;
+              returnFocusTo.current = null;
               if (el?.isConnected) {
                 e.preventDefault();
                 el.focus();

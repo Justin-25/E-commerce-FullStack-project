@@ -54,7 +54,7 @@ const routes: RouteObject[] = [
                   page("/orders", "Your orders", "F4"),
                   page("/orders/:ref", "Order", "F4"),
                   lazyPage("/account", () => import("@/pages/account/AccountPage")),
-                  page("/account/security", "Sign-in & security", "F2"),
+                  lazyPage("/account/security", () => import("@/pages/account/security/SecurityPage")),
                   page("/account/addresses", "Addresses", "F2"),
                   page("/account/two-step-reset", "Confirm two-step reset", "F2")
                 ]

@@ -6,23 +6,23 @@ import { cn } from "@/lib/cn";
 import { CartGlyph } from "./CartLink";
 
 // Figma "BottomNav/Mobile": five tabs fixed to the bottom on phones and tablets. The current tab is Label/S in navy,
-// the others Body/XS in grey; "Ask AI" is violet. The bottom padding grows on phones with a home indicator.
+// the others Body/XS in grey; icons follow (Cart's is always navy); "Ask AI" is violet. The bottom padding grows on phones with a home indicator.
 
 const item = "flex h-13 w-18 flex-col items-center gap-1";
 
 function Tab({ to, icon, label, end, match }: { to: string; icon: IconName; label: string; end?: boolean; match?: (path: string) => boolean }) {
   const { pathname } = useLocation();
+  const isOn = (isActive: boolean) => (match ? match(pathname) : isActive);
   return (
-    <NavLink
-      to={to}
-      end={end}
-      className={({ isActive }) => {
-        const on = match ? match(pathname) : isActive;
-        return cn(item, on ? "type-label-s text-text-primary" : "type-body-xs text-text-muted");
-      }}
-    >
-      {icon === "cart" ? <CartGlyph tab /> : <Icon name={icon} size={22} className="text-icon-primary" />}
-      {label}
+    <NavLink to={to} end={end} className={({ isActive }) => cn(item, isOn(isActive) ? "type-label-s text-text-primary" : "type-body-xs text-text-muted")}>
+      {({ isActive }) => (
+        <>
+          <span className={cn("inline-flex", isOn(isActive) || icon === "cart" ? "text-icon-primary" : "text-icon-secondary")}>
+            {icon === "cart" ? <CartGlyph tab /> : <Icon name={icon} size={22} />}
+          </span>
+          {label}
+        </>
+      )}
     </NavLink>
   );
 }
