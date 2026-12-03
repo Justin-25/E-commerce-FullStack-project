@@ -19,7 +19,8 @@ const VARIANT: Record<ButtonVariant, string> = {
   outline: "bg-bg-page text-text-primary inset-ring inset-ring-border-strong hover:bg-bg-subtle",
   ghost: "text-text-primary hover:bg-bg-muted",
   ai: "bg-bg-ai text-text-inverse hover:bg-bg-ai/90",
-  danger: "bg-bg-danger text-text-inverse hover:bg-bg-danger/90"
+  // A shade darker, like primary: fading it to 90% left white text at 4.35:1, under WCAG AA's 4.5:1.
+  danger: "bg-bg-danger text-text-inverse hover:bg-(--vd-red-700)"
 };
 
 export function buttonClass({ variant = "primary", size = "m", fullWidth = false }: { variant?: ButtonVariant; size?: ButtonSize; fullWidth?: boolean } = {}) {

@@ -47,6 +47,9 @@ On Windows, run Vitest from PowerShell (Git Bash's drive-letter casing breaks it
   picks the proof (app code, password, or an emailed code) and refuses the change itself without it (`REAUTH_REQUIRED`);
   the page only asks at the right time. Everything on the page is cached under `["security"]`, so one change refreshes
   all of it. Every activity type must have a title (`ACTIVITY`), or the build fails.
+- **Two-step verification (F2b-2).** The QR code is drawn on the page (`uqr`), because it holds the secret; the secret and
+  the backup codes stay in memory, never in the address, the browser's history or storage. Set-up asks the API once per
+  visit, since asking again replaces the secret behind the QR code on screen.
 - **Routes and layouts.** `src/app/router.tsx` lists every page with the layout around it: store (header, footer,
   phone tab bar), account, checkout, sign-in, seller onboarding, Seller Center and Admin. Guards only decide what to
   show; the API checks every request itself.

@@ -102,8 +102,8 @@ test("the page: details, devices and activity, and no button for what isn't buil
   await expect(main.getByText("Quezon City, PH · 2 hours ago")).toBeVisible();
   await expect(main.getByText("3 days ago", { exact: true })).toBeVisible(); // no place known: no stray dot
   await expect(main.getByText("Signed in · Chrome on Windows")).toBeVisible();
-  // F2b-2 and F2b-3 bring these; a button that does nothing would be worse than none.
-  for (const name of [/Disconnect/, /Remove/, /codes/i, /Delete account/]) await expect(main.getByRole("button", { name })).toHaveCount(0);
+  // F2b-3 brings it; a button that does nothing would be worse than none.
+  await expect(main.getByRole("button", { name: /Delete account/ })).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
   await expectNoSeriousA11yProblems(page, "sign-in & security");
 });

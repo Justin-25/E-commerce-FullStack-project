@@ -1,8 +1,9 @@
 import { useMutation } from "@tanstack/react-query";
-import { useState, type FormEvent } from "react";
+import { lazy, Suspense, useState, type FormEvent } from "react";
 import { Navigate, useLocation, useNavigate, useSearchParams } from "react-router";
 import { ApiError, api, unwrap } from "@/api/client";
 import { formatCountdown, rememberVerifyEmail, safeNext, withNext } from "@/auth/authUtils";
+import { googleSignInError } from "@/auth/googleErrors";
 import { useMe } from "@/auth/session";
 import { useFinishSignIn } from "@/auth/signIn";
 import { Alert } from "@/components/ui/Alert";
@@ -10,19 +11,14 @@ import { Button, ButtonLink } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { FormField } from "@/components/ui/FormField";
 import { PasswordField } from "@/components/ui/PasswordField";
+import { Skeleton } from "@/components/ui/Skeleton";
 import { useCountdown } from "@/lib/useCountdown";
 import { ConnectGoogleForm } from "./ConnectGoogleForm";
 import { AuthHead, FormError, GoogleSignIn, LinkRow, TextLink } from "./parts";
 import { TwoStepForm } from "./TwoStepForm";
 
-/** What the Google callback's `?error=` codes mean (the API's GoogleFlowError codes for signing in). */
-const GOOGLE_ERRORS: Record<string, string> = {
-  google_failed: "Google sign-in didn't work this time. Please try again.",
-  google_unavailable: "Google sign-in isn't available right now. Please use your email and password.",
-  google_email_unverified: "Google hasn't verified the email on that Google account, so it can't be used to sign in.",
-  google_account_mismatch: "This email's Vendora account is connected to a different Google account. Sign in with that Google account or with your password.",
-  account_suspended: "This account is suspended. If you think that's a mistake, contact Vendora support."
-};
+/** Loaded only when a seller or admin has to set two-step up (it brings the QR code with it). */
+const SetUpTwoStepForm = lazy(() => import("./SetUpTwoStepForm"));
 
 /**
  * /sign-in (Figma "Sign In", "Sign In · Locked", "Sign In · Error"), and the steps after a right password, which the
@@ -34,7 +30,13 @@ export default function SignInPage() {
   const step = params.get("step");
   if (step === "two-factor") return <TwoStepForm next={next} />;
   if (step === "google-link") return <ConnectGoogleForm next={next} />;
-  if (step === "two-factor-setup") return <SetUpTwoStepLater />;
+  if (step === "two-factor-setup") {
+    return (
+      <Suspense fallback={<Skeleton className="h-96 w-full" />}>
+        <SetUpTwoStepForm next={next} />
+      </Suspense>
+    );
+  }
   return <PasswordSignIn next={next} googleError={params.get("error")} />;
 }
 
@@ -99,7 +101,7 @@ function PasswordSignIn({ next, googleError }: { next: string; googleError: stri
       <p role="status" className="sr-only">
         {pause ? `Sign-in is paused for ${pause.minutes} ${pause.minutes === 1 ? "minute" : "minutes"}.` : ""}
       </p>
-      {googleError && <FormError>{GOOGLE_ERRORS[googleError] ?? GOOGLE_ERRORS.google_failed}</FormError>}
+      {googleError && <FormError>{googleSignInError(googleError)}</FormError>}
       {notice === "expired" && <Alert title="Please sign in again">That took a while, so for your security the sign-in started over.</Alert>}
       <AuthHead title="Welcome back">Sign in to track orders, chat with Vendora AI and check out faster.</AuthHead>
       <GoogleSignIn label="Continue with Google" divider="or sign in with email" next={next} keepSignedIn={keepSignedIn} />
@@ -150,20 +152,5 @@ function PasswordSignIn({ next, googleError }: { next: string; googleError: stri
         <TextLink to={withNext("/sign-up", next)}>Create an account</TextLink>
       </LinkRow>
     </form>
-  );
-}
-
-/** Sellers and admins must turn on two-step verification before signing in; its set-up screen comes with F2b. */
-function SetUpTwoStepLater() {
-  return (
-    <>
-      <AuthHead icon="shield-check" title="Set up two-step verification">
-        Seller and admin accounts need two-step verification before they can sign in. Setting it up from here arrives in the next update of the
-        website.
-      </AuthHead>
-      <ButtonLink to="/sign-in" variant="outline" size="l" fullWidth>
-        Back to sign in
-      </ButtonLink>
-    </>
   );
 }

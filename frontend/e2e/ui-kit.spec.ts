@@ -105,3 +105,37 @@ test("scroll-in motion: a section below the fold hides at once at load, then fad
   expect(onScroll.some((o) => o > 0 && o < 1), "fades in").toBe(true);
   expect(onScroll.at(-1)).toBe(1);
 });
+
+test("every filled button's label stays readable while hovered (WCAG AA, 4.5:1)", async ({ page }, info) => {
+  test.skip(info.project.name !== "desktop", "phones have no hover");
+  const tooLow: string[] = [];
+  const seen = new Set<string>();
+  for (const button of await page.locator("main button:enabled, main a").all()) {
+    const look = await button.getAttribute("class");
+    if (!look || seen.has(look) || !(await button.isVisible()) || !(await button.innerText()).trim()) continue;
+    seen.add(look);
+    await button.hover();
+    const r = await button.evaluate((el) => {
+      // Draws the color on white, so half-transparent hover colors count as what people see.
+      const rgb = (color: string) => {
+        const c = document.createElement("canvas").getContext("2d", { willReadFrequently: true })!;
+        c.fillStyle = "#fff";
+        c.fillRect(0, 0, 1, 1);
+        c.fillStyle = color;
+        c.fillRect(0, 0, 1, 1);
+        return [...c.getImageData(0, 0, 1, 1).data].slice(0, 3);
+      };
+      const light = (color: string) => rgb(color).map((v) => v / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i]!, 0);
+      // The text's own element: in the logo link, for example, the label inside has another color than the link.
+      const text = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, (n) => (n.textContent?.trim() ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP)).nextNode()?.parentElement ?? el;
+      const { color } = getComputedStyle(text);
+      const { backgroundColor } = getComputedStyle(el);
+      const [a, b] = [light(color), light(backgroundColor)].sort((x, y) => y - x) as [number, number];
+      const filled = !/^(transparent|rgba\(0, 0, 0, 0\))$/.test(backgroundColor);
+      return { label: el.textContent?.trim().slice(0, 40), filled, ratio: Math.round(((a + 0.05) / (b + 0.05)) * 100) / 100 };
+    });
+    if (r.filled && r.ratio < 4.5) tooLow.push(`${r.label}: ${r.ratio}:1`);
+  }
+  expect(seen.size, "kinds of buttons checked").toBeGreaterThan(5);
+  expect(tooLow).toEqual([]);
+});

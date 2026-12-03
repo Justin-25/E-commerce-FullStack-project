@@ -7,15 +7,18 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { formatDate } from "@/lib/time";
 import { Activity } from "./Activity";
+import { BackupCodesPage } from "./BackupCodesPage";
 import { ChangeEmail } from "./ChangeEmail";
 import { Devices } from "./Devices";
+import { GoogleResult, GoogleRow } from "./GoogleRow";
 import { ChangePasswordModal, CreatePasswordModal } from "./PasswordModals";
 import { LoadError, LoadingRows, SecurityCard, SettingRow } from "./parts";
 import { overviewKey, type SecurityOverview } from "./securityApi";
+import { TwoStepCard } from "./TwoStepCard";
 
 /**
- * /account/security (Figma "Security Settings", "Security · Google Only"). F2b-1: email, password, devices and activity.
- * Two-step verification and Google show their status here; changing them comes with F2b-2, Delete account with F2b-3.
+ * /account/security (Figma "Security Settings", "Security · Google Only", "Security · Two-Step Off"): email, password,
+ * Google, two-step verification, devices and activity. Delete account comes with F2b-3.
  */
 export default function SecurityPage() {
   const overview = useQuery({ queryKey: overviewKey, queryFn: () => unwrap(api.GET("/api/v1/auth/security")) });
@@ -23,6 +26,7 @@ export default function SecurityPage() {
   // `n` gives the password form a fresh start each time it opens; `open` alone lets it close smoothly.
   const [changing, setChanging] = useState({ open: false, n: 0 });
   const [sentOpen, setSentOpen] = useState(false);
+  const [newCodes, setNewCodes] = useState<string[] | null>(null);
   const sendLink = useMutation({
     mutationFn: (email: string) => unwrap(api.POST("/api/v1/auth/forgot-password", { body: { email } })),
     onSettled: () => setSentOpen(true)
@@ -33,9 +37,11 @@ export default function SecurityPage() {
     else if (!sendLink.isPending) sendLink.mutate(data.email);
   };
 
+  if (newCodes) return <BackupCodesPage codes={newCodes} onDone={() => setNewCodes(null)} />;
   return (
     <>
       <title>Sign-in & security · Vendora</title>
+      <GoogleResult />
       <div className="flex items-center gap-1">
         <Link to="/account" aria-label="Back to Account" className="-ml-2.5 flex size-10 shrink-0 items-center justify-center rounded-full text-icon-primary hover:bg-bg-muted lg:hidden">
           <Icon name="chevron-left" size={20} />
@@ -51,7 +57,7 @@ export default function SecurityPage() {
         {overview.isError && <LoadError what="your sign-in details" onRetry={() => void overview.refetch()} />}
         {data && <SignInDetails data={data} onPassword={password} sending={sendLink.isPending} />}
       </SecurityCard>
-      {data && <TwoStepStatus twoFactor={data.twoFactor} />}
+      {data && <TwoStepCard twoFactor={data.twoFactor} onNewCodes={setNewCodes} />}
       <Devices />
       <Activity onNotYou={password} />
 
@@ -86,21 +92,7 @@ function SignInDetails({ data, onPassword, sending }: { data: SecurityOverview; 
           </Button>
         )}
       </SettingRow>
-      <SettingRow icon="globe" title="Google sign-in" note={data.google.connected ? `Connected as ${data.google.email}` : "Not connected"} />
+      <GoogleRow data={data} onCreatePassword={onPassword} />
     </ul>
-  );
-}
-
-function TwoStepStatus({ twoFactor }: { twoFactor: SecurityOverview["twoFactor"] }) {
-  return (
-    <SecurityCard title="Two-step verification" aside={<Badge variant={twoFactor.enabled ? "success" : "neutral"}>{twoFactor.enabled ? "On" : "Off"}</Badge>}>
-      <p className="pb-3 type-body-xs text-text-secondary">Required for sellers and admins. After your password, you'll enter a code from your authenticator app.</p>
-      {twoFactor.enabled && (
-        <ul>
-          <SettingRow icon="smartphone" tone="success" title="Authenticator app" note={twoFactor.enabledAt ? `Added ${formatDate(twoFactor.enabledAt)}` : undefined} />
-          <SettingRow icon="key" title="Backup codes" note={`${twoFactor.backupCodesLeft} of 10 unused · use one if you lose your phone`} />
-        </ul>
-      )}
-    </SecurityCard>
   );
 }

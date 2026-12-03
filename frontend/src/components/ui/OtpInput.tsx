@@ -27,7 +27,8 @@ export function OtpInput({ value, onChange, label, error, autoFocus, disabled }:
   const [focused, setFocused] = useState(false);
   const active = focused ? Math.min(value.length, LENGTH - 1) : -1;
   return (
-    <div className="flex flex-col gap-1.5">
+    // Its own width: the boxes share it, so in a parent that doesn't stretch its children they would collapse to nothing.
+    <div className="flex w-full flex-col gap-1.5">
       <label htmlFor={id} className="sr-only">
         {label}
       </label>
