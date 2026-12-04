@@ -56,7 +56,9 @@ const routes: RouteObject[] = [
                   lazyPage("/account", () => import("@/pages/account/AccountPage")),
                   lazyPage("/account/security", () => import("@/pages/account/security/SecurityPage")),
                   lazyPage("/account/security/two-step", () => import("@/pages/account/security/TwoStepPage")),
-                  page("/account/addresses", "Addresses", "F2"),
+                  lazyPage("/account/addresses", () => import("@/pages/account/addresses/AddressesPage")),
+                  lazyPage("/account/addresses/new", () => import("@/pages/account/addresses/AddressFormPage")),
+                  lazyPage("/account/addresses/:id/edit", () => import("@/pages/account/addresses/AddressFormPage")),
                   page("/account/two-step-reset", "Confirm two-step reset", "F2")
                 ]
               }

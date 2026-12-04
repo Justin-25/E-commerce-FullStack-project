@@ -55,6 +55,11 @@ On Windows, run Vitest from PowerShell (Git Bash's drive-letter casing breaks it
   account's reviews and store set-up). If the API still refuses at the last click (an order placed in another tab), the
   page shows what's in the way now. Afterwards a full page load to Home forgets everything kept in memory, and Home shows
   the result once (the masked address waits in sessionStorage for that one load).
+- **Addresses (F2c-1).** `src/pages/account/addresses`: the list, and the form on its own page (nine fields, and the phone's
+  Back works). The form checks the API's rules first, with the API's own messages, next to each field; anything the API
+  still refuses lands next to its field too. Region is a real `<select>` of the API's 18 regions (`SelectField`, styled
+  like FormField); Metro Manila has no province, so that field hides. Phones get the main button in a bar above the tab
+  bar, and fields scroll into view above it. At 10 addresses (the API's limit) Add explains instead of opening a form.
 - **Routes and layouts.** `src/app/router.tsx` lists every page with the layout around it: store (header, footer,
   phone tab bar), account, checkout, sign-in, seller onboarding, Seller Center and Admin. Guards only decide what to
   show; the API checks every request itself.
