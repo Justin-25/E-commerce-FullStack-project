@@ -63,7 +63,7 @@ async function securityServer(page: Page, { method = "password", hasPassword = t
       ...post("/api/v1/auth/email/change", (b, r) => {
         if (!s.confirmed) return json(r, 403, err("REAUTH_REQUIRED", "Confirm it's you first."));
         if (b.newEmail === "taken@example.com") return json(r, 400, err("VALIDATION_ERROR", "Check the form.", { fields: [{ path: "newEmail", message: "Another account already uses this email address." }] }));
-        return json(r, 202, { status: "verification_sent", email: b.newEmail, codeExpiresInSeconds: 600 });
+        return json(r, 202, { status: "code_sent", email: b.newEmail, codeExpiresInSeconds: 600 });
       }),
       ...post("/api/v1/auth/email/change/confirm", (b, r) => {
         if (b.code !== "111222") return json(r, 400, err("INVALID_CODE", "Wrong code."));
@@ -94,7 +94,7 @@ async function securityServer(page: Page, { method = "password", hasPassword = t
 }
 const OTP = (page: Page) => page.getByRole("dialog").getByRole("textbox");
 
-test("the page: details, devices and activity, and no button for what isn't built yet", async ({ page }) => {
+test("the page: details, devices, activity and the Delete account card", async ({ page }) => {
   await securityServer(page, { method: "app" });
   const main = page.getByRole("main");
   await expect(main.getByText("Last changed Sep 2, 2026")).toBeVisible();
@@ -102,8 +102,9 @@ test("the page: details, devices and activity, and no button for what isn't buil
   await expect(main.getByText("Quezon City, PH · 2 hours ago")).toBeVisible();
   await expect(main.getByText("3 days ago", { exact: true })).toBeVisible(); // no place known: no stray dot
   await expect(main.getByText("Signed in · Chrome on Windows")).toBeVisible();
-  // F2b-3 brings it; a button that does nothing would be worse than none.
-  await expect(main.getByRole("button", { name: /Delete account/ })).toHaveCount(0);
+  const danger = main.getByRole("region", { name: "Delete account" });
+  await expect(danger.getByText("Permanently delete your account and personal details. Past orders are kept without your name. You'll confirm it's you first.")).toBeVisible();
+  await expect(danger.getByRole("button", { name: "Delete account" })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
   await expectNoSeriousA11yProblems(page, "sign-in & security");
 });
@@ -297,4 +298,144 @@ test("phones: a way back to the account menu, and the tab icons follow Figma", a
   expect(await color("Cart")).toBe(navy); // always
   await page.getByRole("link", { name: "Back to Account" }).click();
   await expect(page).toHaveURL(/\/account$/);
+});
+
+// --- F2b-3: Delete account -----------------------------------------------------------------------------------------
+
+const order = (n: number) => ({ id: id(500 + n), number: `VD-${n}` });
+const preview = (more: object = {}) => ({ canDelete: true, blocks: [], reviews: 0, draftStore: null, ...more });
+const SIGNED_OUT = err("UNAUTHORIZED", "Please sign in to continue.");
+const deleteButton = (page: Page) => page.getByRole("main").getByRole("button", { name: "Delete account" });
+
+test("delete account: what's in the way comes first, before anything is asked", async ({ page }) => {
+  const asked: string[] = [];
+  page.on("request", (r) => asked.push(`${r.method()} ${new URL(r.url()).pathname}`));
+  await securityServer(page, {
+    extra: {
+      "GET /api/v1/auth/account/deletion": (r) =>
+        json(r, 200, preview({ canDelete: false, blocks: [{ reason: "open_orders", total: 7, orders: [21460, 21459, 21458, 21457, 21456].map(order) }, { reason: "unfinished_refunds", total: 1, orders: [order(21397)] }] }))
+    }
+  });
+  await deleteButton(page).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toHaveAccessibleName("You can't delete your account yet");
+  await expect(dialog).toHaveAccessibleDescription("Take care of what's listed below first. Then you can delete your account here.");
+  await expect(dialog.getByText("Orders that aren't finished")).toBeVisible();
+  await expect(dialog.getByText("VD-21460, VD-21459, VD-21458, VD-21457, VD-21456 and 2 more. Pay or cancel unpaid orders, and wait for the others to arrive.")).toBeVisible();
+  // A phone once broke "VD-" / "21456" across two lines.
+  expect(await dialog.getByText("VD-21456", { exact: true }).evaluate((el) => getComputedStyle(el).whiteSpace)).toBe("nowrap");
+  await expect(dialog.getByText("A refund that isn't finished")).toBeVisible();
+  await expect(dialog.getByText("VD-21397. The money is on its way back to you. We'll email you when it's sent.")).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "Contact support" })).toHaveCount(0); // only for a store
+  await expectNoSeriousA11yProblems(page, "can't delete yet");
+  await dialog.getByRole("button", { name: "OK" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(deleteButton(page)).toBeFocused();
+  expect(asked.filter((a) => a.includes("/auth/confirm") || a.startsWith("DELETE"))).toEqual([]);
+});
+
+test("delete account: a store sends you to support", async ({ page }) => {
+  await securityServer(page, { extra: { "GET /api/v1/auth/account/deletion": (r) => json(r, 200, preview({ canDelete: false, blocks: [{ reason: "has_store" }] })) } });
+  await deleteButton(page).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByText("Your account has a store")).toBeVisible();
+  await expect(dialog.getByText(/Vendora support closes stores/)).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "Contact support" })).toBeVisible();
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(deleteButton(page)).toBeFocused();
+});
+
+test("delete account: confirm it's you, see what goes and what stays, then Home says it's done (once)", async ({ page }) => {
+  let deleted = 0;
+  let token = "";
+  await securityServer(page, {
+    extra: {
+      "GET /api/v1/auth/account/deletion": (r) => json(r, 200, preview({ reviews: 3, draftStore: "Dina Crafts" })),
+      "GET /api/v1/auth/me": (r) => (deleted ? json(r, 401, SIGNED_OUT) : json(r, 200, { user: user("CUSTOMER") })),
+      "DELETE /api/v1/auth/account": (r) => {
+        deleted++;
+        token = r.request().headers()["x-csrf-token"] ?? "";
+        return json(r, 200, { deleted: true, csrfToken: "rotated" });
+      }
+    }
+  });
+  await deleteButton(page).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toHaveAccessibleName("Confirm it's you");
+  await expect(dialog).toHaveAccessibleDescription(/^To delete your account, enter your password again\./);
+  await dialog.getByLabel("Password", { exact: true }).fill("right password");
+  await dialog.getByRole("button", { name: "Confirm" }).click();
+
+  await expect(dialog).toHaveAccessibleName("Delete your account?");
+  await expect(dialog).toHaveAccessibleDescription("This can't be undone. You'll be signed out on every device, and we'll email you a receipt.");
+  for (const line of ["Your name, email address, phone number and password", "Saved addresses, cart, wishlist and followed stores", "Sign-in history, Google sign-in and Vendora AI chats", "Your store set-up “Dina Crafts” and its documents", "Past orders and payments, for the sellers' and our records", "Your 3 reviews, shown as “Deleted user”", "To remove your reviews too, delete them from your orders first."]) {
+    await expect(dialog.getByText(line, { exact: true })).toBeVisible();
+  }
+  await expectNoSeriousA11yProblems(page, "delete your account?");
+  expect(deleted).toBe(0);
+  await dialog.getByRole("button", { name: "Delete account" }).click();
+
+  await expect(page).toHaveURL(/\/$/);
+  const done = page.getByRole("dialog");
+  await expect(done).toHaveAccessibleName("Your account was deleted");
+  await expect(done).toHaveAccessibleDescription("You're signed out on every device. We emailed a receipt to maria.s•••@example.com.");
+  expect(deleted).toBe(1);
+  expect(token).toBe("e2e-token");
+  await expectNoSeriousA11yProblems(page, "account deleted");
+  await done.getByRole("button", { name: "OK" }).click();
+  await expect(done).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0); // shown once
+});
+
+test("delete account: refused at the last step because an order came in meanwhile, it shows what's in the way", async ({ page }) => {
+  let ordered = false;
+  await securityServer(page, {
+    confirmed: true, // within the 10 minutes: nothing to ask
+    extra: {
+      "GET /api/v1/auth/account/deletion": (r) => json(r, 200, ordered ? preview({ canDelete: false, blocks: [{ reason: "open_orders", total: 1, orders: [order(21470)] }] }) : preview()),
+      "DELETE /api/v1/auth/account": (r) => {
+        ordered = true; // placed in another tab a moment ago
+        return json(r, 409, err("CONFLICT", "You have orders that aren't finished yet.", { details: { reason: "open_orders" } }));
+      }
+    }
+  });
+  await deleteButton(page).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toHaveAccessibleName("Delete your account?");
+  await expect(dialog.getByText("What stays, without your name")).toBeVisible();
+  await expect(dialog.getByText(/shown as “Deleted user”/)).toHaveCount(0); // no reviews
+  await dialog.getByRole("button", { name: "Delete account" }).click();
+  await expect(dialog).toHaveAccessibleName("You can't delete your account yet");
+  await expect(dialog.getByText("An order that isn't finished")).toBeVisible();
+  await expect(dialog.getByText("VD-21470. Pay or cancel it if it's unpaid, or wait for it to arrive.")).toBeVisible();
+  await expect(page).toHaveURL(/\/account\/security$/);
+});
+
+test("delete account: the 10 minutes ran out before the last click, so it asks again, then deletes", async ({ page }) => {
+  let tries = 0;
+  const server = await securityServer(page, {
+    confirmed: true,
+    extra: {
+      "GET /api/v1/auth/account/deletion": (r) => json(r, 200, preview()),
+      "DELETE /api/v1/auth/account": (r) => {
+        if (++tries === 1) {
+          server.s.confirmed = false;
+          return json(r, 403, err("REAUTH_REQUIRED", "Please confirm it's you to continue."));
+        }
+        return json(r, 200, { deleted: true, csrfToken: "rotated" });
+      }
+    }
+  });
+  await deleteButton(page).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Delete account" }).click();
+  await expect(dialog).toHaveAccessibleName("Confirm it's you");
+  await dialog.getByLabel("Password", { exact: true }).fill("right password");
+  await dialog.getByRole("button", { name: "Confirm" }).click();
+  await expect(dialog).toHaveAccessibleName("Delete your account?");
+  await dialog.getByRole("button", { name: "Delete account" }).click();
+  await expect(page.getByRole("dialog")).toHaveAccessibleName("Your account was deleted");
+  expect(tries).toBe(2);
 });

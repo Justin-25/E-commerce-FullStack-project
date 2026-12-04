@@ -50,6 +50,11 @@ On Windows, run Vitest from PowerShell (Git Bash's drive-letter casing breaks it
 - **Two-step verification (F2b-2).** The QR code is drawn on the page (`uqr`), because it holds the secret; the secret and
   the backup codes stay in memory, never in the address, the browser's history or storage. Set-up asks the API once per
   visit, since asking again replaces the secret behind the QR code on screen.
+- **Delete account (F2b-3).** What's in the way (unfinished orders or refunds, a store) is shown first, before anything is
+  asked; then "Confirm it's you"; then the red Modal with what goes and what stays, filled from the API's preview (this
+  account's reviews and store set-up). If the API still refuses at the last click (an order placed in another tab), the
+  page shows what's in the way now. Afterwards a full page load to Home forgets everything kept in memory, and Home shows
+  the result once (the masked address waits in sessionStorage for that one load).
 - **Routes and layouts.** `src/app/router.tsx` lists every page with the layout around it: store (header, footer,
   phone tab bar), account, checkout, sign-in, seller onboarding, Seller Center and Admin. Guards only decide what to
   show; the API checks every request itself.

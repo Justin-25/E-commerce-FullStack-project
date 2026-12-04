@@ -70,7 +70,7 @@ export default function TermsPage() {
       </Section>
 
       <Section title="Suspending or closing accounts">
-        <p>We may suspend or close accounts that break these terms. You can stop using Vendora at any time and ask us to delete your account.</p>
+        <p>We may suspend or close accounts that break these terms. You can stop using Vendora at any time and delete your account yourself, in Sign-in & security, once your orders and refunds are finished.</p>
       </Section>
 
       <Section title="Law">

@@ -9,6 +9,7 @@ import { formatDate } from "@/lib/time";
 import { Activity } from "./Activity";
 import { BackupCodesPage } from "./BackupCodesPage";
 import { ChangeEmail } from "./ChangeEmail";
+import { DeleteAccount } from "./DeleteAccount";
 import { Devices } from "./Devices";
 import { GoogleResult, GoogleRow } from "./GoogleRow";
 import { ChangePasswordModal, CreatePasswordModal } from "./PasswordModals";
@@ -18,7 +19,7 @@ import { TwoStepCard } from "./TwoStepCard";
 
 /**
  * /account/security (Figma "Security Settings", "Security · Google Only", "Security · Two-Step Off"): email, password,
- * Google, two-step verification, devices and activity. Delete account comes with F2b-3.
+ * Google, two-step verification, devices, activity and Delete account.
  */
 export default function SecurityPage() {
   const overview = useQuery({ queryKey: overviewKey, queryFn: () => unwrap(api.GET("/api/v1/auth/security")) });
@@ -60,6 +61,7 @@ export default function SecurityPage() {
       {data && <TwoStepCard twoFactor={data.twoFactor} onNewCodes={setNewCodes} />}
       <Devices />
       <Activity onNotYou={password} />
+      {data && <DeleteAccount email={data.email} />}
 
       {data && (
         <>

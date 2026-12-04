@@ -106,9 +106,20 @@ export default function PrivacyPage() {
         <List>
           <li>Your account, shopping and security records: for as long as your account exists.</li>
           <li>Sign-ins end after one day, or 30 days with "Keep me signed in". A trusted device stops being trusted after 30 days.</li>
+          <li>Vendora AI chats are deleted 30 days after their last message.</li>
           <li>
-            If you ask us to delete your account, we delete or anonymize your personal data. Order records stay, without your name and contact details, because
-            sellers, refunds and payouts depend on them.
+            You can delete your account yourself, in Sign-in & security. It happens at once and can't be undone. We delete your name, email address,
+            phone number, password, saved addresses, cart, wishlist, followed stores, Vendora AI chats, Google sign-in and sign-in history, and a store
+            set-up you never submitted, with its documents. Your orders, payments and reviews stay, without your name or contact details (reviews show
+            "Deleted user"), because sellers, refunds, payouts and honest ratings depend on them; each order keeps only its city, province and region.
+          </li>
+          <li>
+            While an order is unpaid, being prepared or on its way, or a refund to you isn't finished, deleting waits until it is. A seller's store is
+            closed by Vendora support first.
+          </li>
+          <li>
+            PayMongo, Brevo and Google keep their own records of payments, emails and sign-ins under their own policies; deleting your Vendora account
+            doesn't delete those. Our database host keeps a short history for undoing mistakes, so deleted details leave it a little later.
           </li>
         </List>
       </Section>
@@ -117,7 +128,7 @@ export default function PrivacyPage() {
         <p>
           Under the Philippine Data Privacy Act of 2012 (Republic Act No. 10173), you have the right to be informed, to see your data, to have it corrected, to
           object to its use, to have it deleted or blocked, to get a copy you can take elsewhere, and to be compensated for damage. You can change most
-          details in your account. For anything else, including deleting your account, email <ContactLink />. You can also complain to the{" "}
+          details in your account, and delete it in Sign-in & security. For anything else, email <ContactLink />. You can also complain to the{" "}
           <ExternalLink href="https://privacy.gov.ph">National Privacy Commission</ExternalLink>.
         </p>
       </Section>
