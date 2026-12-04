@@ -8,8 +8,9 @@ import type { KeyValueStore } from "../../lib/kv.js";
 import { likeLiteral } from "../../lib/like.js";
 import type { Logger } from "../../lib/logger.js";
 import type { CheckoutState, OnlineMethod, PaidPayment, PaymentGateway, WebhookEvent } from "../../lib/paymongo.js";
-import { readSession } from "../../lib/paymongo.js";
+import { readSession, withoutPersonalDetails } from "../../lib/paymongo.js";
 import { isUniqueViolation } from "../../lib/prismaErrors.js";
+import { lockUser } from "../auth/lockUser.js";
 import type { CartService, CartView } from "../cart/cart.service.js";
 import { newOrderEmail } from "../seller/seller.emails.js";
 import { buyerCancelMessage } from "./cancelReasons.js";
@@ -382,7 +383,7 @@ export class OrderService {
     try {
       orderId = await prisma.$transaction(
         async (tx) => {
-          await tx.$queryRaw`SELECT 1 FROM users WHERE id = ${userId}::uuid FOR UPDATE`; // one checkout at a time per shopper
+          await lockUser(tx, userId); // one checkout at a time per shopper
           if (method === "COD") {
             const refusal = this.codRefusal(q.totals.totalCentavos, await this.openCodOrders(tx, userId));
             if (refusal) throw refusal;
@@ -642,7 +643,7 @@ export class OrderService {
     if (method === "COD") {
       const user = await prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { email: true } });
       await prisma.$transaction(async (tx) => {
-        await tx.$queryRaw`SELECT 1 FROM users WHERE id = ${userId}::uuid FOR UPDATE`;
+        await lockUser(tx, userId);
         const refusal = this.codRefusal(order.totalCentavos, await this.openCodOrders(tx, userId));
         if (refusal) throw refusal;
         await tx.$queryRaw`SELECT 1 FROM orders WHERE id = ${orderId}::uuid FOR UPDATE`;
@@ -765,10 +766,10 @@ export class OrderService {
     }
   }
 
-  /** PayMongo webhook: stored once (by event id), then settled like a shopper coming back. */
+  /** PayMongo webhook: stored once (by event id, without the payer's details), then settled like a shopper coming back. */
   async handleWebhook(event: WebhookEvent, payload: unknown): Promise<"processed" | "duplicate" | "ignored"> {
     const { prisma } = this.deps;
-    await prisma.webhookEvent.createMany({ data: [{ provider: "PAYMONGO", providerEventId: event.eventId, type: event.type, payload: payload as Prisma.InputJsonValue }], skipDuplicates: true });
+    await prisma.webhookEvent.createMany({ data: [{ provider: "PAYMONGO", providerEventId: event.eventId, type: event.type, payload: withoutPersonalDetails(payload) as Prisma.InputJsonValue }], skipDuplicates: true });
     const stored = await prisma.webhookEvent.findUniqueOrThrow({ where: { provider_providerEventId: { provider: "PAYMONGO", providerEventId: event.eventId } } });
     if (stored.processedAt) return "duplicate";
     try {

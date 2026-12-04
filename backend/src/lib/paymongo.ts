@@ -279,6 +279,16 @@ export interface WebhookEvent {
   resource: unknown;
 }
 
+/** Who paid, as PayMongo names it, at any depth. Also cleaned from older rows by the migration webhook_personal_details (same list). */
+const PERSONAL_FIELDS = new Set(["address", "billing", "customer", "customer_email", "email", "last4", "phone", "shipping"]);
+
+/** A PayMongo message as we keep it: everything needed to see what happened, without the payer's details. */
+export function withoutPersonalDetails(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(withoutPersonalDetails);
+  if (!value || typeof value !== "object") return value;
+  return Object.fromEntries(Object.entries(value).flatMap(([k, v]) => (PERSONAL_FIELDS.has(k) ? [] : [[k, withoutPersonalDetails(v)]])));
+}
+
 /**
  * The docs show two payload shapes, so both are read:
  *   - classic:  { data: { id: "evt_…", attributes: { type, livemode, data: <resource> } } }

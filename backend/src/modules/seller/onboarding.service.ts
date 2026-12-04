@@ -1,4 +1,4 @@
-import type { DocumentType, Prisma, PrismaClient, StoreStatus } from "../../generated/prisma/client.js";
+import type { DocumentType, PrismaClient, StoreStatus } from "../../generated/prisma/client.js";
 import { BackgroundMailer } from "../../lib/backgroundMailer.js";
 import type { EmailSender } from "../../lib/email.js";
 import { createFieldCipher, type FieldCipher } from "../../lib/encryption.js";
@@ -8,6 +8,7 @@ import type { Logger } from "../../lib/logger.js";
 import type { MediaStorage, UploadTicket } from "../../lib/media.js";
 import { isUniqueViolation } from "../../lib/prismaErrors.js";
 import { recordSecurityEvent, type ClientInfo } from "../auth/events.js";
+import { lockUser } from "../auth/lockUser.js";
 import { payoutAccountChangedEmail, storeSubmittedEmail } from "./seller.emails.js";
 import {
   MAX_DOCUMENTS,
@@ -20,8 +21,6 @@ import {
   type VerificationInput
 } from "./seller.schemas.js";
 import { SellerUploads } from "./uploads.js";
-
-type Tx = Prisma.TransactionClient;
 
 /** What's still needed before "Submit for review" (in the order of the steps). */
 export type MissingItem = "two_factor" | "store_details" | "verification" | "gov_id" | "business_certificate" | "payout_account";
@@ -373,7 +372,3 @@ export class OnboardingService {
 
 const nameTaken = () => conflict("name_taken", "This store name is taken. Please choose another.", "name");
 const submitted = () => conflict("store_submitted", "Your business details can't be changed after submitting. Contact Vendora support if something is wrong.");
-
-async function lockUser(tx: Tx, userId: string) {
-  await tx.$queryRaw`SELECT 1 FROM users WHERE id = ${userId}::uuid FOR UPDATE`;
-}

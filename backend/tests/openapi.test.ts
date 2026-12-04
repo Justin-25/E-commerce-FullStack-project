@@ -13,6 +13,7 @@ import { MemoryKv } from "../src/lib/kv.js";
 import { createAuthGuards } from "../src/middleware/auth.js";
 import { createCsrf } from "../src/middleware/csrf.js";
 import { authRouter } from "../src/modules/auth/auth.routes.js";
+import type { AccountDeletionService } from "../src/modules/auth/accountDeletion.js";
 import type { AuthService } from "../src/modules/auth/auth.service.js";
 import type { GoogleService } from "../src/modules/auth/google.service.js";
 import type { SecurityService } from "../src/modules/auth/security.service.js";
@@ -85,6 +86,7 @@ describe("openapi.yaml", () => {
     const auth = authRouter({
       service: {} as AuthService, // never called: we only list the routes
       security: {} as SecurityService,
+      deletion: {} as AccountDeletionService,
       google: {} as GoogleService,
       tokens,
       csrf: createCsrf(config),

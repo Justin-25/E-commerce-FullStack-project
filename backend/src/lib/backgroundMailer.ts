@@ -1,3 +1,4 @@
+import { isDeletedEmail } from "./deletedAccount.js";
 import type { EmailMessage, EmailSender } from "./email.js";
 import type { Logger } from "./logger.js";
 
@@ -15,6 +16,7 @@ export class BackgroundMailer {
   ) {}
 
   send(message: EmailMessage): void {
+    if (isDeletedEmail(message.to)) return; // a deleted account (e.g. a late refund on an old order): nobody is there, and bounces hurt our sender reputation
     const sending: Promise<void> = this.sender
       .send(message)
       .catch((err: unknown) => this.logger?.error({ err, kind: message.kind }, "email could not be sent"))

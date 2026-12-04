@@ -11,6 +11,7 @@ import { createAuthGuards } from "./middleware/auth.js";
 import { createCsrf } from "./middleware/csrf.js";
 import { redisRateLimitStore } from "./middleware/rateLimit.js";
 import { authRouter } from "./modules/auth/auth.routes.js";
+import { AccountDeletionService } from "./modules/auth/accountDeletion.js";
 import { AuthService } from "./modules/auth/auth.service.js";
 import { GoogleService } from "./modules/auth/google.service.js";
 import { SecurityService } from "./modules/auth/security.service.js";
@@ -134,6 +135,8 @@ if (prisma) {
 
   const media = config.CLOUDINARY_URL ? new CloudinaryStorage(config.CLOUDINARY_URL, logger) : null;
   if (!media) logger.info("CLOUDINARY_URL is not set — uploads (logos, photos, documents) are off");
+  const deletion = new AccountDeletionService({ prisma, kv, media, security, email, config, logger });
+  services.push(deletion);
   const onboarding = new OnboardingService({ prisma, kv, media, email, config, logger });
   services.push(onboarding);
   const sellerOrders = new SellerOrderService({ prisma, email, appUrl: config.APP_URL, cancellation, logger });
@@ -209,6 +212,7 @@ if (prisma) {
     authRouter({
       service: authService,
       security,
+      deletion,
       google,
       tokens,
       csrf,

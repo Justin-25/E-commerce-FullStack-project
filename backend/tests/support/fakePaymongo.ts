@@ -105,14 +105,19 @@ export class FakePaymongo implements PaymentGateway {
   webhook(sessionId: string, opts: { secret?: string; shape?: "classic" | "docs"; ageSeconds?: number; eventId?: string } = {}): { body: string; signature: string } {
     const s = this.session(sessionId);
     if (!s.paid) throw new Error("fake PayMongo: pay the session first");
+    // Like PayMongo, the message repeats who paid, in several places.
+    const { name, email, phone = null } = s.request.billing;
+    const billing = { name, email, phone, address: { line1: null, city: null, postal_code: null, country: "PH" } };
     const resource = {
       id: s.id,
       type: "checkout_session",
       attributes: {
+        billing,
+        customer_email: email,
         status: s.status,
         reference_number: s.request.referenceNumber,
         metadata: { orderId: s.request.orderId },
-        payments: [{ id: s.paid.paymentId, type: "payment", attributes: { amount: s.paid.amountCentavos, currency: "PHP", status: "paid", paid_at: Math.floor(s.paid.paidAt.getTime() / 1000) } }]
+        payments: [{ id: s.paid.paymentId, type: "payment", attributes: { amount: s.paid.amountCentavos, currency: "PHP", status: "paid", billing, source: { type: "gcash", last4: "4242" }, paid_at: Math.floor(s.paid.paidAt.getTime() / 1000) } }]
       }
     };
     const payload =

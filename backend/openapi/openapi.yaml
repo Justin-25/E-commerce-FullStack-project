@@ -807,7 +807,7 @@ paths:
           description: Code sent to the new address.
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/VerificationSent" }
+              schema: { $ref: "#/components/schemas/EmailChangeCodeSent" }
         "400":
           description: VALIDATION_ERROR on `newEmail` (invalid, your current address, or used by another account).
           content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
@@ -849,6 +849,59 @@ paths:
         "403": { $ref: "#/components/responses/CsrfInvalid" }
         "409":
           description: CONFLICT. Another account started using that address meanwhile.
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+        "503": { $ref: "#/components/responses/ServiceUnavailable" }
+
+  /api/v1/auth/account/deletion:
+    get:
+      summary: Can this account be deleted, and what would go?
+      description: |
+        For the "Delete account" page, before asking anything. `blocks` is empty when it can be deleted now.
+      operationId: getAccountDeletion
+      tags: [security]
+      security: [{ accessCookie: [] }]
+      responses:
+        "200":
+          description: What's in the way, and what deleting would take with it.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AccountDeletionPreview" }
+        "401":
+          description: UNAUTHORIZED. Not signed in.
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+
+  /api/v1/auth/account:
+    delete:
+      summary: Delete your account (needs "Confirm it's you"; can't be undone)
+      description: |
+        Erases the person: name, email, phone, password, two-step verification, Google link, addresses, cart, wishlist,
+        followed stores, Vendora AI chats, sign-ins and security history, and a store set-up that was never submitted
+        (with its uploaded files). Orders, payments, refunds and reviews stay without name or contact details (reviews
+        show "Deleted user"). Every device is signed out, this browser's cookies are cleared (use the new CSRF token),
+        and a receipt goes to the old address, which can sign up again.
+      operationId: deleteAccount
+      tags: [security]
+      security: [{ accessCookie: [], csrfHeader: [] }]
+      responses:
+        "200":
+          description: Deleted, and signed out everywhere.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [deleted, csrfToken]
+                properties:
+                  deleted: { type: boolean, const: true }
+                  csrfToken: { type: string }
+        "401":
+          description: UNAUTHORIZED. Not signed in.
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "403":
+          description: REAUTH_REQUIRED (open "Confirm it's you", then retry) or CSRF_INVALID.
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "409":
+          description: CONFLICT. Not now; `details.reason` is one of the `blocks` reasons of GET /auth/account/deletion.
           content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
         "429": { $ref: "#/components/responses/TooManyRequests" }
         "503": { $ref: "#/components/responses/ServiceUnavailable" }
@@ -3735,6 +3788,46 @@ components:
         status: { type: string, const: code_sent }
         email: { type: string, description: "Masked, e.g. maria.s•••@gmail.com" }
         expiresInSeconds: { type: integer, example: 600 }
+
+    EmailChangeCodeSent:
+      type: object
+      required: [status, email, codeExpiresInSeconds]
+      properties:
+        status: { type: string, const: code_sent }
+        email: { type: string, format: email, description: The new address. }
+        codeExpiresInSeconds: { type: integer, example: 600 }
+
+    AccountDeletionPreview:
+      type: object
+      required: [canDelete, blocks, reviews, draftStore]
+      properties:
+        canDelete: { type: boolean }
+        blocks:
+          type: array
+          items: { $ref: "#/components/schemas/AccountDeletionBlock" }
+        reviews: { type: integer, description: "Your reviews, which stay as \"Deleted user\".", example: 3 }
+        draftStore: { type: [string, "null"], description: "The name of a store set-up that was never submitted; it's deleted with the account." }
+
+    AccountDeletionBlock:
+      type: object
+      required: [reason]
+      properties:
+        reason:
+          type: string
+          enum: [admin_account, has_store, open_orders, unfinished_refunds]
+          description: |
+            has_store: a store that was ever submitted (contact support). open_orders: unpaid, being prepared or on the way.
+            unfinished_refunds: money is still on its way back to you.
+        total: { type: integer, description: "open_orders and unfinished_refunds: how many orders." }
+        orders:
+          type: array
+          description: "open_orders and unfinished_refunds: up to 5 of them, newest first."
+          items:
+            type: object
+            required: [id, number]
+            properties:
+              id: { type: string, format: uuid }
+              number: { type: string, example: VD-21458 }
 
     DeviceSession:
       type: object

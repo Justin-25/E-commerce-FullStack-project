@@ -1,4 +1,5 @@
 import type { Prisma, PrismaClient } from "../../generated/prisma/client.js";
+import { isDeletedEmail } from "../../lib/deletedAccount.js";
 import { adminUser } from "./access.js";
 import { AUDIT_PAGE_SIZE, type AuditArea, type AuditListQuery } from "./admin.schemas.js";
 
@@ -62,6 +63,8 @@ function summary(action: string, label: string, m: Meta): string {
       return `Started a two-step reset for ${it}`;
     case "user.two_factor_reset":
       return `${it} confirmed the two-step reset`;
+    case "user.delete":
+      return "An account was deleted by its owner";
     case "user.export":
       return `Exported users (${m && typeof m.rows === "number" ? m.rows : "?"} rows)`;
     case "product.keep":
@@ -160,7 +163,7 @@ export class AuditLogService {
     ]);
     const map = new Map<string, string>();
     for (const s of stores) map.set(`store:${s.id}`, s.name);
-    for (const u of users) map.set(`user:${u.id}`, `${u.name} (${u.email})`);
+    for (const u of users) map.set(`user:${u.id}`, isDeletedEmail(u.email) ? u.name : `${u.name} (${u.email})`);
     for (const p of payouts) map.set(`payout:${p.id}`, p.reference);
     for (const r of refunds) map.set(`refund:${r.id}`, `order VD-${r.payment.order.orderNumber}`);
     for (const a of accounts) map.set(`payout_account:${a.id}`, a.store.name);

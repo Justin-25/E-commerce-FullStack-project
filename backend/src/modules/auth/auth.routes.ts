@@ -26,6 +26,7 @@ import {
   twoFactorVerifySchema,
   verifyEmailSchema
 } from "./auth.schemas.js";
+import type { AccountDeletionService } from "./accountDeletion.js";
 import type { AuthService, ClientInfo, SignInOutcome, SignInResult } from "./auth.service.js";
 import { GoogleFlowError, type GoogleService } from "./google.service.js";
 import type { SecurityService } from "./security.service.js";
@@ -36,6 +37,8 @@ export interface AuthRouterDeps {
   service: AuthService;
   /** Security settings: "Confirm it's you", devices, activity, change email (3d). */
   security: SecurityService;
+  /** "Delete account" (F2b-3). */
+  deletion: AccountDeletionService;
   /** "Continue with Google" (3e). */
   google: GoogleService;
   tokens: TokenService;
@@ -53,7 +56,7 @@ const notSignedIn = () => new AppError(401, "UNAUTHORIZED", "Please sign in to c
 const STEP_STATUS = { two_factor: "two_factor_required", two_factor_setup: "two_factor_setup_required", google_link: "google_link_required" } as const;
 
 /** Thin HTTP layer: validate input (allow-lists), call the service, set cookies. */
-export function authRouter({ service, security, google, tokens, csrf, guards, config, rateLimitStore, logger }: AuthRouterDeps): Router {
+export function authRouter({ service, security, deletion, google, tokens, csrf, guards, config, rateLimitStore, logger }: AuthRouterDeps): Router {
   const router = Router();
 
   const clientInfo = (req: Request): ClientInfo => clientInfoFrom(req, config.GEO_HEADERS);
@@ -261,6 +264,22 @@ export function authRouter({ service, security, google, tokens, csrf, guards, co
 
   router.post("/auth/email/change/confirm", authLimit, ...guards.requireAuth, async (req, res) => {
     res.json({ user: await security.confirmEmailChange(claimsOf(req), emailCodeSchema.parse(req.body).code, clientInfo(req)) });
+  });
+
+  // --- delete account (F2b-3) ---
+
+  /** What's in the way, and what would be deleted: the page shows it before asking anything. */
+  router.get("/auth/account/deletion", ...guards.requireAuth, async (req, res) => {
+    res.json(await deletion.preview(claimsOf(req).userId));
+  });
+
+  /** Needs "Confirm it's you"; can't be undone. The browser ends up signed out, with nothing of the account left in it. */
+  router.delete("/auth/account", authLimit, ...guards.requireAuth, async (req, res) => {
+    await deletion.delete(claimsOf(req));
+    tokens.clearSessionCookies(res);
+    tokens.clearChallengeCookie(res);
+    tokens.clearTrustedDeviceCookie(res);
+    res.json({ deleted: true, csrfToken: csrf.issue(req, res, { rotate: true }) });
   });
 
   // --- Google sign-in (3e) ---

@@ -95,6 +95,7 @@ export async function createCatalogHarness(opts: { model?: AiModel; judge?: AiJu
   };
   const orderService = (deps: HarnessDeps) => orderServices(deps).orders;
   const h = await createAuthHarness({ PAYMONGO_WEBHOOK_SECRET: TEST_WEBHOOK_SECRET }, {
+    media,
     webhooks: (deps) => [webhooksRouter({ orders: orderService(deps), secret: deps.config.PAYMONGO_WEBHOOK_SECRET, logger: deps.logger })],
     routers: (deps) => {
       const { prisma, kv, guards, logger } = deps;

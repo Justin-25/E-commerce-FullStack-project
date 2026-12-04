@@ -4,6 +4,7 @@ import type { PrismaClient } from "../../src/generated/prisma/client.js";
 import type { EmailSender } from "../../src/lib/email.js";
 import type { KeyValueStore } from "../../src/lib/kv.js";
 import type { Logger } from "../../src/lib/logger.js";
+import type { MediaStorage } from "../../src/lib/media.js";
 import type { AuthGuards } from "../../src/middleware/auth.js";
 import { Secret, TOTP } from "otpauth";
 import { pino } from "pino";
@@ -13,6 +14,7 @@ import { DevOutbox } from "../../src/lib/email.js";
 import { MemoryKv } from "../../src/lib/kv.js";
 import { createAuthGuards } from "../../src/middleware/auth.js";
 import { createCsrf } from "../../src/middleware/csrf.js";
+import { AccountDeletionService } from "../../src/modules/auth/accountDeletion.js";
 import { authRouter } from "../../src/modules/auth/auth.routes.js";
 import { authKeys } from "../../src/modules/auth/keys.js";
 import { AuthService } from "../../src/modules/auth/auth.service.js";
@@ -51,7 +53,9 @@ export const AUTH = {
   signOutDevice: (id: string) => `/api/v1/auth/sessions/${id}/sign-out`,
   activity: "/api/v1/auth/activity",
   emailChange: "/api/v1/auth/email/change",
-  emailChangeConfirm: "/api/v1/auth/email/change/confirm"
+  emailChangeConfirm: "/api/v1/auth/email/change/confirm",
+  account: "/api/v1/auth/account",
+  deletion: "/api/v1/auth/account/deletion"
 } as const;
 
 /** What the phone's authenticator app would show right now for this key (±1 window to pick another code). */
@@ -73,6 +77,8 @@ export interface HarnessOptions {
   routers?: (deps: HarnessDeps) => Router[];
   /** Webhook routers (mounted before the JSON parser and CSRF check, like in the real app). */
   webhooks?: (deps: HarnessDeps) => Router[];
+  /** The stand-in for Cloudinary ("Delete account" deletes a draft store's files). */
+  media?: MediaStorage;
 }
 
 export interface HarnessDeps {
@@ -112,7 +118,8 @@ export async function createAuthHarness(env: Record<string, string> = {}, option
       });
     const security = new SecurityService({ prisma: db.prisma, kv, email: outbox, config, logger });
     const google = new GoogleService({ prisma: db.prisma, kv, auth: service, identity: fakeGoogle, email: outbox, config, logger });
-    const auth = authRouter({ service, security, google, tokens, csrf, guards, config, logger, rateLimitStore: new FlakyStore(redis) });
+    const deletion = new AccountDeletionService({ prisma: db.prisma, kv, media: options.media ?? null, security, email: outbox, config, logger });
+    const auth = authRouter({ service, security, deletion, google, tokens, csrf, guards, config, logger, rateLimitStore: new FlakyStore(redis) });
     const deps: HarnessDeps = { prisma: db.prisma, kv, guards, logger, email: outbox, config };
     const extra = options.routers?.(deps) ?? [];
     return createApp({ config, logger: silentLogger, csrf, routers: [auth, testRoutes, ...extra], webhooks: options.webhooks?.(deps) ?? [] });

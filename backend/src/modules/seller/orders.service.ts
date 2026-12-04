@@ -1,6 +1,7 @@
 import type { DeliveryOption, PaymentMethod, Prisma, PrismaClient, SellerOrderStatus } from "../../generated/prisma/client.js";
 import { BackgroundMailer } from "../../lib/backgroundMailer.js";
 import { pesos, toCsv } from "../../lib/csv.js";
+import { DELETED_USER_NAME } from "../../lib/deletedAccount.js";
 import type { EmailSender } from "../../lib/email.js";
 import { AppError } from "../../lib/errors.js";
 import { PLATFORM_FEE_RATE } from "../../lib/fees.js";
@@ -173,8 +174,9 @@ export function sellerOrderRow(so: Prisma.SellerOrderGetPayload<{ include: typeo
   };
 }
 
-/** "Maria Santos" → "Maria S."; one word stays as it is. */
+/** "Maria Santos" → "Maria S."; one word, and "Deleted user", stay as they are. */
 export function shortName(fullName: string): string {
+  if (fullName === DELETED_USER_NAME) return fullName;
   const words = fullName.trim().split(/\s+/).filter(Boolean);
   const first = words[0];
   if (!first) return "Customer";

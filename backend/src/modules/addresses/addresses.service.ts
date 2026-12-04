@@ -1,5 +1,6 @@
 import type { Prisma, PrismaClient } from "../../generated/prisma/client.js";
 import { AppError } from "../../lib/errors.js";
+import { lockUser } from "../auth/lockUser.js";
 import { MAX_ADDRESSES, type AddressInput } from "./addresses.schemas.js";
 
 const SELECT = {
@@ -78,9 +79,4 @@ export class AddressService {
       return tx.address.update({ where: { id }, data: { isDefault: true }, select: SELECT });
     });
   }
-}
-
-/** Serializes one user's address changes (the row lock is released when the transaction ends). */
-async function lockUser(tx: Prisma.TransactionClient, userId: string) {
-  await tx.$queryRaw`SELECT 1 FROM users WHERE id = ${userId}::uuid FOR UPDATE`;
 }

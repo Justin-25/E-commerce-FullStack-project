@@ -602,6 +602,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/account/deletion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Can this account be deleted, and what would go?
+         * @description For the "Delete account" page, before asking anything. `blocks` is empty when it can be deleted now.
+         */
+        get: operations["getAccountDeletion"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete your account (needs "Confirm it's you"; can't be undone)
+         * @description Erases the person: name, email, phone, password, two-step verification, Google link, addresses, cart, wishlist,
+         *     followed stores, Vendora AI chats, sign-ins and security history, and a store set-up that was never submitted
+         *     (with its uploaded files). Orders, payments, refunds and reviews stay without name or contact details (reviews
+         *     show "Deleted user"). Every device is signed out, this browser's cookies are cleared (use the new CSRF token),
+         *     and a receipt goes to the old address, which can sign up again.
+         */
+        delete: operations["deleteAccount"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/google": {
         parameters: {
             query?: never;
@@ -3080,6 +3124,45 @@ export interface components {
             email: string;
             /** @example 600 */
             expiresInSeconds: number;
+        };
+        EmailChangeCodeSent: {
+            /** @constant */
+            status: "code_sent";
+            /**
+             * Format: email
+             * @description The new address.
+             */
+            email: string;
+            /** @example 600 */
+            codeExpiresInSeconds: number;
+        };
+        AccountDeletionPreview: {
+            canDelete: boolean;
+            blocks: components["schemas"]["AccountDeletionBlock"][];
+            /**
+             * @description Your reviews, which stay as "Deleted user".
+             * @example 3
+             */
+            reviews: number;
+            /** @description The name of a store set-up that was never submitted; it's deleted with the account. */
+            draftStore: string | null;
+        };
+        AccountDeletionBlock: {
+            /**
+             * @description has_store: a store that was ever submitted (contact support). open_orders: unpaid, being prepared or on the way.
+             *     unfinished_refunds: money is still on its way back to you.
+             * @enum {string}
+             */
+            reason: "admin_account" | "has_store" | "open_orders" | "unfinished_refunds";
+            /** @description open_orders and unfinished_refunds: how many orders. */
+            total?: number;
+            /** @description open_orders and unfinished_refunds: up to 5 of them, newest first. */
+            orders?: {
+                /** Format: uuid */
+                id: string;
+                /** @example VD-21458 */
+                number: string;
+            }[];
         };
         DeviceSession: {
             /** Format: uuid */
@@ -6757,7 +6840,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["VerificationSent"];
+                    "application/json": components["schemas"]["EmailChangeCodeSent"];
                 };
             };
             /** @description VALIDATION_ERROR on `newEmail` (invalid, your current address, or used by another account). */
@@ -6835,6 +6918,88 @@ export interface operations {
             };
             403: components["responses"]["CsrfInvalid"];
             /** @description CONFLICT. Another account started using that address meanwhile. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    getAccountDeletion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description What's in the way, and what deleting would take with it. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountDeletionPreview"];
+                };
+            };
+            /** @description UNAUTHORIZED. Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+        };
+    };
+    deleteAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted, and signed out everywhere. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @constant */
+                        deleted: true;
+                        csrfToken: string;
+                    };
+                };
+            };
+            /** @description UNAUTHORIZED. Not signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description REAUTH_REQUIRED (open "Confirm it's you", then retry) or CSRF_INVALID. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description CONFLICT. Not now; `details.reason` is one of the `blocks` reasons of GET /auth/account/deletion. */
             409: {
                 headers: {
                     [name: string]: unknown;

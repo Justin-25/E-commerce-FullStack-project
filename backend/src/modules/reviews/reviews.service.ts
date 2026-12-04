@@ -1,4 +1,5 @@
 import type { Prisma, PrismaClient } from "../../generated/prisma/client.js";
+import { DELETED_USER_NAME } from "../../lib/deletedAccount.js";
 import { AppError } from "../../lib/errors.js";
 import { isUniqueViolation } from "../../lib/prismaErrors.js";
 import { visibleProduct } from "../catalog/visibility.js";
@@ -217,8 +218,9 @@ export function summarize(counts: { rating: number; count: number }[]): RatingSu
   };
 }
 
-/** "Maria Santos" → "Maria S.", "Nicole Dela Cruz" → "Nicole D.", "Cher" → "Cher". */
+/** "Maria Santos" → "Maria S.", "Nicole Dela Cruz" → "Nicole D.", "Cher" → "Cher"; a deleted account stays "Deleted user". */
 export function shortName(fullName: string): string {
+  if (fullName === DELETED_USER_NAME) return fullName;
   const [first, second] = fullName.trim().split(/\s+/);
   if (!first) return "Vendora shopper";
   return second ? `${first} ${second.charAt(0).toUpperCase()}.` : first;

@@ -179,6 +179,24 @@ export const emailChangedNoticeMessage = (to: string, name: string, newEmailMask
   ].join("\n")
 });
 
+export const accountDeletedMessage = (to: string, name: string, appUrl: string): EmailMessage => ({
+  to,
+  kind: "account-deleted",
+  subject: "Your Vendora account was deleted",
+  text: [
+    `Hi ${name},`,
+    "",
+    "As you asked, your Vendora account was deleted, and you were signed out everywhere. This can't be undone. This is the last email about it.",
+    "",
+    "Deleted: your name, email, phone number, password and sign-in history, saved addresses, cart, wishlist, followed stores and Vendora AI chats.",
+    "Kept without your name or contact details: your past orders and payments (for accounting) and your reviews, shown as Deleted user.",
+    "",
+    `You can create a new account with this email any time: ${appUrl}/sign-up`,
+    "",
+    "If this wasn't you, reply to this email right away."
+  ].join("\n")
+});
+
 export const googleConnectedMessage = (to: string, name: string, googleEmail: string, appUrl: string): EmailMessage => ({
   to,
   kind: "google-connected",

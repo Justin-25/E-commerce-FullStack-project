@@ -109,6 +109,10 @@ export class TokenService {
     res.cookie(this.cookieNames.trustedDevice, token, { httpOnly: true, secure: this.secure, sameSite: "strict", path: REFRESH_COOKIE_PATH, expires: expiresAt });
   }
 
+  clearTrustedDeviceCookie(res: Response): void {
+    res.clearCookie(this.cookieNames.trustedDevice, { httpOnly: true, secure: this.secure, sameSite: "strict", path: REFRESH_COOKIE_PATH });
+  }
+
   /**
    * The Google sign-in attempt (encrypted state, nonce, PKCE verifier), for 10 minutes.
    * SameSite=Lax, not Strict: it must come back with the browser's redirect from
