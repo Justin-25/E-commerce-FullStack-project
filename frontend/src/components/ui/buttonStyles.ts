@@ -1,7 +1,8 @@
 import { cn } from "@/lib/cn";
 
-// Button sizes and styles from the Figma "Button" component. Hover isn't drawn in Figma: primary uses bg/accent-hover,
-// the others a small, instant color change (only opacity and transform are animated, CLAUDE.md).
+// Button sizes and styles from the Figma "Button" component. Hover isn't drawn in Figma: primary uses bg/accent-hover and
+// danger bg/danger-hover (Figma variables), the others a small, instant color change (only opacity and transform are
+// animated, CLAUDE.md).
 export type ButtonVariant = "primary" | "secondary" | "outline" | "ghost" | "ai" | "danger";
 export type ButtonSize = "l" | "m" | "s";
 
@@ -19,8 +20,8 @@ const VARIANT: Record<ButtonVariant, string> = {
   outline: "bg-bg-page text-text-primary inset-ring inset-ring-border-strong hover:bg-bg-subtle",
   ghost: "text-text-primary hover:bg-bg-muted",
   ai: "bg-bg-ai text-text-inverse hover:bg-bg-ai/90",
-  // A shade darker, like primary: fading it to 90% left white text at 4.35:1, under WCAG AA's 4.5:1.
-  danger: "bg-bg-danger text-text-inverse hover:bg-(--vd-red-700)"
+  // A shade darker (red/700), like primary: fading it to 90% left white text at 4.35:1, under WCAG AA's 4.5:1.
+  danger: "bg-bg-danger text-text-inverse hover:bg-bg-danger-hover"
 };
 
 export function buttonClass({ variant = "primary", size = "m", fullWidth = false }: { variant?: ButtonVariant; size?: ButtonSize; fullWidth?: boolean } = {}) {

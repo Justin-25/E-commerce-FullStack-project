@@ -139,3 +139,13 @@ test("every filled button's label stays readable while hovered (WCAG AA, 4.5:1)"
   expect(seen.size, "kinds of buttons checked").toBeGreaterThan(5);
   expect(tooLow).toEqual([]);
 });
+
+test("a hovered red button turns Figma's bg/danger-hover (red/700, #B91C1C)", async ({ page }, info) => {
+  test.skip(info.project.name !== "desktop", "phones have no hover");
+  // The contrast test alone can't tell: plain red/600 also passes it, so a hover class that silently does nothing would too.
+  const button = page.getByRole("main").getByRole("button", { name: "Delete" }).first();
+  const background = () => button.evaluate((el) => getComputedStyle(el).backgroundColor);
+  expect(await background()).toBe("rgb(220, 38, 38)"); // red/600
+  await button.hover();
+  await expect.poll(background).toBe("rgb(185, 28, 28)");
+});
