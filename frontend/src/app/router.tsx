@@ -39,7 +39,8 @@ const routes: RouteObject[] = [
           page("/products/:id", "Product", "F3"),
           page("/stores/:slug", "Store", "F3"),
           page("/cart", "Cart", "F4"),
-          page("/unsubscribe", "Unsubscribe", "F2"),
+          // From price-drop emails, signed in or not.
+          lazyPage("/unsubscribe", () => import("@/pages/UnsubscribePage")),
           // Real pages (Google needs both to publish "Continue with Google"); loaded only when opened.
           lazyPage("/info/privacy", () => import("@/pages/legal/PrivacyPage")),
           lazyPage("/info/terms", () => import("@/pages/legal/TermsPage")),
@@ -58,8 +59,7 @@ const routes: RouteObject[] = [
                   lazyPage("/account/security/two-step", () => import("@/pages/account/security/TwoStepPage")),
                   lazyPage("/account/addresses", () => import("@/pages/account/addresses/AddressesPage")),
                   lazyPage("/account/addresses/new", () => import("@/pages/account/addresses/AddressFormPage")),
-                  lazyPage("/account/addresses/:id/edit", () => import("@/pages/account/addresses/AddressFormPage")),
-                  page("/account/two-step-reset", "Confirm two-step reset", "F2")
+                  lazyPage("/account/addresses/:id/edit", () => import("@/pages/account/addresses/AddressFormPage"))
                 ]
               }
             ]
@@ -75,7 +75,9 @@ const routes: RouteObject[] = [
           lazyPage("/verify-email", () => import("@/pages/auth/VerifyEmailPage")),
           { path: "/two-step", element: <TwoStepRedirect /> },
           lazyPage("/forgot-password", () => import("@/pages/auth/ForgotPasswordPage")),
-          lazyPage("/reset-password", () => import("@/pages/auth/ResetPasswordPage"))
+          lazyPage("/reset-password", () => import("@/pages/auth/ResetPasswordPage")),
+          // Opened from Support's email, signed out (so not behind sign-in). The address stays: emails already link to it.
+          lazyPage("/account/two-step-reset", () => import("@/pages/auth/TwoStepResetPage"))
         ]
       },
       {

@@ -15,7 +15,7 @@ export const SHOPPERS_PER_RUN = 200;
 const HOUR_MS = 60 * 60 * 1000;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
-const badLink = () => new AppError(400, "VALIDATION_ERROR", "This unsubscribe link isn't valid. You can turn price-drop emails off in your account's notification settings.");
+const badLink = () => new AppError(400, "VALIDATION_ERROR", "This unsubscribe link isn't valid. Use the Unsubscribe link in your latest price-drop email.");
 
 /**
  * Wishlist price-drop emails. A background job (every 15 minutes) looks at the DATA, not at

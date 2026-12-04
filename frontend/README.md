@@ -60,6 +60,10 @@ On Windows, run Vitest from PowerShell (Git Bash's drive-letter casing breaks it
   still refuses lands next to its field too. Region is a real `<select>` of the API's 18 regions (`SelectField`, styled
   like FormField); Metro Manila has no province, so that field hides. Phones get the main button in a bar above the tab
   bar, and fields scroll into view above it. At 10 addresses (the API's limit) Add explains instead of opening a form.
+- **Pages opened from emails (F2c-2).** `/unsubscribe?token=…` does nothing on opening, only on its button: email
+  security scanners open links by themselves. `/account/two-step-reset#token=…` sits with the sign-in pages, not behind
+  sign-in (people open it signed out); the token is read once and taken out of the address bar, and afterwards
+  "Sign in" loads the sign-in page fresh, since the reset ended every sign-in.
 - **Routes and layouts.** `src/app/router.tsx` lists every page with the layout around it: store (header, footer,
   phone tab bar), account, checkout, sign-in, seller onboarding, Seller Center and Admin. Guards only decide what to
   show; the API checks every request itself.
