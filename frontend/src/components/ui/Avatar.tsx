@@ -7,7 +7,9 @@ const SIZE = { s: "size-8 type-label-s", m: "size-10 type-label-m", l: "size-14 
 const TONE = {
   inverse: "bg-bg-inverse text-text-inverse",
   accent: "bg-bg-accent text-text-on-accent",
-  ai: "bg-bg-ai text-text-inverse"
+  ai: "bg-bg-ai text-text-inverse",
+  // A reviewer on the product page (Figma: grey circle, navy initials).
+  muted: "bg-bg-muted text-text-primary"
 } as const;
 
 /** "Maria Santos" → "MS"; "SoundCraft Audio" → "SA"; one word → its first two letters. */

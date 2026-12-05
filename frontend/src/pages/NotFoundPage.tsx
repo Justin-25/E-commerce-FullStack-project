@@ -17,6 +17,11 @@ const POPULAR = [
  * Modals, drawn in Figma with F3's design script). A search box, the way home, Vendora AI and popular links.
  */
 export default function NotFoundPage() {
+  return <NotFoundView docTitle="Page not found" heading="We couldn't find that page" message="The link may be broken or the page may have moved." />;
+}
+
+/** The same page for something that's gone, e.g. a product that was removed ("We couldn't find that product"). */
+export function NotFoundView({ docTitle, heading, message }: { docTitle: string; heading: string; message: string }) {
   const navigate = useNavigate();
   const assistant = useAssistant();
   const [q, setQ] = useState("");
@@ -26,12 +31,12 @@ export default function NotFoundPage() {
   };
   return (
     <section className="mx-auto flex w-full max-w-160 flex-col items-center gap-4 px-4 py-16 text-center lg:py-40">
-      <title>Page not found · Vendora</title>
+      <title>{`${docTitle} · Vendora`}</title>
       <p aria-hidden className="type-display-xl text-text-muted">
         404
       </p>
-      <h1 className="type-heading-h2 text-text-primary lg:type-heading-h1">We couldn&apos;t find that page</h1>
-      <p className="type-body-m text-text-secondary lg:type-body-l">The link may be broken or the page may have moved.</p>
+      <h1 className="type-heading-h2 text-text-primary lg:type-heading-h1">{heading}</h1>
+      <p className="type-body-m text-text-secondary lg:type-body-l">{message}</p>
       <form role="search" onSubmit={search} className="flex h-12 w-full max-w-120 items-center gap-2.5 rounded-md bg-bg-page px-4 inset-ring inset-ring-border-strong focus-within:inset-ring-2 focus-within:inset-ring-border-focus">
         <Icon name="search" size={20} className="text-icon-secondary" />
         <input type="search" aria-label="Search Vendora" placeholder="Search 2M+ products" value={q} onChange={(e) => setQ(e.target.value)} className="h-full min-w-0 flex-1 bg-transparent type-body-m text-text-primary outline-none placeholder:text-text-muted" />

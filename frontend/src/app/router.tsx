@@ -39,7 +39,7 @@ const routes: RouteObject[] = [
           // In the first download (not lazy): it's the page most visits start on.
           { path: "/", element: <HomePage /> },
           lazyPage("/search", () => import("@/pages/search/SearchPage")),
-          page("/products/:id", "Product", "F3"),
+          lazyPage("/products/:id", () => import("@/pages/product/ProductPage")),
           page("/stores/:slug", "Store", "F3"),
           page("/cart", "Cart", "F4"),
           // From price-drop emails, signed in or not.

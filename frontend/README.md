@@ -78,6 +78,14 @@ On Windows, run Vitest from PowerShell (Git Bash's drive-letter casing breaks it
   sub-category narrows its ticked parent, and ticking the parent widens again. Phones keep the number of loaded pages
   in the address, so Back from a product shows the same list. The e2e tests search a 60-product fake
   (`e2e/fakeSearch.ts`) that refuses the same queries the real API refuses.
+- **Product page (F3c).** `src/pages/product`. One request for the product, then its reviews and "Customers also
+  bought" on their own, each under its own cache key (`["product", id]`, `[…, "reviews", {rating, sort, page}]`,
+  `[…, "related"]`). The option shown is in the address (`?variant=`, replaced rather than added to history), so a
+  shared link opens it; price, stock and free delivery follow that option. When a deal's countdown ends, the page asks
+  for the product again so the normal price comes back. Desktop has tabs and review page numbers; phones have
+  sections that open and "Show more reviews". "Report this listing" sends a reason, a note and optionally one of the
+  shopper's own orders with this item (found by searching their orders for the title; the server checks it again).
+  Add to cart and Buy now come with the cart (F4); the AI parts show Vendora AI's "on its way" message until F5.
 - **Routes and layouts.** `src/app/router.tsx` lists every page with the layout around it: store (header, footer,
   phone tab bar), account, checkout, sign-in, seller onboarding, Seller Center and Admin. Guards only decide what to
   show; the API checks every request itself.

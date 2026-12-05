@@ -8,30 +8,6 @@ import type { ActiveFilter } from "./searchState";
 
 const count = new Intl.NumberFormat("en-PH");
 
-/** Desktop: "Home › Search › “holiday gifts”". */
-export function Breadcrumbs({ items }: { items: { label: string; to?: string }[] }) {
-  return (
-    <nav aria-label="Breadcrumb" className="max-lg:hidden">
-      <ol className="flex flex-wrap items-center gap-2 type-body-s">
-        {items.map((item, i) => (
-          <li key={i} className="flex items-center gap-2">
-            {i > 0 && <Icon name="chevron-right" size={14} className="text-icon-secondary" />}
-            {item.to ? (
-              <Link to={item.to} className="rounded-sm text-text-secondary hover:underline">
-                {item.label}
-              </Link>
-            ) : (
-              <span aria-current="page" className="type-label-m text-text-primary">
-                {item.label}
-              </span>
-            )}
-          </li>
-        ))}
-      </ol>
-    </nav>
-  );
-}
-
 /**
  * Figma's Vendora AI band above the results: desktop with three idea chips, tablets a single line, phones a line and
  * chips that scroll. Every part opens Vendora AI (until F5 builds it, the "on its way" message).

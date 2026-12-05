@@ -20,6 +20,8 @@ type Props<V extends string> = {
   value: V | null;
   onChange: (value: V) => void;
   options: RadioCardOption<V>[];
+  /** Shown inline under the cards (CLAUDE.md: form errors stay next to their fields). */
+  error?: string;
   className?: string;
 };
 
@@ -27,11 +29,12 @@ type Props<V extends string> = {
  * Figma "RadioCard" as a group: real radio buttons (arrow keys move between them), each drawn as a card. Default has a
  * 1 px border; Selected a light fill, 2 px navy border and a thick navy ring in the radio; Disabled is greyed.
  */
-export function RadioCards<V extends string>({ legend, hideLegend, name, value, onChange, options, className }: Props<V>) {
+export function RadioCards<V extends string>({ legend, hideLegend, name, value, onChange, options, error, className }: Props<V>) {
   const autoName = useId();
   const group = name ?? autoName;
+  const errorId = `${autoName}-error`;
   return (
-    <fieldset className={cn("flex flex-col gap-3", className)}>
+    <fieldset aria-describedby={error ? errorId : undefined} className={cn("flex flex-col gap-3", className)}>
       <legend className={cn(hideLegend ? "sr-only" : "mb-3 type-label-m text-text-primary")}>{legend}</legend>
       {options.map((o) => {
         const checked = o.value === value;
@@ -73,6 +76,12 @@ export function RadioCards<V extends string>({ legend, hideLegend, name, value, 
           </label>
         );
       })}
+      {error && (
+        <p id={errorId} className="flex items-center gap-1.5 type-body-xs text-text-danger">
+          <Icon name="circle-x" size={14} />
+          {error}
+        </p>
+      )}
     </fieldset>
   );
 }

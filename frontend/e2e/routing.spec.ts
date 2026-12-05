@@ -36,7 +36,7 @@ test.describe("routes and guards (F1a)", () => {
   test("the links the API sends in emails and AI answers all open a page", async ({ page }) => {
     await fakeApi(page, { signedInAs: "ADMIN" });
     for (const [path, heading] of [
-      ["/products/0193b2c4-0000-7000-8000-000000000123", "Product"],
+      ["/products/0193b2c4-0000-7000-8000-000000000123", "We couldn't find that product"], // the fake API has no such product
       ["/orders/VD-21458", "Order"],
       ["/reset-password", "Create a new password"],
       ["/checkout/payment", "Payment"],
