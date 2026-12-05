@@ -1,5 +1,6 @@
 import { expect, test, type Route } from "@playwright/test";
 import { expectNoSeriousA11yProblems } from "./a11y";
+import { HOME } from "./catalogData";
 import { fakeApi, json, user } from "./fakeApi";
 
 // The page shells from Figma: store (header, footer, phone tab bar), account, checkout, sign-in, Seller Center, Admin.
@@ -91,7 +92,7 @@ test.describe("store layout", () => {
   test("no serious accessibility problems on the store layout", async ({ page }) => {
     await fakeApi(page, { signedInAs: "CUSTOMER" });
     await page.goto("/");
-    await expect(page.getByRole("heading", { name: "Home" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Great finds from sellers you trust." })).toBeVisible();
     await expectNoSeriousA11yProblems(page, "home");
   });
 });
@@ -230,7 +231,7 @@ test("a slow first answer shows 'Waking up the server…' until the API answers 
     await new Promise((r) => setTimeout(r, 7_000));
     return json(route, 200, body);
   };
-  await fakeApi(page, { extra: { "GET /api/v1/auth/me": asleep({ user: user("CUSTOMER") }), "GET /api/v1/categories": asleep({ categories: [] }) } });
+  await fakeApi(page, { extra: { "GET /api/v1/auth/me": asleep({ user: user("CUSTOMER") }), "GET /api/v1/categories": asleep({ categories: [] }), "GET /api/v1/home": asleep(HOME) } });
   await page.goto("/");
   const notice = page.getByRole("status").filter({ hasText: "Waking up the server…" });
   await expect(notice).toBeHidden(); // nothing for the first 5 seconds

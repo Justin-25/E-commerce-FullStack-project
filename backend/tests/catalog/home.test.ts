@@ -73,6 +73,16 @@ describe("GET /home", () => {
     expect(new Set(topStores.map((s) => s.mainCategory?.slug)).size).toBeGreaterThan(2); // stores with mixed categories too
   });
 
+  it("each top store shows its three best sellers' photos, the same ones its store page sells first", async () => {
+    const { topStores } = await freshHome();
+    for (const s of topStores as (Store & { previews: { productId: string; title: string; image: { url: string } | null }[] })[]) {
+      expect(s.previews.length, s.slug).toBe(Math.min(3, PRODUCTS.filter((p) => p.store === s.slug && (p.status ?? "ACTIVE") === "ACTIVE").length));
+      const best = (await request(h.app).get(`/api/v1/products?store=${s.slug}&sort=best_selling`)).body.items.slice(0, 3) as { id: string; title: string; image: unknown }[];
+      expect(s.previews).toEqual(best.map((p) => ({ productId: p.id, title: p.title, image: p.image })));
+      for (const p of s.previews) expect(p.image?.url, p.title).toMatch(/^\/images\/products\/[a-z-]+\.webp$/);
+    }
+  });
+
   it("doesn't let a store with one 5★ review top the list", async () => {
     await h.db.prisma.store.update({ where: { slug: "nova-wearables" }, data: { ratingAvg: 5, ratingCount: 1 } });
     try {

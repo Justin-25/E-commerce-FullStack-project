@@ -348,3 +348,27 @@ describe("orders, reviews & money", () => {
     for (const code of ["110", "11011", "A101"]) await expect(address(false, "+639171234567", code)).rejects.toThrow(/addresses_postal_code_chk/);
   });
 });
+
+describe("demo photos as WebP (F3a)", () => {
+  it("moves only the website's own demo photo addresses to .webp, in products and in order items' copies; running it again changes nothing", async () => {
+    const sql = readFileSync(join(MIGRATIONS_DIR, "20261209090000_demo_photos_webp", "migration.sql"), "utf8");
+    const s = await store(await user());
+    const p = await product(s);
+    const v = await variant(p, s);
+    const photo = (url: string) => one<{ id: string }>(`INSERT INTO product_images (id, "productId", url, "sortOrder") VALUES (gen_random_uuid(), $1, $2, 0) RETURNING id`, [p, url]);
+    const urls = ["/images/products/speaker.png", "/images/products/pour-over-set.png", "https://res.cloudinary.com/vendora/image/upload/x.png", "/images/products/speaker.webp", "/elsewhere/photo.png"];
+    const ids = [];
+    for (const url of urls) ids.push((await photo(url)).id);
+    const o = await order(await user());
+    const so = await one<{ id: string }>(`INSERT INTO seller_orders (id, "orderId", "storeId", "subtotalCentavos", "deliveryCentavos", "updatedAt") VALUES (gen_random_uuid(), $1, $2, 749900, 0, now()) RETURNING id`, [o.id, s]);
+    const item = (url: string | null) => one<{ id: string }>(`INSERT INTO order_items (id, "sellerOrderId", "variantId", "productId", "productTitle", "variantName", "imageUrl", "unitPriceCentavos", quantity) VALUES (gen_random_uuid(), $1, $2, $3, 'P', 'V', $4, 749900, 1) RETURNING id`, [so.id, v, p, url]);
+    const items = [(await item("/images/products/speaker.png")).id, (await item(null)).id, (await item("https://res.cloudinary.com/vendora/image/upload/y.png")).id];
+    for (let run = 0; run < 2; run++) {
+      await db.exec(sql);
+      const after = (await db.query<{ url: string }>(`SELECT url FROM product_images WHERE id = ANY($1::uuid[]) ORDER BY array_position($1::uuid[], id)`, [ids])).rows.map((r) => r.url);
+      expect(after).toEqual(["/images/products/speaker.webp", "/images/products/pour-over-set.webp", "https://res.cloudinary.com/vendora/image/upload/x.png", "/images/products/speaker.webp", "/elsewhere/photo.png"]);
+      const copies = (await db.query<{ imageUrl: string | null }>(`SELECT "imageUrl" FROM order_items WHERE id = ANY($1::uuid[]) ORDER BY array_position($1::uuid[], id)`, [items])).rows.map((r) => r.imageUrl);
+      expect(copies).toEqual(["/images/products/speaker.webp", null, "https://res.cloudinary.com/vendora/image/upload/y.png"]);
+    }
+  });
+});

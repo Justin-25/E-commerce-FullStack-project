@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type ElementType, type ReactNode } from "react";
+import { useEffect, useRef, useState, type AriaAttributes, type CSSProperties, type ElementType, type ReactNode } from "react";
 import { prefersReducedMotion } from "./motionUtils";
 
 /**
@@ -10,7 +10,7 @@ import { prefersReducedMotion } from "./motionUtils";
  * it scrolls in, so without JavaScript, with reduced motion, or for whatever is on screen at load, nothing is ever
  * hidden. The look lives in index.css ([data-reveal]).
  */
-export function Reveal({ as: Tag = "div", delay = 0, className, children }: { as?: ElementType; delay?: number; className?: string; children: ReactNode }) {
+export function Reveal({ as: Tag = "div", delay = 0, className, children, ...aria }: { as?: ElementType; delay?: number; className?: string; children: ReactNode } & AriaAttributes) {
   const ref = useRef<HTMLElement | null>(null);
   const [state, setState] = useState<"shown" | "hidden" | "revealed">("shown");
 
@@ -34,7 +34,7 @@ export function Reveal({ as: Tag = "div", delay = 0, className, children }: { as
 
   const style: CSSProperties | undefined = delay ? { transitionDelay: `${delay}ms` } : undefined;
   return (
-    <Tag ref={ref} data-reveal={state} className={className} style={style}>
+    <Tag ref={ref} data-reveal={state} className={className} style={style} {...aria}>
       {children}
     </Tag>
   );

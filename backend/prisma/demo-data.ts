@@ -381,7 +381,7 @@ export async function seedDemoData(prisma: PrismaClient, now = new Date()) {
       await prisma.productVariant.upsert({ where: { storeId_sku: { storeId, sku } }, update: v, create: { ...v, productId: product.id, storeId, sku } });
     }
     await prisma.productImage.deleteMany({ where: { productId: product.id } });
-    await prisma.productImage.create({ data: { productId: product.id, url: `/images/products/${p.image}.png`, alt: p.title, sortOrder: 0 } });
+    await prisma.productImage.create({ data: { productId: product.id, url: `/images/products/${p.image}.webp`, alt: p.title, sortOrder: 0 } });
   }
 
   await prisma.user.upsert({

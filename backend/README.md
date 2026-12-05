@@ -141,7 +141,7 @@ Measured against Neon: store page 0.21 s (about 1 s on the first request after s
 
 | Endpoint | What it does |
 |---|---|
-| `GET /api/v1/home` | Home's data sections: Shop by category, Today's deals (one "Ends in" countdown), Best sellers, Top-rated stores. The same for everyone, cached for a minute. |
+| `GET /api/v1/home` | Home's data sections: Shop by category, Today's deals (one "Ends in" countdown), Best sellers, Top-rated stores (with three of each store's best sellers' photos). The same for everyone, cached for a minute. |
 | `GET /api/v1/products/cards?ids=…` | "Recently viewed": up to 20 product cards in the order given (the browser remembers what was viewed) |
 | `GET /api/v1/wishlist` | Signed in: saved products, newest first, with price drops and the "Price drop on 2 saved items · Deals end in 08h 42m" banner |
 | `GET /api/v1/wishlist/ids` | Signed in: which products are saved, to fill the hearts on cards |
@@ -149,6 +149,7 @@ Measured against Neon: store page 0.21 s (about 1 s on the first request after s
 
 How it works:
 - **One Home answer for everyone.** Home is the busiest page, so its sections are built once, cached in Redis for 60 seconds and marked cacheable for browsers. Prices there can be a minute old; checkout always re-reads them. If Redis is down it's simply built each time. The hero, trust strip, AI band and "Start selling" card are fixed text in the frontend.
+- **Demo photos are the website's own WebP files** (`/images/products/<name>.webp`, F3a). A migration moved the demo products' addresses and the order items' copies from `.png`; sellers' Cloudinary uploads (https) were left alone.
 - **Today's deals** are deals with a running countdown, soonest first; the section's "Ends in" is the soonest. Deals without a countdown show under "See all deals" (`/products?deal=true`).
 - **Best sellers** rank by total sold ("Most-loved across Vendora"); "this week" needs real orders, so it comes after checkout (milestone 5).
 - **Top-rated stores** use the same weighted rating as "Top rated" products, so one 5★ review can't put a store on top. Each shows its real "% positive" and the top-level category most of its products are in.

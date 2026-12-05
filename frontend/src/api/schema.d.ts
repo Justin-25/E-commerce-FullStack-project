@@ -3420,6 +3420,16 @@ export interface components {
             };
             positivePercent: number | null;
             followerCount: number;
+            /** @description Photos of its best sellers for the store card, best first; each opens its product. */
+            previews: {
+                /** Format: uuid */
+                productId: string;
+                title: string;
+                image: {
+                    url?: string;
+                    alt?: string | null;
+                } | null;
+            }[];
         };
         HomePage: {
             /** @description Shop by category (top-level categories). */

@@ -64,6 +64,12 @@ On Windows, run Vitest from PowerShell (Git Bash's drive-letter casing breaks it
   security scanners open links by themselves. `/account/two-step-reset#token=…` sits with the sign-in pages, not behind
   sign-in (people open it signed out); the token is read once and taken out of the address bar, and afterwards
   "Sign in" loads the sign-in page fresh, since the reset ended every sign-in.
+- **Home and the product card (F3a).** `src/pages/home`, `src/components/catalog`. Home's sections come from one cached
+  `GET /home`; the hero, trust strip, AI band and seller band are fixed and show at once. The product card is a link
+  that covers the whole card, with the wishlist heart as a separate button on top; the heart changes at once and
+  changes back if saving fails (signed out, it opens sign in). Desktop, tablet (768) and phone each follow their own
+  Figma layout. Photos: the plugin exports the originals, `npm run images` turns them into WebP
+  (`public/images/products/*.webp`, about 12–95 KB each instead of 0.9–1.5 MB).
 - **Routes and layouts.** `src/app/router.tsx` lists every page with the layout around it: store (header, footer,
   phone tab bar), account, checkout, sign-in, seller onboarding, Seller Center and Admin. Guards only decide what to
   show; the API checks every request itself.

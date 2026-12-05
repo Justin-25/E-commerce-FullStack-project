@@ -8,7 +8,9 @@ import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { OnboardingLayout } from "@/components/layout/OnboardingLayout";
 import { StoreLayout } from "@/components/layout/StoreLayout";
 import { TwoStepRedirect } from "@/pages/auth/TwoStepRedirect";
+import HomePage from "@/pages/home/HomePage";
 import { InfoPage } from "@/pages/InfoPage";
+import NotFoundPage from "@/pages/NotFoundPage";
 import { Placeholder } from "@/pages/Placeholder";
 import { Root } from "./Root";
 
@@ -34,7 +36,8 @@ const routes: RouteObject[] = [
       {
         element: <StoreLayout />,
         children: [
-          page("/", "Home", "F3"),
+          // In the first download (not lazy): it's the page most visits start on.
+          { path: "/", element: <HomePage /> },
           page("/search", "Search", "F3"),
           page("/products/:id", "Product", "F3"),
           page("/stores/:slug", "Store", "F3"),
@@ -64,7 +67,7 @@ const routes: RouteObject[] = [
               }
             ]
           },
-          page("*", "Page not found", "F3")
+          { path: "*", element: <NotFoundPage /> }
         ]
       },
       {

@@ -6,11 +6,14 @@ import type { CatalogService, CategoryNode, ProductCard } from "../catalog/catal
 import { buildSearch, TOP_RATED_PRIOR } from "../catalog/search.js";
 import { storePositivePercent } from "../reviews/ratings.js";
 
-export const HOME_CACHE_KEY = "home:v1";
+/** v2 (F3a): top stores carry product previews; a new key, so an older cached answer is never served. */
+export const HOME_CACHE_KEY = "home:v2";
 /** Home is the busiest page: one cached answer for everyone, rebuilt at most once a minute. */
 const HOME_CACHE_SECONDS = 60;
 const ROW_SIZE = 8;
 const TOP_STORES = 6;
+/** The store card's thumbnails (Figma "StoreCard": three). */
+const STORE_PREVIEWS = 3;
 
 export interface TopStore {
   slug: string;
@@ -21,6 +24,8 @@ export interface TopStore {
   rating: { avg: number; count: number };
   positivePercent: number | null;
   followerCount: number;
+  /** Its best sellers' photos for the card (up to three), linking to the products. */
+  previews: { productId: string; title: string; image: { url: string; alt: string | null } | null }[];
 }
 
 export interface HomePage {
@@ -63,7 +68,7 @@ export class HomeService {
   }
 
   private async topStores(tree: CategoryNode[]): Promise<TopStore[]> {
-    const { prisma } = this.deps;
+    const { prisma, catalog } = this.deps;
     const now = this.deps.now?.() ?? new Date();
     // Approved stores with reviews and at least one product on sale, by weighted rating.
     const stores = await prisma.$queryRaw<{ id: string; slug: string; name: string; logoUrl: string | null; ratingAvg: number; ratingCount: number; followerCount: number }[]>(Prisma.sql`
@@ -86,9 +91,10 @@ export class HomeService {
 
     return Promise.all(
       stores.map(async (s) => {
-        const [counts, positivePercent] = await Promise.all([
+        const [counts, positivePercent, best] = await Promise.all([
           prisma.$queryRaw<{ id: string; n: number }[]>(buildSearch({ storeSlugs: [s.slug], freeDelivery: false }).categoryFacet),
-          storePositivePercent(prisma, s.id, now)
+          storePositivePercent(prisma, s.id, now),
+          catalog.list({ storeSlugs: [s.slug] }, "best_selling", STORE_PREVIEWS)
         ]);
         const perRoot = new Map<CategoryNode, number>();
         for (const c of counts) {
@@ -103,7 +109,8 @@ export class HomeService {
           mainCategory: main ? { slug: main.slug, name: main.name } : null,
           rating: { avg: Number(s.ratingAvg), count: s.ratingCount },
           positivePercent,
-          followerCount: s.followerCount
+          followerCount: s.followerCount,
+          previews: best.map((p) => ({ productId: p.id, title: p.title, image: p.image }))
         };
       })
     );

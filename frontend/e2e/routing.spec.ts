@@ -51,7 +51,8 @@ test.describe("routes and guards (F1a)", () => {
   test("an unknown address shows Page not found", async ({ page }) => {
     await fakeApi(page);
     await page.goto("/no/such/page");
-    await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "We couldn't find that page" })).toBeVisible();
+    await expect(page).toHaveTitle("Page not found · Vendora");
   });
 
   test("no serious accessibility problems (axe)", async ({ page }) => {

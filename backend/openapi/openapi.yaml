@@ -4003,7 +4003,7 @@ components:
 
     TopStore:
       type: object
-      required: [slug, name, logoUrl, mainCategory, rating, positivePercent, followerCount]
+      required: [slug, name, logoUrl, mainCategory, rating, positivePercent, followerCount, previews]
       properties:
         slug: { type: string }
         name: { type: string }
@@ -4012,6 +4012,17 @@ components:
         rating: { type: object, required: [avg, count], properties: { avg: { type: number }, count: { type: integer } } }
         positivePercent: { type: [integer, "null"] }
         followerCount: { type: integer }
+        previews:
+          type: array
+          maxItems: 3
+          description: Photos of its best sellers for the store card, best first; each opens its product.
+          items:
+            type: object
+            required: [productId, title, image]
+            properties:
+              productId: { type: string, format: uuid }
+              title: { type: string }
+              image: { type: [object, "null"], properties: { url: { type: string }, alt: { type: [string, "null"] } } }
     HomePage:
       type: object
       required: [categories, todaysDeals, bestSellers, topStores]
