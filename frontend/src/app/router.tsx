@@ -38,7 +38,7 @@ const routes: RouteObject[] = [
         children: [
           // In the first download (not lazy): it's the page most visits start on.
           { path: "/", element: <HomePage /> },
-          page("/search", "Search", "F3"),
+          lazyPage("/search", () => import("@/pages/search/SearchPage")),
           page("/products/:id", "Product", "F3"),
           page("/stores/:slug", "Store", "F3"),
           page("/cart", "Cart", "F4"),

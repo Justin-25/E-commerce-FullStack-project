@@ -96,7 +96,8 @@ test("the heart: signed out it asks to sign in and comes back; signed in it save
   const calls: string[] = [];
   const saved = new Set<string>();
   let fail = false;
-  await page.unrouteAll();
+  // The newest fake answers first, so the signed-in one takes over without a gap where a request could reach the
+  // real API (removing the old one first let the sign-in page's requests slip through to the proxy).
   await fakeApi(page, {
     signedInAs: "CUSTOMER",
     extra: {

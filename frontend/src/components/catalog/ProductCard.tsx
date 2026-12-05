@@ -23,8 +23,9 @@ function badgeOf(card: Card, rank1: boolean) {
  * store (verified), the title, rating, price (with the old price during a deal) and free delivery. The whole card opens
  * the product (the title's link covers it); the heart is a separate button on top. "Add to cart" comes with the cart in
  * F4. Delivery dates aren't promised (decided in M4): only "Free delivery" when it reaches ₱999 on its own.
+ * Size "auto" is Compact on phones and Default from tablets up (one grid for every screen, e.g. search results).
  */
-export function ProductCard({ card, size = "default", rank1 = false, className }: { card: Card; size?: "default" | "compact"; rank1?: boolean; className?: string }) {
+export function ProductCard({ card, size = "default", rank1 = false, className }: { card: Card; size?: "default" | "compact" | "auto"; rank1?: boolean; className?: string }) {
   const compact = size === "compact";
   const saved = useWishlistIds().data?.includes(card.id) ?? false;
   const toggle = useToggleWishlist();
@@ -59,7 +60,7 @@ export function ProductCard({ card, size = "default", rank1 = false, className }
           <span className="truncate">{card.store.name}</span>
           <Icon name="badge-check" size={12} className="text-icon-ai" label="Verified seller" />
         </p>
-        <h3 className={cn("line-clamp-2 text-text-primary", compact ? "type-label-s" : "type-label-m")}>
+        <h3 className={cn("line-clamp-2 text-text-primary", compact ? "type-label-s" : size === "auto" ? "type-label-s md:type-label-m" : "type-label-m")}>
           <Link to={`/products/${card.id}`} className="outline-none after:absolute after:inset-0 after:rounded-lg focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-border-focus hover:underline">
             {card.title}
           </Link>
@@ -77,8 +78,12 @@ export function ProductCard({ card, size = "default", rank1 = false, className }
             </span>
           )}
         </p>
-        {!compact &&
-          (card.inStock ? card.freeDelivery && <p className="type-body-xs text-text-success">Free delivery</p> : <p className="type-body-xs text-text-muted">Sold out</p>)}
+        {/* Phones' compact cards have no delivery line (Figma), but "Sold out" shows on every size. */}
+        {!card.inStock ? (
+          <p className="type-body-xs text-text-muted">Sold out</p>
+        ) : (
+          !compact && card.freeDelivery && <p className={cn("type-body-xs text-text-success", size === "auto" && "max-md:hidden")}>Free delivery</p>
+        )}
       </div>
     </article>
   );

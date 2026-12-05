@@ -70,6 +70,14 @@ On Windows, run Vitest from PowerShell (Git Bash's drive-letter casing breaks it
   changes back if saving fails (signed out, it opens sign in). Desktop, tablet (768) and phone each follow their own
   Figma layout. Photos: the plugin exports the originals, `npm run images` turns them into WebP
   (`public/images/products/*.webp`, about 12–95 KB each instead of 0.9–1.5 MB).
+- **Search (F3b).** `src/pages/search`. Every choice lives in the address (`/search?q=…&category=…&max=7500&sort=…`),
+  so header links, Back, reloads and shared links show the same results; `searchState.ts` reads it (dropping anything
+  the API would refuse) and builds the API query (prices are pesos in the address, centavos for the API). One cache key
+  per query, `["search", query]`, shared by desktop pages, the phone's Load more pages and the filter sheet's live
+  count. Desktop filters search at once; the phone/tablet sheet changes a draft until "Show N results". Ticking a
+  sub-category narrows its ticked parent, and ticking the parent widens again. Phones keep the number of loaded pages
+  in the address, so Back from a product shows the same list. The e2e tests search a 60-product fake
+  (`e2e/fakeSearch.ts`) that refuses the same queries the real API refuses.
 - **Routes and layouts.** `src/app/router.tsx` lists every page with the layout around it: store (header, footer,
   phone tab bar), account, checkout, sign-in, seller onboarding, Seller Center and Admin. Guards only decide what to
   show; the API checks every request itself.

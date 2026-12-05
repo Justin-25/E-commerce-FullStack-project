@@ -55,10 +55,10 @@ test.describe("routes and guards (F1a)", () => {
     await expect(page).toHaveTitle("Page not found · Vendora");
   });
 
-  test("no serious accessibility problems (axe)", async ({ page }) => {
+  test("no serious accessibility problems on a page still to come (axe)", async ({ page }) => {
     await fakeApi(page);
-    await page.goto("/search");
-    await expect(page.getByRole("heading", { name: "Search" })).toBeVisible();
-    await expectNoSeriousA11yProblems(page, "search");
+    await page.goto("/cart");
+    await expect(page.getByRole("heading", { name: "Cart" })).toBeVisible();
+    await expectNoSeriousA11yProblems(page, "cart placeholder");
   });
 });

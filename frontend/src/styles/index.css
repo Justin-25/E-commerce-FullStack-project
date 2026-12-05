@@ -38,6 +38,16 @@
   .vd-sheet[data-state="closed"] {
     animation: vd-slide-out 150ms var(--ease-vendora);
   }
+  /* Drop-down menus (Sort by): a short fade and a 4 px drop. */
+  .vd-menu[data-state="open"] {
+    animation: vd-drop-in 150ms var(--ease-vendora);
+  }
+  .vd-menu[data-state="closed"] {
+    animation: vd-fade-out 150ms var(--ease-vendora);
+  }
+}
+@keyframes vd-drop-in {
+  from { opacity: 0; transform: translateY(-4px); }
 }
 /* "Waking up the server…" (WakeNotice): bottom centre; on phones and tablets above the tab bar when there is one. */
 .vd-wake {
