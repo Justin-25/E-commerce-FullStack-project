@@ -1,4 +1,5 @@
 import { cn } from "@/lib/cn";
+import { SQUARE_PHOTO } from "@/lib/photo";
 
 const SIZE = { s: "size-8 type-label-s", m: "size-10 type-label-m", l: "size-14 type-heading-h5" } as const;
 
@@ -24,7 +25,7 @@ function initials(name: string): string {
 export function Avatar({ name, src, size = "m", tone = "inverse", className }: { name: string; src?: string | null; size?: keyof typeof SIZE; tone?: keyof typeof TONE; className?: string }) {
   return (
     <span aria-hidden className={cn("inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full", SIZE[size], TONE[tone], className)}>
-      {src ? <img src={src} alt="" className="size-full object-cover" /> : initials(name)}
+      {src ? <img src={src} alt="" className={SQUARE_PHOTO} /> : initials(name)}
     </span>
   );
 }

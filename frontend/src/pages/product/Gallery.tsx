@@ -1,6 +1,7 @@
 import { useRef, useState, type ReactNode } from "react";
 import { Icon } from "@/components/icons/Icon";
 import { cn } from "@/lib/cn";
+import { SQUARE_PHOTO } from "@/lib/photo";
 
 type Photo = { url?: string; alt?: string };
 
@@ -49,7 +50,7 @@ function DesktopGallery({ photos, title, badge, actions }: { photos: { url: stri
                   i === index ? "border-2 border-border-focus" : "border border-border-default hover:shadow-md"
                 )}
               >
-                <img src={p.url} alt="" width={1024} height={1024} decoding="async" className="size-full object-cover" />
+                <img src={p.url} alt="" width={1024} height={1024} decoding="async" className={SQUARE_PHOTO} />
               </button>
             </li>
           ))}
@@ -68,7 +69,7 @@ function DesktopGallery({ photos, title, badge, actions }: { photos: { url: stri
         </ul>
       )}
       <div className={cn(frame, "min-w-0 flex-1 rounded-xl")}>
-        {shown ? <img src={shown.url} alt={shown.alt || title} width={1024} height={1024} fetchPriority="high" className="size-full object-cover" /> : <NoPhoto />}
+        {shown ? <img src={shown.url} alt={shown.alt || title} width={1024} height={1024} fetchPriority="high" className={SQUARE_PHOTO} /> : <NoPhoto />}
         {badge && <span className="absolute left-4 top-4">{badge}</span>}
         <div className="absolute right-4 top-4 flex flex-col gap-2">{actions}</div>
       </div>
@@ -106,7 +107,7 @@ function SwipeGallery({ photos, title, badge, actions }: { photos: { url: string
                 loading={i === 0 ? "eager" : "lazy"}
                 fetchPriority={i === 0 ? "high" : undefined}
                 decoding="async"
-                className="size-full object-cover"
+                className={SQUARE_PHOTO}
               />
             </li>
           ))}

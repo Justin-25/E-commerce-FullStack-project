@@ -5,6 +5,7 @@ import { Icon } from "@/components/icons/Icon";
 import { Avatar } from "@/components/ui/Avatar";
 import { ButtonLink } from "@/components/ui/Button";
 import { cn } from "@/lib/cn";
+import { SQUARE_PHOTO } from "@/lib/photo";
 
 export type TopStore = components["schemas"]["TopStore"];
 
@@ -49,7 +50,7 @@ export function CategoryTile({ slug, name }: { slug: string; name: string }) {
   return (
     <Link to={`/search?category=${encodeURIComponent(slug)}`} className="group flex flex-col items-center gap-2 rounded-lg md:gap-3">
       <span className="flex aspect-square w-full items-center justify-center overflow-hidden rounded-lg bg-bg-subtle transition-shadow duration-200 ease-out group-hover:shadow-md lg:rounded-xl">
-        {photo ? <img src={`/images/products/${photo}.webp`} alt="" width={1024} height={1024} loading="lazy" decoding="async" className="size-full object-cover" /> : <Icon name="grid" size={28} className="text-icon-secondary" />}
+        {photo ? <img src={`/images/products/${photo}.webp`} alt="" width={1024} height={1024} loading="lazy" decoding="async" className={SQUARE_PHOTO} /> : <Icon name="grid" size={28} className="text-icon-secondary" />}
       </span>
       <span className="text-center type-label-s text-text-primary lg:type-label-l">
         {SHORT[slug] ? (
@@ -87,7 +88,7 @@ export function StoreCard({ store, index, className }: { store: TopStore; index:
           {store.previews.map((p) => (
             <li key={p.productId}>
               <Link to={`/products/${p.productId}`} className="block aspect-square overflow-hidden rounded-md bg-bg-subtle" aria-label={p.title}>
-                {p.image && <img src={p.image.url} alt="" width={1024} height={1024} loading="lazy" decoding="async" className="size-full object-cover" />}
+                {p.image && <img src={p.image.url} alt="" width={1024} height={1024} loading="lazy" decoding="async" className={SQUARE_PHOTO} />}
               </Link>
             </li>
           ))}

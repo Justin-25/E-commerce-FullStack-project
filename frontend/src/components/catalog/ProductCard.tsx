@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/Badge";
 import { Rating } from "@/components/ui/Rating";
 import { cn } from "@/lib/cn";
 import { peso } from "@/lib/money";
+import { SQUARE_PHOTO } from "@/lib/photo";
 
 export type Card = components["schemas"]["ProductCard"];
 
@@ -41,7 +42,7 @@ export function ProductCard({ card, size = "default", rank1 = false, className }
             height={1024}
             loading="lazy"
             decoding="async"
-            className="size-full object-cover"
+            className={SQUARE_PHOTO}
           />
         )}
         {badge && <span className="absolute left-2.5 top-2.5">{badge}</span>}
