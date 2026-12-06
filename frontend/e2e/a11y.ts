@@ -11,6 +11,9 @@ import { expect, type Page } from "@playwright/test";
 export async function expectNoSeriousA11yProblems(page: Page, where: string) {
   await page.emulateMedia({ reducedMotion: "reduce" });
   try {
+    // Something that started moving before (a Modal fading in) finishes first, so axe measures its final colors: text
+    // checked half-faded reads as too faint. Endless ones (a busy spinner) aren't waited for.
+    await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getComputedTiming().endTime !== Infinity).map((a) => a.finished.catch(() => undefined))));
     const results = await new AxeBuilder({ page }).analyze();
     const serious = results.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
     expect(serious.map((v) => `${where} · ${v.id}: ${v.help} (${v.nodes.map((n) => n.target.join(" ")).join(", ")})`)).toEqual([]);

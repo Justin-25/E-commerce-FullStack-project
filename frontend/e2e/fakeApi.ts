@@ -25,7 +25,7 @@ export const json = (route: Route, status: number, body: unknown) => route.fulfi
 /**
  * Fakes the API inside the browser: GET /auth/me answers as `signedInAs` (or 401 when signed out), GET /auth/csrf gives a
  * token, GET /categories gives four categories, GET /home the Home page (catalogData.ts) and, signed in, an empty
- * wishlist; anything else not given in `extra` is a 404, so a test can't reach a real server by accident.
+ * wishlist (price-drop emails on); anything else not given in `extra` is a 404, so a test can't reach a real server by accident.
  */
 export async function fakeApi(page: Page, { signedInAs = null as Role | null, extra = {} as Record<string, (route: Route) => unknown> } = {}) {
   const calls: string[] = [];
@@ -41,6 +41,8 @@ export async function fakeApi(page: Page, { signedInAs = null as Role | null, ex
     if (path === "/api/v1/categories") return json(route, 200, { categories });
     if (path === "/api/v1/home") return json(route, 200, HOME);
     if (path === "/api/v1/wishlist/ids" && signedInAs) return json(route, 200, { productIds: [] });
+    if (path === "/api/v1/wishlist" && signedInAs) return json(route, 200, { items: [], count: 0, priceDrops: { count: 0, dealsEndAt: null } });
+    if (path === "/api/v1/notifications/preferences" && req.method() === "GET" && signedInAs) return json(route, 200, { priceDrops: true });
     return json(route, 404, { error: { code: "NOT_FOUND", message: `Not faked in this test: ${req.method()} ${path}` } });
   });
   return calls;

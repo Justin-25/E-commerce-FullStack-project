@@ -10,8 +10,12 @@ import { SQUARE_PHOTO } from "@/lib/photo";
 
 export type Card = components["schemas"]["ProductCard"];
 
-/** The badge on the photo: a deal's saving first, then Best seller (the list's #1 says so), then New. */
-function badgeOf(card: Card, rank1: boolean) {
+/**
+ * The badge on the photo: on the Wishlist a price drop since it was saved, else a deal's saving first, then Best seller
+ * (the list's #1 says so), then New.
+ */
+function badgeOf(card: Card, rank1: boolean, priceDrop: boolean) {
+  if (priceDrop) return <Badge variant="deal">Price drop</Badge>;
   if (rank1) return <Badge variant="bestseller">#1 Best seller</Badge>;
   if (card.badges.deal && card.savingsPercent > 0) return <Badge variant="deal">-{card.savingsPercent}%</Badge>;
   if (card.badges.bestseller) return <Badge variant="bestseller">Best seller</Badge>;
@@ -25,12 +29,25 @@ function badgeOf(card: Card, rank1: boolean) {
  * the product (the title's link covers it); the heart is a separate button on top. "Add to cart" comes with the cart in
  * F4. Delivery dates aren't promised (decided in M4): only "Free delivery" when it reaches ₱999 on its own.
  * Size "auto" is Compact on phones and Default from tablets up (one grid for every screen, e.g. search results).
+ * `priceDrop` (the Wishlist): cheaper now than when it was saved.
  */
-export function ProductCard({ card, size = "default", rank1 = false, className }: { card: Card; size?: "default" | "compact" | "auto"; rank1?: boolean; className?: string }) {
+export function ProductCard({
+  card,
+  size = "default",
+  rank1 = false,
+  priceDrop = false,
+  className
+}: {
+  card: Card;
+  size?: "default" | "compact" | "auto";
+  rank1?: boolean;
+  priceDrop?: boolean;
+  className?: string;
+}) {
   const compact = size === "compact";
   const saved = useWishlistIds().data?.includes(card.id) ?? false;
   const toggle = useToggleWishlist();
-  const badge = badgeOf(card, rank1);
+  const badge = badgeOf(card, rank1, priceDrop);
   return (
     <article className={cn("relative flex min-w-0 flex-col gap-3", className)}>
       <div className="relative aspect-square overflow-hidden rounded-lg bg-bg-subtle">

@@ -54,7 +54,7 @@ const routes: RouteObject[] = [
               {
                 element: <AccountLayout />,
                 children: [
-                  page("/wishlist", "Wishlist", "F3"),
+                  lazyPage("/wishlist", () => import("@/pages/wishlist/WishlistPage")),
                   page("/orders", "Your orders", "F4"),
                   page("/orders/:ref", "Order", "F4"),
                   lazyPage("/account", () => import("@/pages/account/AccountPage")),
