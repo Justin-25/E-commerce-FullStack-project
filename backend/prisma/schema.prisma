@@ -491,6 +491,9 @@ model Store {
   /// Why Support suspended it (7c-2; required for ADMIN: CHECK); the seller sees it in Seller Center.
   suspendedReason String?              @db.VarChar(500)
   suspendedUntil  DateTime?            @db.Timestamptz(3)
+  /// One of the seeded demo stores (prisma/demo-data.ts). Their deals keep running (catalog/demoDeals.ts);
+  /// real sellers' stores are never touched by that job.
+  isDemo          Boolean              @default(false)
   createdAt       DateTime             @default(now()) @db.Timestamptz(3)
   updatedAt       DateTime             @updatedAt @db.Timestamptz(3)
 

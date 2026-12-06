@@ -105,6 +105,7 @@ How it works:
 - **Typos.** Only when the words match nothing does it retry on title similarity (`pg_trgm`), so "hedphones" still finds headphones. Mixing both on every search let near-misses into good results, which is why it's a fallback. The response says which one ran (`matchMode`: `words` or `similar`) so the page can say "Showing similar results". The 0.45 cut-off was measured on the demo titles: typos scored 0.50–0.80 against the right product, wrong products at most 0.31.
 - **Filters with counts (facets).** Each filter's counts ignore that filter itself, so after ticking "Glow Lab" the other stores still show how many products they'd add.
 - **Deal countdown.** A variant can have a `saleEndsAt`. After that moment it sells at its regular price again. This is worked out every time the price is read, by one rule written in TypeScript and SQL (`modules/catalog/pricing.ts`; checkout will use the same rule), so no background job has to remember to end a deal.
+- **Rolling demo deals.** The seeded demo stores (`stores.isDemo`, set by the seed and by a migration for the existing ones) keep their deals running, so the website's "Today's deals" is never empty: every 15 minutes, and once when the server starts before it answers anyone (Render's free plan sleeps), a job moves demo deals that ended or end within the hour to the next midnight in Manila (`modules/catalog/demoDeals.ts`). Only the end time changes, never a price, and real sellers' deals are never touched. Renewing before a deal ends matters: the price-drop emails treat a deal that ended and came back as news, so a nightly gap would email the same drop every day. It then clears Home's cached answer.
 - **What's visible.** Only `ACTIVE` products from `APPROVED` stores with at least one variant on sale. Anything else answers 404, exactly like an id that never existed.
 - **Safe by construction.** Every filter and sort is checked against an allow-list (zod). What people type reaches PostgreSQL only as a query parameter, never as SQL, and the sort orders come from a fixed list. Pages stop at 50, which nobody browses but bots would make the database work for.
 - **Cached category list.** Kept in Redis for 5 minutes (browsers may keep it too, `Cache-Control`). If Redis is down it's loaded from the database instead.
@@ -494,7 +495,8 @@ repository:
 **On the free plans:**
 - Render stops the API after 15 minutes without visitors; the next request waits up to a minute while it starts.
   The background jobs (unpaid orders expiring, automatic delivery confirmation, payouts…) pause while it sleeps
-  and catch up when it wakes, because each one works on what's due rather than on a timer's count.
+  and catch up when it wakes, because each one works on what's due rather than on a timer's count. The demo deals
+  are renewed at start-up, before the first answer, so the visitor who wakes it never sees them as over.
 - That's also what keeps the database within Neon's free 100 compute hours a month: the jobs run every minute
   while the API is awake, so an API kept awake around the clock would keep Neon busy all month (about 186 hours).
 - Render's free plan blocks email over SMTP, so emails go through Brevo's HTTPS API (300 a day). Brevo is tried

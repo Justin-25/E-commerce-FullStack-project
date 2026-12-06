@@ -17,6 +17,8 @@ import { GoogleService } from "./modules/auth/google.service.js";
 import { SecurityService } from "./modules/auth/security.service.js";
 import { catalogRouter } from "./modules/catalog/catalog.routes.js";
 import { CatalogService } from "./modules/catalog/catalog.service.js";
+import { DemoDealService } from "./modules/catalog/demoDeals.js";
+import { runBeforeListen, type StartupTask } from "./lib/startup.js";
 import { PayMongoGateway } from "./lib/paymongo.js";
 import { addressesRouter } from "./modules/addresses/addresses.routes.js";
 import { AddressService } from "./modules/addresses/addresses.service.js";
@@ -93,6 +95,8 @@ function every(ms: number, name: string, run: () => Promise<unknown>) {
   jobs.push(timer);
 }
 const FIFTEEN_MINUTES = 15 * 60_000;
+/** Run once before the server answers anyone (see runBeforeListen). */
+const beforeListen: StartupTask[] = [];
 if (prisma) {
   const email = createEmailSender(config, logger); // Brevo in production (the config refuses the dev outbox there)
   const authService = new AuthService({ prisma, kv, email, tokens, config, isBreached: createHibpCheck({ logger }), logger });
@@ -107,6 +111,11 @@ if (prisma) {
   // Every hour: yesterday's (and the day before's) store visits from Redis into Postgres.
   every(60 * 60_000, "the store visits copy", () => visits.copyFinishedDays());
   routers.push(homeRouter({ home: new HomeService({ prisma, kv, catalog, logger }) }));
+  // The demo stores' deals keep running: every 15 minutes, and at start-up (a server woken from sleep must not
+  // show them as over).
+  const demoDeals = new DemoDealService({ prisma, kv, logger });
+  beforeListen.push({ name: "the demo deals renewal", run: () => demoDeals.renew() });
+  every(FIFTEEN_MINUTES, "the demo deals renewal", () => demoDeals.renew());
   routers.push(wishlistRouter({ wishlist: new WishlistService({ prisma, catalog }), guards }));
   const cart = new CartService({ prisma });
   routers.push(cartRouter({ cart, recommendations: new RecommendationService({ prisma, catalog }), guards }));
@@ -237,6 +246,7 @@ const app = createApp({
   ...(redis ? { rateLimitStore: redisRateLimitStore(redis) } : {})
 });
 
+await runBeforeListen(beforeListen, logger);
 const server = app.listen(config.PORT, () => {
   logger.info(`Vendora API listening on http://localhost:${config.PORT} (${config.NODE_ENV})`);
 });

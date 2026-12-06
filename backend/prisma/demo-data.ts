@@ -349,7 +349,8 @@ export async function seedDemoData(prisma: PrismaClient, now = new Date()) {
     // followerCount is a demo counter (no screen lists followers); ratings are computed from reviews below.
     // approvedAt is reset too, so a store is always older than its products and their reviews.
     const approvedAt = new Date(now.getTime() - 400 * DAY);
-    const data = { name: s.name, description: s.about, shipsFrom: s.shipsFrom, categoryId: categoryIds.get(s.category) ?? null, followerCount: s.followers, submittedAt: new Date(approvedAt.getTime() - 2 * DAY), approvedAt };
+    // isDemo: the deals of these stores keep running (src/modules/catalog/demoDeals.ts).
+    const data = { name: s.name, description: s.about, shipsFrom: s.shipsFrom, categoryId: categoryIds.get(s.category) ?? null, followerCount: s.followers, submittedAt: new Date(approvedAt.getTime() - 2 * DAY), approvedAt, isDemo: true };
     const store = await prisma.store.upsert({
       where: { slug: s.slug },
       update: data,

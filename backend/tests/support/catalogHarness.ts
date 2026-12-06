@@ -11,6 +11,7 @@ import { OrderService } from "../../src/modules/orders/orders.service.js";
 import { webhooksRouter } from "../../src/modules/orders/webhooks.routes.js";
 import { HomeService } from "../../src/modules/home/home.service.js";
 import { CatalogService } from "../../src/modules/catalog/catalog.service.js";
+import { DemoDealService } from "../../src/modules/catalog/demoDeals.js";
 import { reviewsRouter } from "../../src/modules/reviews/reviews.routes.js";
 import { ReviewService } from "../../src/modules/reviews/reviews.service.js";
 import { storesRouter } from "../../src/modules/stores/stores.routes.js";
@@ -75,6 +76,7 @@ export async function createCatalogHarness(opts: { model?: AiModel; judge?: AiJu
     moderation?: ModerationService;
     assistant?: AssistantService;
     listingChecks?: ListingCheckService;
+    demoDeals?: DemoDealService;
   } = {};
   /** Moves the clock of the background jobs and Seller Center orders (a day, a week) without waiting. */
   const clock = { offsetMs: 0 };
@@ -111,6 +113,7 @@ export async function createCatalogHarness(opts: { model?: AiModel; judge?: AiJu
       services.payouts = payouts;
       services.sellerOrders = sellerOrders;
       services.lowStock = new LowStockService({ prisma, email: deps.email, config: deps.config, logger, now });
+      services.demoDeals = new DemoDealService({ prisma, kv, logger, now });
       const catalogForAi = new CatalogService({ prisma, kv, logger });
       const assistant = new AssistantService({
         prisma,
@@ -182,7 +185,7 @@ export async function createCatalogHarness(opts: { model?: AiModel; judge?: AiJu
     if (!s) throw new Error(`no ${name} service yet`);
     return s as NonNullable<(typeof services)[K]>;
   };
-  return { ...h, demo, idOf, paymongo, media, orders, priceDrops, clock, delivery: service("delivery"), sellerOrders: service("sellerOrders"), lowStock: service("lowStock"), refunds: service("refunds"), cancellation: service("cancellation"), visits: service("visits"), payouts: service("payouts"), moderation: service("moderation"), assistant: service("assistant"), listingChecks: service("listingChecks"), claude };
+  return { ...h, demo, idOf, paymongo, media, orders, priceDrops, clock, delivery: service("delivery"), sellerOrders: service("sellerOrders"), lowStock: service("lowStock"), refunds: service("refunds"), cancellation: service("cancellation"), visits: service("visits"), payouts: service("payouts"), moderation: service("moderation"), assistant: service("assistant"), listingChecks: service("listingChecks"), demoDeals: service("demoDeals"), claude };
 }
 
 export type CatalogHarness = Awaited<ReturnType<typeof createCatalogHarness>>;

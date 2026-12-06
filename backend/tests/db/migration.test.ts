@@ -372,3 +372,23 @@ describe("demo photos as WebP (F3a)", () => {
     }
   });
 });
+
+describe("demo store flag (rolling demo deals)", () => {
+  it("marks a store as demo only when both its address and its owner's email are the seed's; new stores aren't; running it again changes nothing", async () => {
+    const sql = readFileSync(join(MIGRATIONS_DIR, "20261210090000_demo_store_flag", "migration.sql"), "utf8");
+    const update = sql.replace(/ALTER TABLE[^;]+;/, ""); // the column already exists (all migrations ran in beforeAll)
+    expect(update).not.toBe(sql);
+    const named = async (slug: string, email: string) =>
+      (await one<{ id: string }>(`INSERT INTO stores (id, "ownerId", name, slug, "businessType", "updatedAt") VALUES (gen_random_uuid(), $1, 'Store', $2, 'INDIVIDUAL', now()) RETURNING id`, [await user(email), slug])).id;
+    const demo = await named("soundcraft-audio", "soundcraft@example.com");
+    const demo2 = await named("sol-co", "solco@example.com");
+    const sameSlugOtherOwner = await named("glow-lab", "someone@example.com");
+    const sameOwnerOtherSlug = await named("nova-wearables-2", "nova@example.com");
+    const ordinary = await store(await user());
+    for (let run = 0; run < 2; run++) {
+      await db.exec(update);
+      const flags = (await db.query<{ isDemo: boolean }>(`SELECT "isDemo" FROM stores WHERE id = ANY($1::uuid[]) ORDER BY array_position($1::uuid[], id)`, [[demo, demo2, sameSlugOtherOwner, sameOwnerOtherSlug, ordinary]])).rows.map((r) => r.isDemo);
+      expect(flags).toEqual([true, true, false, false, false]);
+    }
+  });
+});
