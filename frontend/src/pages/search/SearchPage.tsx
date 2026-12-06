@@ -1,26 +1,19 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { useCategories, type CategoryNode } from "@/catalog/useCategories";
-import { ProductCard } from "@/components/catalog/ProductCard";
 import { CONTAINER } from "@/components/layout/links";
-import { Alert } from "@/components/ui/Alert";
 import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
-import { Button } from "@/components/ui/Button";
-import { Pagination } from "@/components/ui/Pagination";
 import { cn } from "@/lib/cn";
-import { Reveal } from "@/lib/motion";
-import { stagger } from "@/lib/motionUtils";
 import { useMediaQuery } from "@/lib/useMediaQuery";
 import { CategoryFilter, DeliveryFilter, FilterGroup, PriceFilter, RatingFilter, SellerFilter } from "./Filters";
 import { FiltersSheet } from "./FiltersSheet";
-import { useSearch, useSearchPages, type Facets } from "./searchApi";
-import { ActiveChips, LoadingGrid, NoResults, SearchAiBand, SimilarNote } from "./SearchParts";
+import { PAGED, ProductResults } from "./ProductResults";
+import { useResultPages, type Facets } from "./searchApi";
+import { ActiveChips, NoResults, SearchAiBand, SimilarNote } from "./SearchParts";
 import { SortMenu } from "./SearchControls";
 import { activeFilters, change, headingOf, nameFromSlug, parseSearch, searchHref, withoutFilters, type ActiveFilter, type SearchState } from "./searchState";
 
 const count = new Intl.NumberFormat("en-PH");
-/** Tablets and up page through results with numbers; phones add pages under each other with "Load more" (Figma). */
-const PAGED = "(min-width: 48rem)";
 
 function namesFrom(tree: CategoryNode[] | undefined, facets: Facets | undefined) {
   const categories = new Map<string, string>();
@@ -50,16 +43,8 @@ export default function SearchPage() {
   const state = useMemo(() => parseSearch(params), [params]);
   const paged = useMediaQuery(PAGED);
 
-  const single = useSearch(state, state.page, paged);
-  // Phones show pages 1 to ?page=N, but never more than exist: ?page=50 on a 3-page search asks for 3, not 50.
-  const firstPage = useSearch(state, 1, !paged);
-  const pages = useSearchPages(state, Math.max(1, Math.min(state.page, firstPage.data?.totalPages ?? 1)), !paged);
-  const first = paged ? single : pages[0]!;
+  const { first } = useResultPages(state, paged);
   const data = first.data;
-  const items = paged ? (single.data?.items ?? []) : pages.flatMap((p) => p.data?.items ?? []);
-  const loadingMore = !paged && pages.slice(1).some((p) => p.isPending);
-  const failedPages = paged ? [] : pages.slice(1).filter((p) => p.isError);
-  const updating = paged ? single.isPlaceholderData : pages.some((p) => p.isPlaceholderData);
 
   const tree = useCategories().data;
   const names = namesFrom(tree, data?.facets);
@@ -81,22 +66,6 @@ export default function SearchPage() {
     if (focusHeading.current) heading1.current?.focus({ preventScroll: true });
     focusHeading.current = false;
   }, [state.page]);
-  // After "Load more", the keyboard continues from the first new product (not from the button under them).
-  const list = useRef<HTMLUListElement>(null);
-  const focusFrom = useRef<number | null>(null);
-  useEffect(() => {
-    const from = focusFrom.current;
-    if (from === null || items.length <= from) return;
-    focusFrom.current = null;
-    list.current?.children[from]?.querySelector<HTMLAnchorElement>("h3 a")?.focus();
-  }, [items.length]);
-
-  // A page number past the end (an old link, fewer results since): show the last page instead of an empty one.
-  const lastPage = single.data?.totalPages ?? 0;
-  const pastTheEnd = paged && !single.isPlaceholderData && lastPage > 0 && state.page > lastPage;
-  useEffect(() => {
-    if (pastTheEnd) void navigate(searchHref({ ...state, page: lastPage }), { replace: true });
-  }, [pastTheEnd, lastPage, state, navigate]);
 
   const noMatchAtAll = data !== undefined && total === 0 && chips.length === 0;
   const breadcrumbs = state.q ? [{ label: "Home", to: "/" }, { label: "Search", to: "/search" }, { label: `“${state.q}”` }] : [{ label: "Home", to: "/" }, { label: heading }];
@@ -173,80 +142,13 @@ export default function SearchPage() {
 
         <section aria-label="Results" className="flex min-w-0 flex-col gap-6 lg:gap-8">
           <ActiveChips chips={chips} onRemove={remove} onClear={clear} className="max-lg:hidden" />
-          {first.isError && !data ? (
-            <Alert
-              tone="danger"
-              title="We couldn't load these results"
-              action={
-                <Button variant="outline" size="s" onClick={() => void first.refetch()}>
-                  Try again
-                </Button>
-              }
-            >
-              Check your connection and try again.
-            </Alert>
-          ) : !data ? (
-            <LoadingGrid />
-          ) : total === 0 ? (
-            <NoResults q={state.q} headingLevel={2} onClearFilters={clear} />
-          ) : (
-            <ul
-              ref={list}
-              aria-busy={updating || undefined}
-              className={cn(
-                "grid grid-cols-2 gap-x-3 gap-y-6 transition-opacity duration-150 ease-vendora md:grid-cols-3 md:gap-x-4 md:gap-y-8 lg:grid-cols-4",
-                updating && "opacity-60"
-              )}
-            >
-              {items.map((card, i) => (
-                <Reveal as="li" key={card.id} delay={stagger(i % 4)}>
-                  <ProductCard card={card} size="auto" />
-                </Reveal>
-              ))}
-            </ul>
-          )}
-
-          {data && total > 0 && paged && (
-            <Pagination
-              page={Math.min(state.page, data.totalPages)}
-              totalPages={data.totalPages}
-              hrefFor={(page) => searchHref({ ...state, page })}
-              onNavigate={() => (focusHeading.current = true)}
-            />
-          )}
-          {data && total > 0 && !paged && (
-            <div className="flex flex-col items-center gap-3">
-              <p className="type-body-s text-text-secondary">
-                Showing {count.format(items.length)} of {count.format(total)}
-              </p>
-              {failedPages.length > 0 ? (
-                <>
-                  <p className="type-body-s text-text-danger">More results couldn&apos;t load. Check your connection and try again.</p>
-                  <Button variant="outline" size="l" fullWidth onClick={() => failedPages.forEach((p) => void p.refetch())}>
-                    Try again
-                  </Button>
-                </>
-              ) : (
-                state.page < data.totalPages && (
-                  // Not disabled while loading (a disabled button drops the keyboard focus); it just ignores presses.
-                  <Button
-                    variant="outline"
-                    size="l"
-                    fullWidth
-                    aria-disabled={loadingMore || undefined}
-                    onClick={() => {
-                      if (loadingMore) return;
-                      focusFrom.current = items.length;
-                      // The address remembers how many pages are open, so Back from a product shows the same list.
-                      void navigate(searchHref({ ...state, page: state.page + 1 }), { replace: true, preventScrollReset: true });
-                    }}
-                  >
-                    {loadingMore ? "Loading…" : "Load more"}
-                  </Button>
-                )
-              )}
-            </div>
-          )}
+          <ProductResults
+            state={state}
+            paged={paged}
+            hrefFor={(page) => searchHref({ ...state, page })}
+            onPageLink={() => (focusHeading.current = true)}
+            empty={<NoResults q={state.q} headingLevel={2} onClearFilters={clear} />}
+          />
         </section>
       </div>
     </div>

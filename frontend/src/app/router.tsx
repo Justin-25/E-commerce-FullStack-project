@@ -40,7 +40,7 @@ const routes: RouteObject[] = [
           { path: "/", element: <HomePage /> },
           lazyPage("/search", () => import("@/pages/search/SearchPage")),
           lazyPage("/products/:id", () => import("@/pages/product/ProductPage")),
-          page("/stores/:slug", "Store", "F3"),
+          lazyPage("/stores/:slug", () => import("@/pages/store/StorePage")),
           page("/cart", "Cart", "F4"),
           // From price-drop emails, signed in or not.
           lazyPage("/unsubscribe", () => import("@/pages/UnsubscribePage")),

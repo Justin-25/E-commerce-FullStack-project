@@ -179,7 +179,7 @@ function ProductView({ product, onDealEnd }: { product: Product; onDealEnd: () =
               </div>
             </TabsContent>
             <TabsContent value="reviews" className="pt-8">
-              <AllReviews productId={product.id} paged />
+              <AllReviews source={{ product: product.id }} paged />
             </TabsContent>
           </Tabs>
         ) : (
@@ -191,7 +191,7 @@ function ProductView({ product, onDealEnd }: { product: Product; onDealEnd: () =
               <SpecsTable specs={product.specs} />
             </Fold>
             <Fold title="Reviews" summary={reviewCount > 0 ? `${(product.rating.avg ?? 0).toFixed(1)} ★ · ${count.format(reviewCount)} ratings` : "No reviews yet"} defaultOpen>
-              <AllReviews productId={product.id} paged={false} />
+              <AllReviews source={{ product: product.id }} paged={false} />
             </Fold>
           </div>
         )}

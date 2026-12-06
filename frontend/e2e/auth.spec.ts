@@ -302,7 +302,8 @@ test("signed-in people skip the sign-in pages, and the header's Sign in comes ba
   await page.goto("/sign-in?next=%2Forders");
   await expect(page).toHaveURL(/\/orders$/);
   if (info.project.name !== "desktop") return; // the header's account link is the desktop header's
-  await page.unrouteAll({ behavior: "ignoreErrors" });
+  // Signed out now: a newer fake answers instead (Playwright tries the last added route first). Removing the old one
+  // first left a gap where the page's requests reached the real proxy.
   await fakeApi(page);
   await page.goto("/info/privacy");
   await expect(page.getByRole("link", { name: /Hello, sign in/ })).toHaveAttribute("href", "/sign-in?next=%2Finfo%2Fprivacy");

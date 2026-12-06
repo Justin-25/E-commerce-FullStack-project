@@ -7,6 +7,8 @@ import { orderSearch, type Product, type ReportReason, type ReviewList, type Rev
 //   ["product", id]                                → ProductDetail
 //   ["product", id, "related"]                     → ProductCard[] ("Customers also bought")
 //   ["product", id, "reviews", {rating, sort, page}] → ReviewList (one page of 10)
+//   ["store", slug, "reviews", {rating, sort, page}]  → ReviewList (the store's reviews; the Store page's other keys
+//                                                     are in pages/store/storeApi.ts)
 //   ["orders", {q, page}]                          → OrderList (the shopper's orders, for the Report form)
 // The API lets browsers keep these for a minute, so the page does too.
 
@@ -30,24 +32,33 @@ export function useRelated(id: string) {
 }
 
 export type ReviewQuery = { rating: number | null; sort: ReviewSort };
+/** The first page's choices: the Overview, the store's Home tab and the Reviews tab as it opens share this answer. */
+export const FIRST: ReviewQuery = { rating: null, sort: "newest" };
+/** Whose reviews: one product's (Product page) or all of a store's products' (Store page). */
+export type ReviewSource = { product: string } | { store: string };
 
-const reviewOptions = (id: string, { rating, sort }: ReviewQuery, page: number) => ({
-  queryKey: [...productKey(id), "reviews", { rating, sort, page }],
-  queryFn: async (): Promise<ReviewList> =>
-    unwrap(api.GET("/api/v1/products/{id}/reviews", { params: { path: { id }, query: { sort, page, ...(rating ? { rating } : {}) } } })),
-  staleTime: 60_000,
-  // A new star filter or sort keeps the old reviews on screen (dimmed) until the new ones arrive.
-  placeholderData: keepPreviousData
-});
+const reviewOptions = (source: ReviewSource, { rating, sort }: ReviewQuery, page: number) => {
+  const query = { sort, page, ...(rating ? { rating } : {}) };
+  return {
+    queryKey: "store" in source ? ["store", source.store, "reviews", { rating, sort, page }] : [...productKey(source.product), "reviews", { rating, sort, page }],
+    queryFn: async (): Promise<ReviewList> =>
+      "store" in source
+        ? unwrap(api.GET("/api/v1/stores/{slug}/reviews", { params: { path: { slug: source.store }, query } }))
+        : unwrap(api.GET("/api/v1/products/{id}/reviews", { params: { path: { id: source.product }, query } })),
+    staleTime: 60_000,
+    // A new star filter or sort keeps the old reviews on screen (dimmed) until the new ones arrive.
+    placeholderData: keepPreviousData
+  };
+};
 
 /** One page of reviews (desktop page numbers, and the Overview's first two). */
-export function useReviews(id: string, query: ReviewQuery, page = 1) {
-  return useQuery(reviewOptions(id, query, page));
+export function useReviews(source: ReviewSource, query: ReviewQuery, page = 1) {
+  return useQuery(reviewOptions(source, query, page));
 }
 
 /** Phones: pages 1 to `upTo` one under the other ("Show more reviews" adds the next), the same cached pages as desktop. */
-export function useReviewPages(id: string, query: ReviewQuery, upTo: number) {
-  return useQueries({ queries: Array.from({ length: upTo }, (_, i) => reviewOptions(id, query, i + 1)) });
+export function useReviewPages(source: ReviewSource, query: ReviewQuery, upTo: number) {
+  return useQueries({ queries: Array.from({ length: upTo }, (_, i) => reviewOptions(source, query, i + 1)) });
 }
 
 /** The shopper's orders with this product (searched by its title), for "Your order with this item" in the Report form. */
