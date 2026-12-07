@@ -132,7 +132,9 @@ describe("Place order (online payment)", () => {
     expect(new Set(results.map((r) => r.body.order.id)).size).toBe(1);
     expect(await h.db.prisma.order.count({ where: { userId: s.user.id } })).toBe(1);
     expect(await stockOf("GL-VITC-30")).toBe(before - 1);
-    expect((await place(s.browser, s.addressId, "CARD", { key })).body.nextAction.url).toBe(results[0]?.body.nextAction.url);
+    // Asking again later gives the payment link of the request that created the order.
+    const created = results.find((r) => r.status === 201);
+    expect((await place(s.browser, s.addressId, "CARD", { key })).body.nextAction.url).toBe(created?.body.nextAction.url);
   });
 
   it("places nothing when the total changed since the shopper looked", async () => {

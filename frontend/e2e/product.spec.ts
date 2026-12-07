@@ -283,7 +283,7 @@ test("the heart asks signed-out shoppers to sign in and saves for signed-in ones
   const heart = main(page).getByRole("button", { name: "Save to wishlist", exact: true });
   await heart.click();
   await expect(heart).toHaveAttribute("aria-pressed", "true");
-  expect([...saved]).toEqual([PRODUCT.id]);
+  await expect.poll(() => [...saved]).toEqual([PRODUCT.id]); // the heart turns on before the save reaches the server
 
   await main(page).getByRole("button", { name: "Share" }).click();
   const link = `http://localhost:4173${URL_}?variant=${SAND!.id}`;

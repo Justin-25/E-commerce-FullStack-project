@@ -138,6 +138,7 @@ test("the email switch changes at once, the subtitle follows it, and a refusal p
 });
 
 test("a heart takes its card off at once, focus moves to the next card, and a refused removal brings it back", async ({ page }, info) => {
+  await page.clock.setFixedTime(NOW); // the lamp's deal (a day after the watch's) is still on
   let release = () => {};
   const server = await fakeWishlist(page, { hold: new Promise<void>((r) => (release = r)) });
   await page.goto("/wishlist");
