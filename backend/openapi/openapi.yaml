@@ -3924,7 +3924,10 @@ components:
               type: object
               required: [items, total]
               properties:
-                items: { type: array, items: { type: object, required: [slug, name, count], properties: { slug: { type: string }, name: { type: string }, count: { type: integer } } } }
+                items:
+                  type: array
+                  description: The 10 sellers with the most results (counted without the seller filter), then any ticked seller that isn't among them, with its real name and count (which can be 0). Unknown or unapproved stores are left out.
+                  items: { type: object, required: [slug, name, count], properties: { slug: { type: string }, name: { type: string }, count: { type: integer } } }
                 total: { type: integer, description: '"+ Show N more"' }
             price:
               type: object

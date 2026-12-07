@@ -3283,6 +3283,7 @@ export interface components {
             facets: {
                 categories: components["schemas"]["CategoryFacet"][];
                 stores: {
+                    /** @description The 10 sellers with the most results (counted without the seller filter), then any ticked seller that isn't among them, with its real name and count (which can be 0). Unknown or unapproved stores are left out. */
                     items: {
                         slug: string;
                         name: string;

@@ -144,6 +144,18 @@ export function buildSearch(f: SearchFilters, mode: MatchMode = "words") {
       SELECT s.slug, s.name, count(*)::int AS n ${VISIBLE_PRODUCTS_FROM} ${where("store")}
       GROUP BY s.slug, s.name ORDER BY n DESC, s.name ASC LIMIT 10`,
 
+    // The ticked sellers with their counts (0 when nothing matches), so a ticked seller outside the top 10, or with
+    // nothing for these words, stays in the list under its real name. Approved stores only; unknown slugs drop out.
+    tickedStoreFacet: Prisma.sql`
+      SELECT t.slug, t.name, coalesce(c.n, 0)::int AS n
+      FROM stores t
+      LEFT JOIN (
+        SELECT s.slug, count(*)::int AS n ${VISIBLE_PRODUCTS_FROM} ${where("store")} AND s.slug = ANY(${f.storeSlugs}::text[])
+        GROUP BY s.slug
+      ) c ON c.slug = t.slug
+      WHERE t.slug = ANY(${f.storeSlugs}::text[]) AND t.status = 'APPROVED'
+      ORDER BY t.name ASC`,
+
     storeFacetTotal: Prisma.sql`SELECT count(DISTINCT p."storeId")::int AS n ${VISIBLE_PRODUCTS_FROM} ${where("store")}`,
 
     priceFacet: Prisma.sql`SELECT min(cheapest.price)::int AS min, max(cheapest.price)::int AS max ${VISIBLE_PRODUCTS_FROM} ${where("price")}`

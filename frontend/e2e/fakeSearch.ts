@@ -86,6 +86,17 @@ function distance(a: string, b: string): number {
 
 export type SearchCall = Record<string, string | string[]>;
 
+type StoreCount = { slug: string; name: string; count: number };
+/** Like the API: the 10 sellers with the most results, then any ticked seller not among them (its real name, count 0 ok). */
+function storeFacet(counts: Map<string, StoreCount>, ticked: string[]) {
+  const top = [...counts.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)).slice(0, 10);
+  const extra = Object.values(STORES)
+    .filter(([, slug]) => ticked.includes(slug) && !top.some((s) => s.slug === slug))
+    .map(([name, slug]) => ({ slug, name, count: counts.get(slug)?.count ?? 0 }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+  return [...top, ...extra];
+}
+
 /** Answers GET /api/v1/products from CATALOG. `calls` records every query the website sent. */
 export function searchHandler(calls: SearchCall[] = [], catalog: FakeProduct[] = CATALOG) {
   return (route: Route) => {
@@ -176,7 +187,7 @@ export function searchHandler(calls: SearchCall[] = [], catalog: FakeProduct[] =
       sellerCount: new Set(results.map((c) => c.store.slug)).size,
       facets: {
         categories: TREE.map(facet).filter(Boolean),
-        stores: { items: [...storeCounts.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)).slice(0, 10), total: storeCounts.size },
+        stores: { items: storeFacet(storeCounts, stores), total: storeCounts.size },
         price: { minCentavos: prices.length ? Math.min(...prices) : null, maxCentavos: prices.length ? Math.max(...prices) : null }
       }
     });

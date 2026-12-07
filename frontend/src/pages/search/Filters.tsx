@@ -99,6 +99,8 @@ export function SellerFilter({ state, onChange, facets }: FilterProps) {
   if (!facets) return <ListLoading rows={4} />;
   const items = facets.stores.items;
   const ticked = new Set(state.stores);
+  // The API always sends the ticked sellers with their real names; one it doesn't know (a closed store, an edited link)
+  // still shows, named from its slug, so it can be unticked.
   const missing = state.stores.filter((s) => !items.some((i) => i.slug === s)).map((slug) => ({ slug, name: nameFromSlug(slug), count: null as number | null }));
   const shown = [...items.filter((s, i) => all || i < VISIBLE_STORES || ticked.has(s.slug)), ...missing];
   const hidden = items.length - items.filter((s, i) => i < VISIBLE_STORES || ticked.has(s.slug)).length;

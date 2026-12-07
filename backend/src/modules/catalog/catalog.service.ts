@@ -116,13 +116,17 @@ export class CatalogService {
     }
 
     const offset = (query.page - 1) * query.pageSize;
-    const [rows, categoryCounts, stores, [storeTotal], [price]] = await Promise.all([
+    type StoreCount = { slug: string; name: string; n: number };
+    const [rows, categoryCounts, topStores, ticked, [storeTotal], [price]] = await Promise.all([
       prisma.$queryRaw<SearchRow[]>(sql.page(query.sort, query.pageSize, offset)),
       prisma.$queryRaw<{ id: string; n: number }[]>(sql.categoryFacet),
-      prisma.$queryRaw<{ slug: string; name: string; n: number }[]>(sql.storeFacet),
+      prisma.$queryRaw<StoreCount[]>(sql.storeFacet),
+      filters.storeSlugs.length ? prisma.$queryRaw<StoreCount[]>(sql.tickedStoreFacet) : Promise.resolve([] as StoreCount[]),
       prisma.$queryRaw<{ n: number }[]>(sql.storeFacetTotal),
       prisma.$queryRaw<{ min: number | null; max: number | null }[]>(sql.priceFacet)
     ]);
+    // The top 10, then any ticked seller that isn't among them (its real name, even with 0 results here).
+    const stores = [...topStores, ...ticked.filter((t) => !topStores.some((s) => s.slug === t.slug))];
 
     const totalItems = count?.total ?? 0;
     return {

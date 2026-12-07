@@ -285,6 +285,23 @@ test("a sub-category link (the 404's Headphones) opens ticked under its category
   await expect(page).toHaveURL(/\/search\?category=electronics$/);
 });
 
+test("a ticked seller with nothing for these words keeps its real name in the list and the chip", async ({ page }, info) => {
+  test.skip(phone(info), "checked in desktop's panel");
+  // The API now always sends the ticked sellers; before, Hearth & Home dropped out and showed as "Hearth Home".
+  await fakeSearch(page);
+  await page.goto("/search?q=serum&store=hearth-home");
+  await expect(page.getByRole("heading", { level: 2, name: "No results for “serum”" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "clear all filters" })).toBeVisible();
+  const ticked = panel(page).getByRole("checkbox", { name: "Hearth & Home (0)" });
+  await expect(ticked).toBeChecked();
+  await expect(chipsRow(page).getByRole("button", { name: "Remove filter: Hearth & Home" })).toBeVisible();
+  await expect(page.getByText(/Hearth Home/)).toHaveCount(0);
+  // Unticking it brings the serums back.
+  await ticked.uncheck();
+  await expect(page).toHaveURL(/\/search\?q=serum$/);
+  await expect(cards(page).first()).toContainText("Serum");
+});
+
 test("a misspelling shows similar results with a note (approved, not in Figma)", async ({ page }) => {
   await fakeSearch(page);
   await page.goto("/search?q=hedphones");

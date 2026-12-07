@@ -115,6 +115,25 @@ describe("GET /products (search)", () => {
     expect(res.body.facets.stores.items.find((s: { slug: string }) => s.slug === "peak-outdoors").count).toBe(visible.filter((p) => p.store === "peak-outdoors").length);
   });
 
+  it("keeps a ticked seller in the seller list under its real name, even with nothing for these words", async () => {
+    // Hearth & Home sells no serum: before, it dropped out of the list and the website guessed "Hearth Home" from the slug.
+    const res = await search("q=serum&store=hearth-home&store=does-not-exist");
+    expect(res.status).toBe(200);
+    expect(res.body.totalItems).toBe(0);
+    const items = res.body.facets.stores.items as { slug: string; name: string; count: number }[];
+    expect(items.at(-1)).toEqual({ slug: "hearth-home", name: "Hearth & Home", count: 0 });
+    expect(items.filter((s) => s.slug === "hearth-home")).toHaveLength(1);
+    expect(items.some((s) => s.slug === "does-not-exist")).toBe(false); // unknown stores stay out
+    expect(items.slice(0, -1).every((s) => s.count > 0)).toBe(true); // the sellers with serum come first, as before
+    expect(res.body.facets.stores.total).toBe(items.length - 1); // "+ Show N more" still counts sellers with results
+
+    // A ticked seller already in the top list isn't added twice, and keeps its real count.
+    const glow = await search("q=serum&store=glow-lab");
+    const glowItems = glow.body.facets.stores.items as { slug: string; count: number }[];
+    expect(glowItems.filter((s) => s.slug === "glow-lab")).toHaveLength(1);
+    expect(glowItems.find((s) => s.slug === "glow-lab")!.count).toBe(glow.body.totalItems);
+  });
+
   it("filters by price (in centavos), customer rating and free delivery", async () => {
     const priced = await search("minPrice=100000&maxPrice=300000&pageSize=48");
     expect(priced.body.totalItems).toBeGreaterThan(0);
