@@ -129,15 +129,9 @@ export function searchHandler(calls: SearchCall[] = [], catalog: FakeProduct[] =
     const titleWords = (c: FakeProduct) => c.title.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
     const exact = (c: FakeProduct) => words.every((w) => c.title.toLowerCase().includes(w));
     const similar = (c: FakeProduct) => words.every((w) => titleWords(c).some((t) => distance(w, t) <= 2));
-    let matchMode: "words" | "similar" = "words";
-    let text = exact;
-    if (words.length && !catalog.some(exact)) {
-      matchMode = "similar";
-      text = similar;
-    }
     const inCategories = (c: FakeProduct) => !categories.length || categories.some((s) => (UNDER.get(s) ?? [s]).includes(c.category));
     const filters: Record<string, (c: FakeProduct) => boolean> = {
-      text,
+      text: exact,
       category: inCategories,
       store: (c) => !stores.length || stores.includes(c.store.slug),
       price: (c) => (minPrice === undefined || c.priceCentavos >= minPrice) && (maxPrice === undefined || c.priceCentavos <= maxPrice),
@@ -146,6 +140,14 @@ export function searchHandler(calls: SearchCall[] = [], catalog: FakeProduct[] =
       deal: (c) => p.get("deal") !== "true" || c.compareAtCentavos !== null
     };
     const matching = (except?: string) => catalog.filter((c) => Object.entries(filters).every(([k, f]) => k === except || f(c)));
+    // Like the API: exact words first, counted WITH the filters; similar spellings only if those
+    // find nothing, and "similar" only when they do find something (else plain no results).
+    let matchMode: "words" | "similar" = "words";
+    if (words.length && !matching().length) {
+      filters.text = similar;
+      if (matching().length) matchMode = "similar";
+      else filters.text = exact;
+    }
 
     const results = matching();
     const order: Record<string, (a: FakeProduct, b: FakeProduct) => number> = {

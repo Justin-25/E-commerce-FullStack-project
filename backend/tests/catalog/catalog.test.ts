@@ -84,6 +84,19 @@ describe("GET /products (search)", () => {
     expect(slugs(await search("q=botle"))).toEqual(expect.arrayContaining(["hydra-steel-750"]));
   });
 
+  it('says "similar" only when similar spellings found something', async () => {
+    // Before, any empty search came back "similar", so the website said "Showing similar results" above "No results".
+    const nothing = await search("q=zzqqxx");
+    expect(nothing.body).toMatchObject({ matchMode: "words", totalItems: 0, items: [] });
+    // With a filter: serums exist, just not at Hearth & Home, and no similar spelling there either.
+    const filtered = await search("q=serum&store=hearth-home");
+    expect(filtered.body).toMatchObject({ matchMode: "words", totalItems: 0 });
+    // The seller list then counts the exact word, so it points to where serums really are.
+    const sellers = filtered.body.facets.stores.items as { slug: string; count: number }[];
+    expect(sellers.find((s) => s.slug === "glow-lab")?.count).toBe(slugs(await search("q=serum&store=glow-lab")).length);
+    expect(sellers.some((s) => s.slug === "nova-wearables")).toBe(false);
+  });
+
   it("supports search-engine syntax: \"exact phrases\" and -excluded words", async () => {
     const serums = slugs(await search("q=serum"));
     expect(serums).toEqual(expect.arrayContaining(["vitamin-c-serum-30", "gentle-retinol-night"]));

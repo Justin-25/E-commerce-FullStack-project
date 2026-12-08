@@ -110,9 +110,15 @@ export class CatalogService {
     let sql = buildSearch(filters, matchMode);
     let [count] = await prisma.$queryRaw<{ total: number; sellers: number }[]>(sql.count);
     if (query.q?.trim() && (count?.total ?? 0) === 0) {
-      matchMode = "similar";
-      sql = buildSearch(filters, matchMode);
-      [count] = await prisma.$queryRaw<{ total: number; sellers: number }[]>(sql.count);
+      // "similar" only when similar spellings found something. Otherwise it's simply no
+      // results (and the filter counts stay those of the exact words).
+      const similar = buildSearch(filters, "similar");
+      const [similarCount] = await prisma.$queryRaw<{ total: number; sellers: number }[]>(similar.count);
+      if ((similarCount?.total ?? 0) > 0) {
+        matchMode = "similar";
+        sql = similar;
+        count = similarCount;
+      }
     }
 
     const offset = (query.page - 1) * query.pageSize;
@@ -131,7 +137,7 @@ export class CatalogService {
     const totalItems = count?.total ?? 0;
     return {
       query: query.q ?? null,
-      /** "similar": no exact matches, so these are similar spellings (show "Showing results for similar words"). */
+      /** "similar": no exact matches, so these are similar spellings (never with 0 results). */
       matchMode,
       items: await this.toCards(rows),
       page: query.page,

@@ -292,6 +292,8 @@ test("a ticked seller with nothing for these words keeps its real name in the li
   await page.goto("/search?q=serum&store=hearth-home");
   await expect(page.getByRole("heading", { level: 2, name: "No results for “serum”" })).toBeVisible();
   await expect(page.getByRole("button", { name: "clear all filters" })).toBeVisible();
+  // No similar spellings there either, so no "Showing similar results" above "No results" (the API's rule).
+  await expect(page.getByText(/No exact matches|Showing similar results/)).toHaveCount(0);
   const ticked = panel(page).getByRole("checkbox", { name: "Hearth & Home (0)" });
   await expect(ticked).toBeChecked();
   await expect(chipsRow(page).getByRole("button", { name: "Remove filter: Hearth & Home" })).toBeVisible();
@@ -307,6 +309,10 @@ test("a misspelling shows similar results with a note (approved, not in Figma)",
   await page.goto("/search?q=hedphones");
   await expect(page.getByText("No exact matches for “hedphones”. Showing similar results.")).toBeVisible();
   await expect(cards(page).first()).toContainText("Headphones");
+  // A seller with no similar spellings either: just "No results", without the note above it.
+  await page.goto("/search?q=hedphones&store=glow-lab");
+  await expect(page.getByRole("heading", { level: 2, name: "No results for “hedphones”" })).toBeVisible();
+  await expect(page.getByText(/No exact matches|Showing similar results/)).toHaveCount(0);
 });
 
 test("no results: Figma's tips and Vendora AI, on phones and desktop", async ({ page }) => {

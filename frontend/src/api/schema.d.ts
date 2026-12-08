@@ -795,7 +795,7 @@ export interface paths {
          *
          *     `q` uses search-engine syntax: `"exact phrase"`, `-exclude`, `or`. Words match through full-text search
          *     (so "headphone" finds "Headphones"); if they match nothing, similar spellings are used instead
-         *     (`matchMode: similar`, e.g. "hedphones"). Facet counts for each filter ignore that filter itself,
+         *     (`matchMode: similar`, e.g. "hedphones"; if those find nothing too, it stays `words` with 0 results). Facet counts for each filter ignore that filter itself,
          *     so the panel can show what the other choices would give.
          */
         get: operations["searchProducts"];
@@ -3265,7 +3265,7 @@ export interface components {
         SearchResult: {
             query: string | null;
             /**
-             * @description "similar": no exact matches, showing similar spellings.
+             * @description "similar": no exact matches, showing similar spellings (only when some were found; 0 results is always "words").
              * @enum {string}
              */
             matchMode: "words" | "similar";
