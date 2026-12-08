@@ -1220,7 +1220,10 @@ export interface paths {
          * @description Takes the stock (all or nothing) and copies prices, items and the address into the order.
          *     Online methods return `nextAction` with PayMongo's page; the order then waits up to 15 minutes
          *     for payment. Cash on delivery (up to ₱5,000, at most 2 open COD orders) is placed right away.
-         *     The same `Idempotency-Key` always returns the same order (200 instead of 201).
+         *     The same `Idempotency-Key` always returns the same order (200 instead of 201). A repeat that arrives
+         *     while the first request is still getting PayMongo's page (a double click) gets 409 request_in_progress
+         *     with `Retry-After: 1`: wait and send it again to get that page. A minute on, an order still without a
+         *     page (its first request was lost) is returned as it is, `nextAction: null`; pay it with Try paying again.
          */
         post: operations["placeOrder"];
         delete?: never;
@@ -8055,7 +8058,8 @@ export interface operations {
             404: components["responses"]["NotFound"];
             /**
              * @description CONFLICT, with `details.reason`: cart_empty, cart_issues, total_changed (+ `totalCentavos`),
-             *     out_of_stock (+ `variantId`, `left`), cod_over_limit, cod_too_many.
+             *     out_of_stock (+ `variantId`, `left`), cod_over_limit, cod_too_many, request_in_progress
+             *     (+ `retryAfterSeconds`, also as Retry-After: the same key is still being placed; send it again).
              */
             409: {
                 headers: {

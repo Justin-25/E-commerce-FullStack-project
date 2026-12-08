@@ -38,9 +38,21 @@ export class FakePaymongo implements PaymentGateway {
   /** The refund goes through, but the answer never arrives (a timeout after PayMongo did it). */
   loseRefundAnswer = false;
   private seq = 0;
+  private held: Promise<void> | null = null;
+
+  /** A slow PayMongo: new checkout sessions wait until the returned function is called. */
+  holdCheckouts(): () => void {
+    let release = () => {};
+    this.held = new Promise((resolve) => (release = resolve));
+    return () => {
+      this.held = null;
+      release();
+    };
+  }
 
   async createCheckout(request: CheckoutRequest): Promise<CheckoutSession> {
     this.check();
+    if (this.held) await this.held;
     const id = `cs_test_${++this.seq}${"x".repeat(8)}`;
     this.sessions.set(id, { id, request, status: "active", paid: null, busy: false });
     return { id, checkoutUrl: `https://checkout.paymongo.test/${id}` };

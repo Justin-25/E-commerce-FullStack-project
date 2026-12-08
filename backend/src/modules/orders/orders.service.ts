@@ -37,6 +37,12 @@ const BUSY_EXTENSION_MS = 5 * MINUTE;
 const MAX_HOLD_MS = 45 * MINUTE;
 /** The waiting page polls; ask PayMongo at most this often per order. */
 const SYNC_EVERY_SECONDS = 5;
+/**
+ * A repeated "Place order" (same key) while the first request is still getting PayMongo's page
+ * is asked to try again. PayMongo calls time out after 10 seconds, so an order still without a
+ * page after this long lost its first request (a restart): it's then returned as it is.
+ */
+const STARTING_PAYMENT_MS = MINUTE;
 
 const ONLINE: readonly OnlineMethod[] = ["GCASH", "MAYA", "CARD"];
 const isOnline = (m: PaymentMethodChoice): m is OnlineMethod => (ONLINE as readonly string[]).includes(m);
@@ -483,8 +489,17 @@ export class OrderService {
   /** The result of an order placed earlier with the same key (or to continue paying). */
   private async resume(orderId: string): Promise<{ order: OrderView; nextAction: NextAction | null }> {
     const order = await this.view(orderId);
-    const url = order.status === "PENDING_PAYMENT" ? order.payment.checkoutUrl : null;
-    return { order, nextAction: url ? { type: "redirect", url } : null };
+    if (order.status !== "PENDING_PAYMENT") return { order, nextAction: null };
+    const url = order.payment.checkoutUrl;
+    if (url) return { order, nextAction: { type: "redirect", url } };
+    // No payment page yet: the first request is most likely still asking PayMongo for it (a double
+    // click). Answering "placed, nothing to do" would strand the shopper, so ask them to retry (Stripe
+    // does the same). Only for a fresh order; see STARTING_PAYMENT_MS.
+    const { createdAt } = await this.deps.prisma.order.findUniqueOrThrow({ where: { id: orderId }, select: { createdAt: true } });
+    if (this.now().getTime() - createdAt.getTime() < STARTING_PAYMENT_MS) {
+      throw new AppError(409, "CONFLICT", "Your order is still being set up. Please wait a moment.", { details: { reason: "request_in_progress", retryAfterSeconds: 1 } });
+    }
+    return { order, nextAction: null };
   }
 
   /** A new PayMongo checkout session (one Payment row per attempt). */

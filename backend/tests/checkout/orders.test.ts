@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import request from "supertest";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { MemoryKv } from "../../src/lib/kv.js";
 import { DevOutbox } from "../../src/lib/email.js";
 import { CartService } from "../../src/modules/cart/cart.service.js";
@@ -128,13 +128,63 @@ describe("Place order (online payment)", () => {
     const key = randomUUID();
     const before = await stockOf("GL-VITC-30");
     const results = await Promise.all([1, 2, 3].map(() => place(s.browser, s.addressId, "CARD", { key })));
-    expect(results.map((r) => r.status).sort()).toEqual([200, 200, 201]);
-    expect(new Set(results.map((r) => r.body.order.id)).size).toBe(1);
+    const created = results.filter((r) => r.status === 201);
+    expect(created).toHaveLength(1);
+    const url = created[0]?.body.nextAction.url as string;
+    expect(url).toMatch(/^https:\/\/checkout\.paymongo\.test\//);
+    // The others get that order with its payment page, or "try again" while the page was still being made.
+    for (const r of results.filter((x) => x.status !== 201)) {
+      if (r.status === 200) expect([r.body.order.id, r.body.nextAction.url]).toEqual([created[0]?.body.order.id, url]);
+      else expect([r.status, r.body.error.details]).toEqual([409, { reason: "request_in_progress", retryAfterSeconds: 1 }]);
+    }
     expect(await h.db.prisma.order.count({ where: { userId: s.user.id } })).toBe(1);
     expect(await stockOf("GL-VITC-30")).toBe(before - 1);
     // Asking again later gives the payment link of the request that created the order.
-    const created = results.find((r) => r.status === 201);
-    expect((await place(s.browser, s.addressId, "CARD", { key })).body.nextAction.url).toBe(created?.body.nextAction.url);
+    expect((await place(s.browser, s.addressId, "CARD", { key })).body.nextAction.url).toBe(url);
+  });
+
+  /** "Place order" while PayMongo is slow: resolves once the order is saved and waits on PayMongo's page. */
+  async function placeWhilePaymongoIsSlow(s: Awaited<ReturnType<typeof shopperWith>>, key: string) {
+    const release = h.paymongo.holdCheckouts();
+    const first = place(s.browser, s.addressId, "GCASH", { key });
+    await vi.waitFor(async () => expect(await h.db.prisma.payment.count({ where: { order: { userId: s.user.id } } })).toBe(1), { timeout: 10_000 });
+    return { first, release };
+  }
+
+  it("asks a repeated click to try again while PayMongo is still making the payment page, then gives that page", async () => {
+    const s = await shopperWith([["GL-VITC-30", 1]]);
+    const key = randomUUID();
+    const { first, release } = await placeWhilePaymongoIsSlow(s, key);
+    try {
+      // Before: 200 with no payment page, so the website wouldn't know where to send the shopper.
+      const repeat = await place(s.browser, s.addressId, "GCASH", { key });
+      expect(repeat.status).toBe(409);
+      expect(repeat.headers["retry-after"]).toBe("1");
+      expect(repeat.body.error).toMatchObject({ code: "CONFLICT", details: { reason: "request_in_progress", retryAfterSeconds: 1 } });
+    } finally {
+      release();
+    }
+    const created = await first;
+    expect(created.status).toBe(201);
+    const again = await place(s.browser, s.addressId, "GCASH", { key });
+    expect([again.status, again.body.order.id, again.body.nextAction.url]).toEqual([200, created.body.order.id, created.body.nextAction.url]);
+    expect([...h.paymongo.sessions.values()].filter((x) => x.request.orderId === created.body.order.id)).toHaveLength(1); // one PayMongo page, not two
+  });
+
+  it("a minute on without a payment page (the first request was lost), a repeated click gets the order as it is", async () => {
+    const s = await shopperWith([["GL-VITC-30", 1]]);
+    const key = randomUUID();
+    const { first, release } = await placeWhilePaymongoIsSlow(s, key);
+    try {
+      h.clock.offsetMs = 61_000; // PayMongo calls time out after 10 seconds, so nothing is coming any more
+      const late = await place(s.browser, s.addressId, "GCASH", { key });
+      expect(late.status).toBe(200);
+      expect(late.body).toMatchObject({ order: { status: "PENDING_PAYMENT" }, nextAction: null }); // the order page offers "Try paying again"
+    } finally {
+      h.clock.offsetMs = 0;
+      release();
+      await first;
+    }
   });
 
   it("places nothing when the total changed since the shopper looked", async () => {
