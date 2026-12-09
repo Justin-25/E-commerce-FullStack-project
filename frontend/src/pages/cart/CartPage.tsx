@@ -195,7 +195,7 @@ function Recommended({ cart, desktop }: { cart: Cart | undefined; desktop: boole
       <ul className="-mx-4 flex gap-3 overflow-x-auto px-4 pb-1 md:-mx-6 md:px-6 lg:mx-0 lg:grid lg:grid-cols-5 lg:gap-5 lg:overflow-visible lg:px-0">
         {recs.items.map((card) => (
           <li key={card.id} className="flex w-40 shrink-0 md:w-56 lg:w-auto">
-            <ProductCard card={card} size={desktop ? "default" : "compact"} className="w-full" />
+            <ProductCard card={card} size={desktop ? "default" : "compact"} />
           </li>
         ))}
       </ul>

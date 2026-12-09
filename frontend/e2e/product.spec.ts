@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { expectNoSeriousA11yProblems } from "./a11y";
 import { NOW } from "./catalogData";
 import { json } from "./fakeApi";
+import { expectCardsLinedUp } from "./cardRows";
 import { MISSING_ID, ORDERS, PRODUCT, RELATED, SIMPLE, fakeProduct, type ReviewCall } from "./fakeProduct";
 
 // F3c: the Product page (Figma "Product Detail": desktop 1440, phone 390) and "Report Listing Modal". The fake API answers
@@ -461,4 +462,13 @@ test("another product starts fresh, even one already loaded (Back): no tab, filt
   // …and as it starts: the Overview tab (phones: Reviews open), not what was chosen on the other product.
   if (!phone(info)) await expect(page.getByRole("tab", { name: "Overview" })).toHaveAttribute("aria-selected", "true");
   else await expect(main(page).getByRole("button", { name: /^Reviews/ })).toHaveAttribute("aria-expanded", "true");
+});
+
+test("Customers also bought: the cards line up, also next to a product without reviews or Free delivery", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await fakeProduct(page);
+  await page.goto(`/products/${PRODUCT.id}`);
+  const related = main(page).getByRole("region", { name: "Customers also bought" });
+  await related.scrollIntoViewIfNeeded();
+  await expectCardsLinedUp(related.getByRole("article").filter({ visible: true }), "Customers also bought");
 });

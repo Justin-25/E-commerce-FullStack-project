@@ -32,6 +32,9 @@ function badgeOf(card: Card, rank1: boolean, priceDrop: boolean) {
  * with one option adds it at once; with several it says "Choose options" and opens the product. Delivery dates aren't promised (decided in M4): only "Free delivery" when it reaches ₱999 on its own.
  * Size "auto" is Compact on phones and Default from tablets up (one grid for every screen, e.g. search results).
  * `priceDrop` (the Wishlist): cheaper now than when it was saved.
+ * Cards side by side look the same (decided 2026-12-09): the name always takes 2 lines' space (longer ones end with
+ * "…"), a product without reviews keeps the rating's space, and the button sits at the bottom. For that, each list puts
+ * the card in a flex item (`li` with `flex`), so the card stretches to the row's height (no height: 100%, see photo.ts).
  */
 export function ProductCard({
   card,
@@ -51,7 +54,7 @@ export function ProductCard({
   const toggle = useToggleWishlist();
   const badge = badgeOf(card, rank1, priceDrop);
   return (
-    <article className={cn("relative flex min-w-0 flex-col gap-3", className)}>
+    <article className={cn("relative flex w-full min-w-0 flex-col gap-3", className)}>
       <div className="relative aspect-square overflow-hidden rounded-lg bg-bg-subtle">
         {card.image && (
           <img
@@ -80,12 +83,13 @@ export function ProductCard({
           <span className="truncate">{card.store.name}</span>
           <Icon name="badge-check" size={12} className="text-icon-ai" label="Verified seller" />
         </p>
-        <h3 className={cn("line-clamp-2 text-text-primary", compact ? "type-label-s" : size === "auto" ? "type-label-s md:type-label-m" : "type-label-m")}>
+        <h3 className={cn("line-clamp-2 min-h-[2lh] text-text-primary", compact ? "type-label-s" : size === "auto" ? "type-label-s md:type-label-m" : "type-label-m")}>
           <Link to={`/products/${card.id}`} className="outline-none after:absolute after:inset-0 after:rounded-lg focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-border-focus hover:underline">
             {card.title}
           </Link>
         </h3>
-        {card.ratingCount > 0 && <Rating value={card.ratingAvg} count={card.ratingCount} />}
+        {/* The rating's line stays when there are no reviews yet, so prices line up across a row. */}
+        <div className="flex min-h-[1lh] items-center type-label-s">{card.ratingCount > 0 && <Rating value={card.ratingAvg} count={card.ratingCount} />}</div>
         <p className="flex flex-wrap items-baseline gap-x-2">
           <span className="type-price-m text-text-primary">
             <span className="sr-only">{card.compareAtCentavos ? "Now " : "Price "}</span>

@@ -344,14 +344,14 @@ function CardRow({
         )}
       >
         {shown(5).map((c, i) => (
-          <Reveal as="li" key={c.id} delay={stagger(i)}>
+          <Reveal as="li" key={c.id} delay={stagger(i)} className="flex">
             <ProductCard card={c} rank1={rank1 && i === 0} />
           </Reveal>
         ))}
       </ul>
       <ul className="hidden grid-cols-3 gap-x-4 gap-y-8 md:grid lg:hidden">
         {shown(3 * rows).map((c, i) => (
-          <li key={c.id}>
+          <li key={c.id} className="flex">
             <ProductCard card={c} rank1={rank1 && i === 0} />
           </li>
         ))}
@@ -359,7 +359,7 @@ function CardRow({
       {phone === "scroll" ? (
         <ul className="-mx-4 flex gap-3 overflow-x-auto px-4 pb-1 md:hidden">
           {(items ?? []).map((c, i) => (
-            <li key={c.id} className="w-43 shrink-0">
+            <li key={c.id} className="flex w-43 shrink-0">
               <ProductCard card={c} size="compact" rank1={rank1 && i === 0} />
             </li>
           ))}
@@ -367,7 +367,7 @@ function CardRow({
       ) : (
         <ul className="grid grid-cols-2 gap-x-3 gap-y-6 md:hidden">
           {shown(4).map((c, i) => (
-            <li key={c.id}>
+            <li key={c.id} className="flex">
               <ProductCard card={c} size="compact" rank1={rank1 && i === 0} />
             </li>
           ))}

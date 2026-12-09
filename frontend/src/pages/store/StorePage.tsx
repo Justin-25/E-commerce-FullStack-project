@@ -292,7 +292,7 @@ function BestSellers({ store, view }: { store: Store; view: StoreView }) {
       ) : (
         <ul aria-busy={best.isPlaceholderData || undefined} className={cn("grid grid-cols-2 gap-x-3 gap-y-6 transition-opacity duration-150 ease-vendora md:grid-cols-4 md:gap-x-4 lg:gap-5", best.isPlaceholderData && "opacity-60")}>
           {items.map((card, i) => (
-            <Reveal as="li" key={card.id} delay={stagger(i)}>
+            <Reveal as="li" key={card.id} delay={stagger(i)} className="flex">
               <ProductCard card={card} size="auto" />
             </Reveal>
           ))}

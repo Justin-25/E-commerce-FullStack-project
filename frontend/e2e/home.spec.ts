@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { expectNoSeriousA11yProblems } from "./a11y";
 import { BEST_SELLERS, DEALS, HOME, NOW, PHOTOS } from "./catalogData";
+import { expectCardsLinedUp } from "./cardRows";
 import { fakeApi, json } from "./fakeApi";
 
 // F3a: Home (Figma "Home": desktop 1440, tablet 768, phone 390), the product card and the 404 page. The fake API answers
@@ -167,4 +168,12 @@ test("Page not found: search, the way home, Vendora AI and popular links", async
   await main(page).getByRole("searchbox", { name: "Search Vendora" }).fill("running shoes");
   await main(page).getByRole("searchbox", { name: "Search Vendora" }).press("Enter");
   await expect(page).toHaveURL(/\/search\?q=running%20shoes$/);
+});
+
+test("cards in a row line up: names take the same space, prices and cart buttons sit on one line", async ({ page }) => {
+  // Today's deals mixes 1- and 2-line names and a serum without Free delivery (its button used to sit higher).
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await fakeApi(page);
+  await page.goto("/");
+  for (const name of ["Today's deals", "Best sellers"]) await expectCardsLinedUp(visibleCards(page, name), name);
 });

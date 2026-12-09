@@ -85,7 +85,7 @@ export function ProductResults({
           )}
         >
           {items.map((card, i) => (
-            <Reveal as="li" key={card.id} delay={stagger(i % 4)}>
+            <Reveal as="li" key={card.id} delay={stagger(i % 4)} className="flex">
               <ProductCard card={card} size="auto" />
             </Reveal>
           ))}

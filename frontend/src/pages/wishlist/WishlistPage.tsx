@@ -94,7 +94,7 @@ export default function WishlistPage() {
           <h2 className="sr-only">{itemCount(count)}</h2>
           <ul ref={grid} className={GRID} onClickCapture={noteRemoval}>
             {items.map((item) => (
-              <li key={item.productId} data-id={item.productId}>
+              <li key={item.productId} data-id={item.productId} className="flex">
                 {item.available && item.card ? (
                   <ProductCard card={item.card} size="auto" priceDrop={item.priceDrop !== null} />
                 ) : (
@@ -195,7 +195,7 @@ function PriceDrops({ banner, onEnded }: { banner: DropBanner; onEnded: () => vo
 /** A saved product that's no longer sold: greyed, not a link, and a Remove button (it stays until removed). */
 function Unavailable({ item, onRemove }: { item: WishlistItem; onRemove: () => void }) {
   return (
-    <article className="flex min-w-0 flex-col gap-3">
+    <article className="flex w-full min-w-0 flex-col gap-3">
       <div className="aspect-square overflow-hidden rounded-lg bg-bg-subtle">
         {item.image?.url && <img src={item.image.url} alt="" width={1024} height={1024} loading="lazy" decoding="async" className={cn(SQUARE_PHOTO, "opacity-50 grayscale")} />}
       </div>
