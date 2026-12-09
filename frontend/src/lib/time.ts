@@ -27,3 +27,14 @@ export function formatLastActive(iso: string, now = Date.now()): string {
   const days = Math.floor(hours / 24);
   return days < 30 ? `${days} ${days === 1 ? "day" : "days"} ago` : formatDate(iso);
 }
+
+/** "Arrives Nov 24 – Nov 27" (the API's estimate for a package on its way); one date when both fall on the same day. */
+export function formatArrival(earliest: string, latest: string): string {
+  const day = (iso: string) => new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" }).format(new Date(iso));
+  const [from, to] = [day(earliest), day(latest)];
+  return from === to ? `Arrives ${from}` : `Arrives ${from} – ${to}`;
+}
+
+/** "Dec 9, 2026, 2:41 PM": when a payment was made (the receipt's wording). */
+export const formatDateTime = (iso: string): string =>
+  plain(new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" }).format(new Date(iso)));

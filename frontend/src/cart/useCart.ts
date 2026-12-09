@@ -101,23 +101,55 @@ export function useAddToCart() {
         settle(client, [...cartKey, me.id], cart);
         return cart;
       }
-      const lines = readGuestCart();
-      const inCart = lines.find((l) => l.variantId === variantId)?.quantity ?? 0;
-      // The same rules and words as the API's, for a guest.
-      if (inCart + quantity > CART_MAX_QUANTITY) throw new CartRefusal(`You can buy up to ${CART_MAX_QUANTITY} of one item.`);
-      if (!inCart && lines.length >= CART_MAX_LINES) throw new CartRefusal(`Your cart is full (${CART_MAX_LINES} different items). Check out or remove something first.`);
-      const next = withAdded(lines, variantId, quantity);
-      const cart = await preview(next);
-      const line = cart.groups.flatMap((g) => g.items).find((i) => i.variantId === variantId);
-      if (!line || line.issue === "unavailable") throw new CartRefusal("This item isn't available.");
-      if (line.issue === "out_of_stock") throw new CartRefusal("This item is sold out.");
-      if (line.issue === "not_enough_stock") {
-        const left = line.maxQuantity;
-        throw new CartRefusal(inCart > 0 ? `Only ${left} left, and ${inCart} ${inCart === 1 ? "is" : "are"} already in your cart.` : `Only ${left} left.`);
+      return guestAdd(client, variantId, quantity);
+    }
+  });
+}
+
+/** A guest's "Add to cart", with the same rules and words as the API's (which refuses nothing in a guest's preview). */
+async function guestAdd(client: QueryClient, variantId: string, quantity: number): Promise<Cart> {
+  const lines = readGuestCart();
+  const inCart = lines.find((l) => l.variantId === variantId)?.quantity ?? 0;
+  if (inCart + quantity > CART_MAX_QUANTITY) throw new CartRefusal(`You can buy up to ${CART_MAX_QUANTITY} of one item.`);
+  if (!inCart && lines.length >= CART_MAX_LINES) throw new CartRefusal(`Your cart is full (${CART_MAX_LINES} different items). Check out or remove something first.`);
+  const next = withAdded(lines, variantId, quantity);
+  const cart = await preview(next);
+  const line = cart.groups.flatMap((g) => g.items).find((i) => i.variantId === variantId);
+  if (!line || line.issue === "unavailable") throw new CartRefusal("This item isn't available.");
+  if (line.issue === "out_of_stock") throw new CartRefusal("This item is sold out.");
+  if (line.issue === "not_enough_stock") {
+    const left = line.maxQuantity;
+    throw new CartRefusal(inCart > 0 ? `Only ${left} left, and ${inCart} ${inCart === 1 ? "is" : "are"} already in your cart.` : `Only ${left} left.`);
+  }
+  client.setQueryData(guestKey(next), cart);
+  writeGuestCart(next);
+  return cart;
+}
+
+const quantityIn = (cart: Cart, variantId: string) => cart.groups.flatMap((g) => g.items).find((i) => i.variantId === variantId)?.quantity ?? 0;
+
+/**
+ * "Buy now" (decided for F4b): the option and quantity go into the cart, then the whole cart is checked out (the API
+ * checks out carts, not single items). Already in the cart with at least that many: nothing changes. With fewer: only
+ * the difference is added, so the cart ends with the quantity chosen (and a refusal says how many are already in it).
+ */
+export function useBuyNow() {
+  const client = useQueryClient();
+  const me = useMe().data;
+  return useMutation({
+    mutationKey: cartKey,
+    scope: { id: "cart" },
+    onSettled: refetchAfterError(client),
+    mutationFn: async ({ variantId, quantity }: { variantId: string; quantity: number }): Promise<Cart> => {
+      if (me) {
+        const { cart: now } = await unwrap(api.GET("/api/v1/cart"));
+        const missing = quantity - quantityIn(now, variantId);
+        const cart = missing > 0 ? (await unwrap(api.POST("/api/v1/cart/items", { body: { variantId, quantity: missing } }))).cart : now;
+        settle(client, [...cartKey, me.id], cart);
+        return cart;
       }
-      client.setQueryData(guestKey(next), cart);
-      writeGuestCart(next);
-      return cart;
+      const inCart = readGuestCart().find((l) => l.variantId === variantId)?.quantity ?? 0;
+      return quantity > inCart ? guestAdd(client, variantId, quantity - inCart) : preview(readGuestCart());
     }
   });
 }

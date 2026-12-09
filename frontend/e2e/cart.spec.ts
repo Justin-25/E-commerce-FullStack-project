@@ -3,6 +3,7 @@ import { expectNoSeriousA11yProblems } from "./a11y";
 import { BEST_SELLERS, DEALS, NOW, variantIdOf } from "./catalogData";
 import { fakeApi, json, user } from "./fakeApi";
 import { FakeCart, fakeCart } from "./fakeCart";
+import { FakeCheckout, fakeCheckout } from "./fakeCheckout";
 import { fakeProduct, PRODUCT } from "./fakeProduct";
 import { fakeWishlist, saved } from "./fakeWishlist";
 
@@ -68,6 +69,7 @@ test("the cart shows Figma's parts with the API's sums, and every link goes wher
   const office = { id: variantIdOf(900), label: "Office", fullName: "Maria Santos", phone: "+639175550142", region: "NCR", province: null, city: "Makati City", barangay: "Bel-Air", street: "9F, 123 Paseo de Roxas", postalCode: "1226", isDefault: true, createdAt: "2026-11-01T00:00:00.000Z" };
   await fakeApi(page, { signedInAs: "CUSTOMER", extra: { "GET /api/v1/addresses": (r) => json(r, 200, { addresses: [office] }) } });
   const cart = await fakeCart(page);
+  await fakeCheckout(page, cart, new FakeCheckout(cart, () => NOW.getTime()));
   seed(cart, [
     [variantIdOf(5), 1],
     [BLACK, 1],
@@ -127,13 +129,11 @@ test("the cart shows Figma's parts with the API's sums, and every link goes wher
   await expectNoSideways(page);
   await expectNoSeriousA11yProblems(page, "cart");
 
-  // Checkout arrives in F4b: for now the shared Modal says so, with one button.
+  // Checkout (F4b: checkout.spec.ts) opens with this cart.
   await checkout(page, info).click();
-  const dialog = page.getByRole("dialog", { name: "Checkout is coming next" });
-  await expect(dialog).toBeVisible();
-  await expect(dialog.getByRole("button")).toHaveText(["", "OK"]); // the close icon and OK
-  await dialog.getByRole("button", { name: "OK" }).click();
-  await expect(dialog).toBeHidden();
+  await expect(page).toHaveURL(/\/checkout$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Checkout");
+  await expect(page.getByText("₱13,445", { exact: true }).filter({ visible: true }).first()).toBeVisible();
 });
 
 test("quantities, removing, and lines that need attention before checkout", async ({ page }, info) => {
@@ -192,6 +192,7 @@ test("quantities, removing, and lines that need attention before checkout", asyn
 test("a guest adds from cards and the Product page, changes the cart, then signs in to check out (the cart moves to the account)", async ({ page }, info) => {
   await fakeProduct(page, { extra: signInLater() });
   const cart = await fakeCart(page);
+  await fakeCheckout(page, cart);
   await page.goto("/");
 
   // A one-option card adds at once: "Added", the count goes up, and it's kept in the browser (the API only shows it).
@@ -246,18 +247,18 @@ test("a guest adds from cards and the Product page, changes the cart, then signs
   expect(cart.calls.filter((c) => !c.startsWith("GET"))).toEqual([]); // a guest's cart is never written to the API
   await expectNoSeriousA11yProblems(page, "guest cart");
 
-  // Checkout needs an account: sign in, come back, and the browser's cart joins the account's (once).
+  // Checkout needs an account: sign in, go on to checkout, and the browser's cart joins the account's (once).
   if (!phone(info)) {
     await main(page).getByRole("button", { name: `Save for later: ${BACKPACK.title} (Standard)` }).click();
     await expect(page).toHaveURL(/\/sign-in\?next=%2Fcart$/);
     await page.goBack();
   }
   await checkout(page, info).click();
-  await expect(page).toHaveURL(/\/sign-in\?next=%2Fcart$/);
+  await expect(page).toHaveURL(/\/sign-in\?next=%2Fcheckout$/);
   await signIn(page);
-  await expect(page).toHaveURL(/\/cart$/);
-  await expect(stepper(page, BACKPACK.title, "Standard").locator("output")).toHaveText("2");
-  await expect(cartLink(page)).toHaveAccessibleName("Cart, 2 items");
+  await expect(page).toHaveURL(/\/checkout$/);
+  // Checkout waits for the merge, then shows the two backpacks (₱4,499 each, free delivery).
+  await expect(main(page).getByRole("button", { name: phone(info) ? "Pay with GCash" : "Pay ₱8,998 with GCash" })).toBeEnabled();
   expect(cart.merges).toEqual([[{ variantId: BACKPACK.onlyVariantId, quantity: 2 }]]);
   expect(cart.lines).toEqual([{ variantId: BACKPACK.onlyVariantId, quantity: 2, priceAtAddCentavos: BACKPACK.priceCentavos }]);
   expect(await guestCart(page)).toBeNull();

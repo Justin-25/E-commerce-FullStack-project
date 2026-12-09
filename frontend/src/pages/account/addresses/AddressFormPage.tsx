@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useId, useState, type FormEvent, type ReactNode } from "react";
-import { Link, useNavigate, useParams } from "react-router";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router";
+import { safeNext } from "@/auth/authUtils";
 import { ApiError, api, unwrap } from "@/api/client";
 import { Icon } from "@/components/icons/Icon";
 import { Button, ButtonLink } from "@/components/ui/Button";
@@ -14,14 +15,22 @@ import { addressesKey, PHONE_BAR, useAddresses } from "./addressesApi";
 import { emptyForm, formFrom, hasProvince, REGIONS, toInput, validate, type Address, type AddressErrors, type AddressForm, type FieldName } from "./addressUtils";
 
 const LIST = "/account/addresses";
+/** Where the form goes back to: the list, or the page that sent the shopper here (`?next=/checkout`: "Add a new address" at checkout). */
+function useBack() {
+  const [params] = useSearchParams();
+  const to = safeNext(params.get("next"), LIST);
+  return { to, label: to.startsWith("/checkout") ? "Checkout" : "Addresses" };
+}
 
 /**
  * /account/addresses/new and /account/addresses/{id}/edit (Figma "Add Address", "Edit Address"). Its own page (decided
  * 2026-12-04): room for nine fields, and the phone's Back works. The API's rules are checked first, with its messages,
- * next to each field; whatever the API still refuses lands next to its field too.
+ * next to each field; whatever the API still refuses lands next to its field too. From checkout (`?next=/checkout`),
+ * saving goes back there with the new address chosen.
  */
 export default function AddressFormPage() {
   const { id } = useParams();
+  const back = useBack();
   const list = useAddresses();
   const editing = id ? list.data?.find((a) => a.id === id) : undefined;
 
@@ -32,8 +41,8 @@ export default function AddressFormPage() {
       <Frame title="Edit address">
         <div className="flex flex-col items-start gap-3 rounded-xl border border-border-default bg-bg-page p-6">
           <p className="type-body-s text-text-secondary">This address doesn't exist anymore. It may have been removed in another tab.</p>
-          <ButtonLink to={LIST} variant="outline" size="s">
-            Back to addresses
+          <ButtonLink to={back.to} variant="outline" size="s">
+            Back to {back.label.toLowerCase()}
           </ButtonLink>
         </div>
       </Frame>
@@ -44,14 +53,15 @@ export default function AddressFormPage() {
 }
 
 function Frame({ title, children }: { title: string; children?: ReactNode }) {
+  const back = useBack();
   return (
     <>
       <title>{`${title} · Vendora`}</title>
       {/* Phones: the back arrow beside the title, like the list and Sign-in & security; desktop: "‹ Addresses" above it (Figma). */}
       <div className="flex items-center gap-1 lg:flex-col lg:items-start lg:gap-3">
-        <Link to={LIST} className="flex shrink-0 items-center gap-1.5 rounded-md type-label-s text-text-primary hover:underline max-lg:-ml-2.5 max-lg:size-10 max-lg:justify-center max-lg:rounded-full max-lg:hover:bg-bg-muted" aria-label="Back to Addresses">
+        <Link to={back.to} className="flex shrink-0 items-center gap-1.5 rounded-md type-label-s text-text-primary hover:underline max-lg:-ml-2.5 max-lg:size-10 max-lg:justify-center max-lg:rounded-full max-lg:hover:bg-bg-muted" aria-label={`Back to ${back.label}`}>
           <Icon name="chevron-left" size={16} className="max-lg:size-5" />
-          <span className="max-lg:hidden">Addresses</span>
+          <span className="max-lg:hidden">{back.label}</span>
         </Link>
         <div className="flex flex-col gap-1">
           <h1 className="type-heading-h4 text-text-primary lg:type-heading-h1">{title}</h1>
@@ -66,6 +76,7 @@ function Frame({ title, children }: { title: string; children?: ReactNode }) {
 function AddressEditor({ address, firstAddress }: { address: Address | undefined; firstAddress: boolean }) {
   const client = useQueryClient();
   const navigate = useNavigate();
+  const back = useBack();
   const formId = useId();
   const [form, setForm] = useState<AddressForm>(() => (address ? formFrom(address) : emptyForm));
   const [isDefault, setIsDefault] = useState(false);
@@ -79,9 +90,10 @@ function AddressEditor({ address, firstAddress }: { address: Address | undefined
         ? unwrap(api.PUT("/api/v1/addresses/{id}", { params: { path: { id: address.id } }, body }))
         : unwrap(api.POST("/api/v1/addresses", { body: { ...body, isDefault } }));
     },
-    onSuccess: async () => {
+    onSuccess: async ({ address: saved }) => {
       await client.invalidateQueries({ queryKey: addressesKey });
-      void navigate(LIST);
+      // Back at checkout, the address just saved is the one used.
+      void navigate(back.to, back.to === LIST ? undefined : { state: { addressId: saved.id } });
     },
     onError: (err) => {
       if (err instanceof ApiError && err.fields.length) {
@@ -153,7 +165,7 @@ function AddressEditor({ address, firstAddress }: { address: Address | undefined
         {/* The first address is the default anyway (the API decides that). */}
         {!address && !firstAddress && <Checkbox label="Use as my default address" checked={isDefault} onChange={(e) => setIsDefault(e.target.checked)} />}
         <div className="flex justify-end gap-3 max-lg:hidden">
-          <ButtonLink to={LIST} variant="outline">
+          <ButtonLink to={back.to} variant="outline">
             Cancel
           </ButtonLink>
           <Button type="submit" variant="primary" busy={save.isPending}>

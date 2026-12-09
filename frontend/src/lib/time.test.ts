@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatDate, formatLastActive, formatWhen } from "./time";
+import { formatArrival, formatDate, formatDateTime, formatLastActive, formatWhen } from "./time";
 
 // Built from local parts, so the tests pass in any time zone.
 const at = (y: number, m: number, d: number, h = 12, min = 0) => new Date(y, m - 1, d, h, min);
@@ -27,5 +27,16 @@ describe("formatLastActive", () => {
     expect(formatLastActive(ago(24), now.getTime())).toBe("1 day ago");
     expect(formatLastActive(ago(24 * 3), now.getTime())).toBe("3 days ago");
     expect(formatLastActive(at(2026, 9, 2).toISOString(), now.getTime())).toBe("Sep 2, 2026");
+  });
+});
+
+describe("formatArrival / formatDateTime", () => {
+  it("gives the delivery window, or one day when it's a single day", () => {
+    expect(formatArrival(at(2026, 11, 24).toISOString(), at(2026, 11, 27).toISOString())).toBe("Arrives Nov 24 – Nov 27");
+    expect(formatArrival(at(2026, 12, 30).toISOString(), at(2027, 1, 2).toISOString())).toBe("Arrives Dec 30 – Jan 2");
+    expect(formatArrival(at(2026, 12, 10, 9).toISOString(), at(2026, 12, 10, 18).toISOString())).toBe("Arrives Dec 10");
+  });
+  it("writes a payment's date and time like a receipt", () => {
+    expect(formatDateTime(at(2026, 11, 17, 14, 41).toISOString())).toBe("Nov 17, 2026, 2:41 PM");
   });
 });

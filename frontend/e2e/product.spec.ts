@@ -57,10 +57,10 @@ test("the product page shows Figma's parts, every link goes where it says, and i
   await expect(seller.getByText("★ 4.9 · 98% positive · Ships from Manila")).toBeVisible();
   await expect(seller.getByRole("link", { name: "Visit store" })).toHaveAttribute("href", "/stores/soundcraft-audio");
 
-  // The buy row (F4a): Add to cart for this product (desktops with the quantity, phones in the bar); Buy now comes with checkout (F4b).
+  // The buy row (Figma): Add to cart and Buy now (desktops with the quantity, phones in the bar). Buy now: checkout.spec.ts.
   await expect(main(page).getByRole("button", { name: `Add to cart: ${PRODUCT.title}` })).toBeVisible();
   await expect(main(page).getByRole("group", { name: `Quantity of ${PRODUCT.title}` })).toHaveCount(phone(info) ? 0 : 1);
-  await expect(main(page).getByRole("button", { name: /buy now/i })).toHaveCount(0);
+  await expect(main(page).getByRole("button", { name: "Buy now", exact: true })).toBeVisible();
 
   // Customers also bought: five on desktop, all of them in a row that scrolls on phones; See all opens the category.
   const related = main(page).getByRole("region", { name: "Customers also bought" });

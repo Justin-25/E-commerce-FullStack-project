@@ -89,7 +89,7 @@ const routes: RouteObject[] = [
             <CheckoutLayout />
           </RequireAuth>
         ),
-        children: [page("/checkout", "Checkout", "F4"), page("/checkout/payment", "Payment", "F4")]
+        children: [lazyPage("/checkout", () => import("@/pages/checkout/CheckoutPage")), lazyPage("/checkout/payment", () => import("@/pages/checkout/PaymentPage"))]
       },
       {
         element: (

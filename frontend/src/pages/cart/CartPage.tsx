@@ -1,9 +1,7 @@
-import { useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
 import { useNavigate } from "react-router";
 import { withNext } from "@/auth/authUtils";
 import { useMe } from "@/auth/session";
-import { mergeNoticeKey, useMergeNotice, type MergeNotice } from "@/cart/mergeNotice";
+import { MergeNoticeAlert } from "@/cart/MergeNoticeAlert";
 import { EMPTY_CART, useCart, type Cart } from "@/cart/useCart";
 import { ProductCard } from "@/components/catalog/ProductCard";
 import { SectionHeader } from "@/components/catalog/CatalogParts";
@@ -11,7 +9,6 @@ import { Icon } from "@/components/icons/Icon";
 import { CONTAINER } from "@/components/layout/links";
 import { Alert } from "@/components/ui/Alert";
 import { Button, ButtonLink } from "@/components/ui/Button";
-import { Modal } from "@/components/ui/Modal";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { cn } from "@/lib/cn";
 import { peso } from "@/lib/money";
@@ -119,7 +116,6 @@ function CartView({ cart, desktop }: { cart: Cart; desktop: boolean }) {
           </div>
         </div>
       )}
-      {checkout.notice}
     </>
   );
 }
@@ -134,52 +130,14 @@ function CheckoutBlocked({ cart }: { cart: Cart }) {
   );
 }
 
-/**
- * "Proceed to checkout" until the Checkout page arrives (F4b, decided for F4a): signed out → sign in, then back here;
- * signed in → the shared Modal says checkout comes in the next update.
- */
+/** "Proceed to checkout": signed out, checkout's sign-in guard asks first and comes back to checkout afterwards. */
 function useCheckout(cart: Cart) {
-  const me = useMe().data;
   const navigate = useNavigate();
-  const [open, setOpen] = useState(false);
   return {
     start: () => {
-      if (!cart.summary.canCheckout) return;
-      if (!me) return void navigate(withNext("/sign-in", "/cart"));
-      setOpen(true);
-    },
-    notice: (
-      <Modal
-        open={open}
-        onOpenChange={setOpen}
-        icon="lock"
-        title="Checkout is coming next"
-        description="Paying for your cart arrives in the next update of Vendora. Your cart is saved to your account, so nothing is lost."
-      />
-    )
+      if (cart.summary.canCheckout) void navigate("/checkout");
+    }
   };
-}
-
-/** Items from before signing in that couldn't all be added (sold out, no longer sold, or fewer left). Once, dismissible. */
-function MergeNoticeAlert() {
-  const notice = useMergeNotice().data;
-  const client = useQueryClient();
-  if (!notice) return null;
-  return (
-    <Alert
-      tone="info"
-      role="status"
-      title="We updated your cart"
-      action={
-        <Button variant="ghost" size="s" onClick={() => client.setQueryData<MergeNotice>(mergeNoticeKey, () => null)}>
-          OK
-        </Button>
-      }
-    >
-      {notice.changed === 1 ? "1 item from before you signed in" : `${notice.changed} items from before you signed in`} couldn't be added as they were (sold out, no
-      longer sold, or fewer left).
-    </Alert>
-  );
 }
 
 const BASED_ON = { cart: "Based on your cart", you: "Picked for you", popular: "Popular right now" } as const;

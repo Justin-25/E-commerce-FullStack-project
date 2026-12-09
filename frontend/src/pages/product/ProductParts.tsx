@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { useAssistant } from "@/app/assistantContext";
 import { AddToCartButton } from "@/cart/AddToCartButton";
+import { BuyNowButton } from "@/cart/BuyNowButton";
 import { CART_MAX_QUANTITY } from "@/cart/guestCart";
 import { useToggleWishlist, useWishlistIds } from "@/catalog/useWishlist";
 import { Icon } from "@/components/icons/Icon";
@@ -106,9 +107,9 @@ export function StockLine({ variant }: { variant: Variant }) {
 }
 
 /**
- * Figma's buy box. Desktop: under the stock line, the quantity (− 1 +, 48 tall here) and Add to cart. Phones and
- * tablets: Add to cart in a bar kept above the tab bar (Figma draws it at the bottom of the phone page). "Buy now"
- * comes with checkout (F4b). Keyed by the option where it's used, so choosing another option starts again at 1.
+ * Figma's buy box. Desktop: under the stock line, the quantity (− 1 +, 48 tall here), Add to cart and Buy now. Phones
+ * and tablets: both buttons in a bar kept above the tab bar (Figma draws it at the bottom of the phone page). Keyed by
+ * the option where it's used, so choosing another option starts again at 1.
  */
 export function BuyBox({ product, variant, desktop }: { product: Product; variant: Variant; desktop: boolean }) {
   const [quantity, setQuantity] = useState(1);
@@ -119,11 +120,13 @@ export function BuyBox({ product, variant, desktop }: { product: Product; varian
       <div className="flex items-start gap-3">
         <QuantityStepper value={Math.min(quantity, max)} onChange={setQuantity} max={max} disabled={soldOut} label={`Quantity of ${product.title}`} className="h-12" />
         <AddToCartButton variantId={variant.id} quantity={Math.min(quantity, max)} title={product.title} size="l" disabled={soldOut} className="flex-1" />
+        <BuyNowButton variantId={variant.id} quantity={Math.min(quantity, max)} size="l" disabled={soldOut} className="flex-1" />
       </div>
     );
   return (
-    <div className={PHONE_BAR}>
-      <AddToCartButton variantId={variant.id} title={product.title} size="l" icon="cart" disabled={soldOut} />
+    <div className={cn(PHONE_BAR, "flex items-start gap-3")}>
+      <AddToCartButton variantId={variant.id} title={product.title} size="l" icon="cart" disabled={soldOut} className="min-w-0 flex-1" />
+      <BuyNowButton variantId={variant.id} size="l" disabled={soldOut} className="min-w-0 flex-1" />
     </div>
   );
 }
