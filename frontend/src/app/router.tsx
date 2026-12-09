@@ -55,8 +55,7 @@ const routes: RouteObject[] = [
                 element: <AccountLayout />,
                 children: [
                   lazyPage("/wishlist", () => import("@/pages/wishlist/WishlistPage")),
-                  page("/orders", "Your orders", "F4"),
-                  page("/orders/:ref", "Order", "F4"),
+                  lazyPage("/orders", () => import("@/pages/orders/OrdersPage")),
                   lazyPage("/account", () => import("@/pages/account/AccountPage")),
                   lazyPage("/account/security", () => import("@/pages/account/security/SecurityPage")),
                   lazyPage("/account/security/two-step", () => import("@/pages/account/security/TwoStepPage")),
@@ -64,7 +63,9 @@ const routes: RouteObject[] = [
                   lazyPage("/account/addresses/new", () => import("@/pages/account/addresses/AddressFormPage")),
                   lazyPage("/account/addresses/:id/edit", () => import("@/pages/account/addresses/AddressFormPage"))
                 ]
-              }
+              },
+              // Figma's Order Tracking is a full-width page (no account menu beside it).
+              lazyPage("/orders/:ref", () => import("@/pages/orders/OrderPage"))
             ]
           },
           { path: "*", element: <NotFoundPage /> }

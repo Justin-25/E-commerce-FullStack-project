@@ -30,7 +30,7 @@ export const json = (route: Route, status: number, body: unknown) => route.fulfi
 /**
  * Fakes the API inside the browser: GET /auth/me answers as `signedInAs` (or 401 when signed out), GET /auth/csrf gives a
  * token, GET /categories gives four categories, GET /home the Home page (catalogData.ts) and, signed in, an empty
- * wishlist (price-drop emails on), an empty cart (and its checkout) and no addresses; anything else not given in `extra` is a 404, so a test can't reach a real server by accident.
+ * wishlist (price-drop emails on), an empty cart (and its checkout), no addresses and no orders; anything else not given in `extra` is a 404, so a test can't reach a real server by accident.
  */
 export async function fakeApi(page: Page, { signedInAs = null as Role | null, extra = {} as Record<string, (route: Route) => unknown> } = {}) {
   const calls: string[] = [];
@@ -51,6 +51,9 @@ export async function fakeApi(page: Page, { signedInAs = null as Role | null, ex
     // The header asks for these on every page once signed in (cart count, "Deliver to"): empty unless a test fakes them.
     if (path === "/api/v1/cart" && req.method() === "GET" && signedInAs) return json(route, 200, { cart: EMPTY_CART });
     if (path === "/api/v1/addresses" && req.method() === "GET" && signedInAs) return json(route, 200, { addresses: [] });
+    // No orders yet (a test with orders fakes them: fakeOrders.ts).
+    if (path === "/api/v1/orders" && req.method() === "GET" && signedInAs)
+      return json(route, 200, { items: [], counts: { all: 0, toShip: 0, onTheWay: 0, delivered: 0 }, page: 1, pageSize: 10, totalItems: 0, totalPages: 0 });
     // Checkout with that empty cart (a test with a cart fakes checkout itself: fakeCheckout.ts).
     if (path === "/api/v1/checkout/summary" && req.method() === "POST" && signedInAs)
       return json(route, 200, { packages: [], address: null, paymentMethods: [], totals: { subtotalCentavos: 0, deliveryCentavos: 0, discountCentavos: 0, totalCentavos: 0, savingsCentavos: 0 }, canPlaceOrder: false, blockers: ["cart_empty", "no_address"] });

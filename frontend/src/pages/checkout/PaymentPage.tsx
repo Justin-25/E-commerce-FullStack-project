@@ -21,6 +21,7 @@ import { formatArrival, formatDateTime } from "@/lib/time";
 import { useCountdown } from "@/lib/useCountdown";
 import { DESKTOP, useMediaQuery } from "@/lib/useMediaQuery";
 import { formatPhone } from "@/pages/account/addresses/addressUtils";
+import { METHOD_ICON, PACKAGE_STATUS } from "@/pages/orders/ordersState";
 import {
   COD_LIMIT_CENTAVOS,
   goPay,
@@ -315,18 +316,6 @@ function PayAgain({ order, failed, desktop, heading }: { order: Order; failed: b
   );
 }
 
-const STATUS: Record<NonNullable<OrderPackage["status"]>, string> = {
-  AWAITING_PAYMENT: "Awaiting payment",
-  PREPARING: "Preparing",
-  SHIPPED: "Shipped",
-  DELIVERED: "Delivered",
-  CANCELLED: "Cancelled",
-  RETURN_REQUESTED: "Return requested",
-  RETURNED: "Returned"
-};
-
-const METHOD_ICON: Record<PaymentMethod, IconName> = { GCASH: "wallet", MAYA: "wallet", CARD: "credit-card", COD: "banknote" };
-
 type OrderAddress = { fullName: string; phone: string; street: string; barangay: string; city: string; province: string | null; postalCode: string };
 
 /** Figma "Order Confirmation": the receipt, the packages on their way, payment and address; Track my order. */
@@ -422,7 +411,7 @@ function Shipment({ pkg }: { pkg: OrderPackage }) {
       <div className="flex items-center gap-2">
         <Icon name="store" size={16} className="shrink-0 text-icon-primary" />
         <h3 className="min-w-0 flex-1 type-label-m text-text-primary">{pkg.store?.name}</h3>
-        {pkg.status && <Badge>{STATUS[pkg.status]}</Badge>}
+        {pkg.status && <Badge>{PACKAGE_STATUS[pkg.status].label}</Badge>}
       </div>
       <ul className="flex flex-col gap-3">
         {(pkg.items ?? []).map((i) => (

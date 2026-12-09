@@ -37,7 +37,7 @@ test.describe("routes and guards (F1a)", () => {
     await fakeApi(page, { signedInAs: "ADMIN" });
     for (const [path, heading] of [
       ["/products/0193b2c4-0000-7000-8000-000000000123", "We couldn't find that product"], // the fake API has no such product
-      ["/orders/VD-21458", "Order"],
+      ["/orders/VD-21458", "We couldn't find this order"], // the fake API has no orders
       ["/reset-password", "Create a new password"],
       ["/checkout/payment", "We couldn't find this order"], // the link without its order
       ["/admin/approvals/0193b2c4-0000-7000-8000-000000000777", "Application"],
@@ -57,8 +57,8 @@ test.describe("routes and guards (F1a)", () => {
 
   test("no serious accessibility problems on a page still to come (axe)", async ({ page }) => {
     await fakeApi(page, { signedInAs: "CUSTOMER" });
-    await page.goto("/orders");
-    await expect(page.getByRole("heading", { name: "Your orders" })).toBeVisible();
-    await expectNoSeriousA11yProblems(page, "orders placeholder");
+    await page.goto("/seller/onboarding");
+    await expect(page.getByRole("heading", { name: "Open your store" })).toBeVisible();
+    await expectNoSeriousA11yProblems(page, "onboarding placeholder");
   });
 });

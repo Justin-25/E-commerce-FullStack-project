@@ -35,6 +35,18 @@ export function formatArrival(earliest: string, latest: string): string {
   return from === to ? `Arrives ${from}` : `Arrives ${from} – ${to}`;
 }
 
+/** "Nov 2": a day this year ("Delivered Nov 2", "we'll confirm it automatically on Nov 21"), with the year otherwise. */
+export function formatDay(iso: string, now = new Date()): string {
+  const date = new Date(iso);
+  return new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", ...(date.getFullYear() === now.getFullYear() ? {} : { year: "numeric" }) }).format(date);
+}
+
+/** "3:41 PM" */
+export const formatTime = (iso: string): string => plain(new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit" }).format(new Date(iso)));
+
+/** "Nov 15, 9:12 AM": a step on an order's timeline (with the year when it's not this one). */
+export const formatDayTime = (iso: string, now = new Date()): string => `${formatDay(iso, now)}, ${formatTime(iso)}`;
+
 /** "Dec 9, 2026, 2:41 PM": when a payment was made (the receipt's wording). */
 export const formatDateTime = (iso: string): string =>
   plain(new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" }).format(new Date(iso)));

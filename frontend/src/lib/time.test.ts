@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatArrival, formatDate, formatDateTime, formatLastActive, formatWhen } from "./time";
+import { formatArrival, formatDate, formatDateTime, formatDay, formatDayTime, formatLastActive, formatTime, formatWhen } from "./time";
 
 // Built from local parts, so the tests pass in any time zone.
 const at = (y: number, m: number, d: number, h = 12, min = 0) => new Date(y, m - 1, d, h, min);
@@ -38,5 +38,15 @@ describe("formatArrival / formatDateTime", () => {
   });
   it("writes a payment's date and time like a receipt", () => {
     expect(formatDateTime(at(2026, 11, 17, 14, 41).toISOString())).toBe("Nov 17, 2026, 2:41 PM");
+  });
+});
+
+describe("formatDay / formatTime / formatDayTime", () => {
+  it("leaves the year out when it's this one", () => {
+    expect(formatDay(at(2026, 11, 2).toISOString(), now)).toBe("Nov 2");
+    expect(formatDay(at(2025, 11, 2).toISOString(), now)).toBe("Nov 2, 2025");
+    expect(formatTime(at(2026, 12, 3, 15, 41).toISOString())).toBe("3:41 PM");
+    expect(formatDayTime(at(2026, 11, 15, 9, 12).toISOString(), now)).toBe("Nov 15, 9:12 AM");
+    expect(formatDayTime(at(2025, 11, 15, 21, 5).toISOString(), now)).toBe("Nov 15, 2025, 9:05 PM");
   });
 });
