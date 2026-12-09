@@ -1,14 +1,18 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { useAssistant } from "@/app/assistantContext";
+import { AddToCartButton } from "@/cart/AddToCartButton";
+import { CART_MAX_QUANTITY } from "@/cart/guestCart";
 import { useToggleWishlist, useWishlistIds } from "@/catalog/useWishlist";
 import { Icon } from "@/components/icons/Icon";
 import { Avatar } from "@/components/ui/Avatar";
 import { Badge } from "@/components/ui/Badge";
 import { ButtonLink } from "@/components/ui/Button";
 import { Chip } from "@/components/ui/Chip";
+import { QuantityStepper } from "@/components/ui/QuantityStepper";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { cn } from "@/lib/cn";
+import { PHONE_BAR } from "@/pages/account/addresses/addressesApi";
 import { peso } from "@/lib/money";
 import { useCountdown } from "@/lib/useCountdown";
 import { clockText, deliveryRows, sellerLine, stockLine, type Product, type Variant } from "./productState";
@@ -98,6 +102,29 @@ export function StockLine({ variant }: { variant: Variant }) {
   const stock = stockLine(variant);
   return (
     <p className={cn("type-label-m", stock.tone === "success" ? "text-text-success" : stock.tone === "warning" ? "text-text-warning" : "text-text-muted")}>{stock.text}</p>
+  );
+}
+
+/**
+ * Figma's buy box. Desktop: under the stock line, the quantity (− 1 +, 48 tall here) and Add to cart. Phones and
+ * tablets: Add to cart in a bar kept above the tab bar (Figma draws it at the bottom of the phone page). "Buy now"
+ * comes with checkout (F4b). Keyed by the option where it's used, so choosing another option starts again at 1.
+ */
+export function BuyBox({ product, variant, desktop }: { product: Product; variant: Variant; desktop: boolean }) {
+  const [quantity, setQuantity] = useState(1);
+  const soldOut = variant.stock.status === "out_of_stock";
+  const max = variant.stock.status === "low_stock" && variant.stock.left ? variant.stock.left : CART_MAX_QUANTITY;
+  if (desktop)
+    return (
+      <div className="flex items-start gap-3">
+        <QuantityStepper value={Math.min(quantity, max)} onChange={setQuantity} max={max} disabled={soldOut} label={`Quantity of ${product.title}`} className="h-12" />
+        <AddToCartButton variantId={variant.id} quantity={Math.min(quantity, max)} title={product.title} size="l" disabled={soldOut} className="flex-1" />
+      </div>
+    );
+  return (
+    <div className={PHONE_BAR}>
+      <AddToCartButton variantId={variant.id} title={product.title} size="l" icon="cart" disabled={soldOut} />
+    </div>
   );
 }
 

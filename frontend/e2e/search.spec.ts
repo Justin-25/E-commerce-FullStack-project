@@ -38,7 +38,7 @@ test("searching from the header: Figma's results page, its count, the cards and 
   }
   const first = cards(page).first();
   await expect(first.getByRole("link", { name: expected[0]!.title })).toHaveAttribute("href", `/products/${expected[0]!.id}`);
-  await expect(first.getByRole("button", { name: /add to cart/i })).toHaveCount(0); // with the cart, in F4
+  await expect(first.getByRole("button", { name: `Add to cart: ${expected[0]!.title}` })).toBeVisible(); // one option: adds at once (F4a)
   // The one query sent: the words, the default sort, page 1 of 24.
   expect(calls).toEqual([{ q: "aurasound", sort: "featured", page: "1", pageSize: "24" }]);
 
@@ -298,8 +298,9 @@ test("a ticked seller with nothing for these words keeps its real name in the li
   await expect(ticked).toBeChecked();
   await expect(chipsRow(page).getByRole("button", { name: "Remove filter: Hearth & Home" })).toBeVisible();
   await expect(page.getByText(/Hearth Home/)).toHaveCount(0);
-  // Unticking it brings the serums back.
-  await ticked.uncheck();
+  // Unticking it brings the serums back. A click, not uncheck(): uncheck() reads the box again afterwards, but with no
+  // serums Hearth & Home leaves the list as soon as the results arrive (so it sometimes waited for a box that was gone).
+  await ticked.click();
   await expect(page).toHaveURL(/\/search\?q=serum$/);
   await expect(cards(page).first()).toContainText("Serum");
 });

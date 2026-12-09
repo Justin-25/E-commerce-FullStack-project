@@ -2,9 +2,11 @@
 // demo photos the website really serves (/images/products/*.webp), so screenshots show the real thing.
 
 const id = (n: number) => `0193c0de-0000-7000-8000-${String(n).padStart(12, "0")}`;
+/** The option of a one-option product (what its card adds to the cart). */
+export const variantIdOf = (n: number) => `0193c0de-0000-7000-9000-${String(n).padStart(12, "0")}`;
 type Badges = { deal?: boolean; bestseller?: boolean; new?: boolean };
 
-export function card(n: number, title: string, store: [name: string, slug: string], photo: string, price: number, compareAt: number | null, rating: [number, number], extra: { badges?: Badges; freeDelivery?: boolean; inStock?: boolean; saleEndsAt?: string | null } = {}) {
+export function card(n: number, title: string, store: [name: string, slug: string], photo: string, price: number, compareAt: number | null, rating: [number, number], extra: { badges?: Badges; freeDelivery?: boolean; inStock?: boolean; saleEndsAt?: string | null; severalOptions?: boolean } = {}) {
   return {
     id: id(n),
     slug: title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""),
@@ -21,7 +23,8 @@ export function card(n: number, title: string, store: [name: string, slug: strin
     inStock: extra.inStock ?? true,
     stockLeft: null,
     freeDelivery: extra.freeDelivery ?? price >= 999,
-    badges: { deal: compareAt !== null, bestseller: false, new: false, ...extra.badges }
+    badges: { deal: compareAt !== null, bestseller: false, new: false, ...extra.badges },
+    onlyVariantId: extra.severalOptions ? null : variantIdOf(n)
   };
 }
 
@@ -38,7 +41,7 @@ export const NOW = new Date("2026-12-05T02:00:00.000Z");
 export const DEALS_END = new Date(NOW.getTime() + (8 * 3600 + 42 * 60 + 19) * 1000).toISOString();
 
 export const DEALS = [
-  card(1, "AuraSound Pro Wireless Noise-Cancelling Headphones", SOUND, "headphones", 7499, 9999, [4.7, 2341], { saleEndsAt: DEALS_END }),
+  card(1, "AuraSound Pro Wireless Noise-Cancelling Headphones", SOUND, "headphones", 7499, 9999, [4.7, 2341], { saleEndsAt: DEALS_END, severalOptions: true }),
   card(2, "Pulse Fit Smartwatch Series 5 · 41mm Sage Band", NOVA, "smartwatch", 6499, 8999, [4.6, 1128]),
   card(3, "Stride Air Knit Running Shoes, Lightweight", PEAK, "sneakers", 3399, 4699, [4.8, 3902]),
   card(4, "Clay & Linen Ceramic Table Lamp", HEARTH, "table-lamp", 2699, 3599, [4.5, 412]),

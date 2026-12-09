@@ -6,8 +6,9 @@ import type { Address } from "./addressUtils";
 export const addressesKey = ["addresses"] as const;
 export const MAX_ADDRESSES = 10;
 
-export function useAddresses() {
-  return useQuery({ queryKey: addressesKey, queryFn: async (): Promise<Address[]> => (await unwrap(api.GET("/api/v1/addresses"))).addresses });
+/** `enabled: false` for signed-out visitors (the header's "Deliver to" asks only when someone is signed in). */
+export function useAddresses({ enabled = true }: { enabled?: boolean } = {}) {
+  return useQuery({ queryKey: addressesKey, enabled, queryFn: async (): Promise<Address[]> => (await unwrap(api.GET("/api/v1/addresses"))).addresses });
 }
 
 /** Above the phone tab bar (StoreLayout keeps the same space for it); in the page from 1024px. */

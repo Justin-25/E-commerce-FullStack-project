@@ -16,7 +16,7 @@ import { DESKTOP, useMediaQuery } from "@/lib/useMediaQuery";
 import { NotFoundView } from "@/pages/NotFoundPage";
 import { Gallery } from "./Gallery";
 import { useProduct, useRelated } from "./productApi";
-import { AboutItem, AskAboutProduct, DeliveryBox, Fold, PriceBlock, ProductLoading, SaveButton, SellerCard, ShareButton, SpecsTable, StockLine, StoreLink, VariantPicker } from "./ProductParts";
+import { AboutItem, AskAboutProduct, BuyBox, DeliveryBox, Fold, PriceBlock, ProductLoading, SaveButton, SellerCard, ShareButton, SpecsTable, StockLine, StoreLink, VariantPicker } from "./ProductParts";
 import { descriptionLines, isProductId, pickVariant, SOLD_LINE, type Product } from "./productState";
 import { AllReviews, OverviewReviews, OverviewSummary } from "./Reviews";
 import { ReportListing } from "./ReportListing";
@@ -26,7 +26,7 @@ const count = new Intl.NumberFormat("en-PH");
 /**
  * /products/:id (Figma "Product Detail": desktop 1440, phone 390). One GET /products/{id} for the page, then the reviews
  * and "Customers also bought" on their own. The option shown is in the address (?variant=), so a shared link opens the
- * same one. Add to cart, Buy now and the quantity come with the cart (F4).
+ * same one. Add to cart and the quantity are in BuyBox (F4a); Buy now comes with checkout (F4b).
  */
 export default function ProductPage() {
   const { id = "" } = useParams();
@@ -122,6 +122,7 @@ function ProductView({ product, onDealEnd }: { product: Product; onDealEnd: () =
           <PriceBlock variant={variant} onDealEnd={dealEnd} />
           <VariantPicker product={product} variant={variant} onPick={pick} />
           <StockLine variant={variant} />
+          {desktop && <BuyBox key={variant.id} product={product} variant={variant} desktop />}
           <DeliveryBox product={product} variant={variant} desktop={desktop} />
           <SellerCard store={product.store}>
             <ReportListing product={product} />
@@ -198,6 +199,8 @@ function ProductView({ product, onDealEnd }: { product: Product; onDealEnd: () =
       </Reveal>
 
       <Related product={product} desktop={desktop} />
+      {/* Last on the page, so the bar stays at the bottom of the screen all the way down (phones and tablets). */}
+      {!desktop && <BuyBox key={variant.id} product={product} variant={variant} desktop={false} />}
     </>
   );
 }

@@ -41,7 +41,7 @@ const routes: RouteObject[] = [
           lazyPage("/search", () => import("@/pages/search/SearchPage")),
           lazyPage("/products/:id", () => import("@/pages/product/ProductPage")),
           lazyPage("/stores/:slug", () => import("@/pages/store/StorePage")),
-          page("/cart", "Cart", "F4"),
+          lazyPage("/cart", () => import("@/pages/cart/CartPage")),
           // From price-drop emails, signed in or not.
           lazyPage("/unsubscribe", () => import("@/pages/UnsubscribePage")),
           // Real pages (Google needs both to publish "Continue with Google"); loaded only when opened.

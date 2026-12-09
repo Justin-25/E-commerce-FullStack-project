@@ -33,7 +33,8 @@ function item(n: number, { drop, ends = null, available = true }: { drop?: [numb
           inStock: true,
           stockLeft: null,
           freeDelivery: false,
-          badges: { deal: ends !== null, bestseller: false, new: false }
+          badges: { deal: ends !== null, bestseller: false, new: false },
+          onlyVariantId: null
         }
       : null,
     priceDrop: drop ? { wasCentavos: drop[0] * 100, nowCentavos: drop[1] * 100, savingsCentavos: (drop[0] - drop[1]) * 100, savingsPercent: Math.round((1 - drop[1] / drop[0]) * 100) } : null

@@ -40,7 +40,9 @@ test("Home shows the API's sections with Figma's content, and every link goes wh
   await page.clock.resume(); // from here time runs normally (the accessibility check needs timers too)
   await expect(visibleCards(page, "Today's deals")).toHaveCount(phone(info) ? DEALS.length : 5);
   const first = visibleCards(page, "Today's deals").first();
-  await expect(first.getByRole("link", { name: DEALS[0]!.title })).toHaveAttribute("href", `/products/${DEALS[0]!.id}`);
+  await expect(first.getByRole("link", { name: DEALS[0]!.title, exact: true })).toHaveAttribute("href", `/products/${DEALS[0]!.id}`);
+  // Its cart button (F4a): several options, so it opens the product to choose one.
+  await expect(first.getByRole("link", { name: `Choose options: ${DEALS[0]!.title}` })).toHaveAttribute("href", `/products/${DEALS[0]!.id}`);
   await expect(first.getByText("-25%")).toBeVisible();
   await expect(first.getByText("SoundCraft Audio")).toBeVisible();
   await expect(first.getByRole("img", { name: "Rated 4.7 out of 5, 2,341 ratings" })).toBeVisible();

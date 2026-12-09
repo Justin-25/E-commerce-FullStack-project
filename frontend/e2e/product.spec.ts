@@ -15,7 +15,7 @@ const [BLACK, SAND, SILVER] = PRODUCT.variants;
 const reviewCards = (page: Page) => main(page).getByRole("article").filter({ has: page.getByText("Verified purchase") });
 const optionLabel = (page: Page, name: RegExp) => main(page).locator("label").filter({ hasText: name });
 
-test("the product page shows Figma's parts, every link goes where it says, and there are no cart buttons yet", async ({ page }, info) => {
+test("the product page shows Figma's parts, every link goes where it says, and its buy row", async ({ page }, info) => {
   const missing: string[] = [];
   page.on("response", (r) => {
     if (r.url().includes("/images/") && r.status() >= 400) missing.push(r.url());
@@ -56,9 +56,10 @@ test("the product page shows Figma's parts, every link goes where it says, and t
   await expect(seller.getByText("★ 4.9 · 98% positive · Ships from Manila")).toBeVisible();
   await expect(seller.getByRole("link", { name: "Visit store" })).toHaveAttribute("href", "/stores/soundcraft-audio");
 
-  // Add to cart, Buy now and the quantity come with the cart (F4).
-  await expect(main(page).getByRole("button", { name: /add to cart|buy now/i })).toHaveCount(0);
-  await expect(main(page).getByRole("spinbutton")).toHaveCount(0);
+  // The buy row (F4a): Add to cart for this product (desktops with the quantity, phones in the bar); Buy now comes with checkout (F4b).
+  await expect(main(page).getByRole("button", { name: `Add to cart: ${PRODUCT.title}` })).toBeVisible();
+  await expect(main(page).getByRole("group", { name: `Quantity of ${PRODUCT.title}` })).toHaveCount(phone(info) ? 0 : 1);
+  await expect(main(page).getByRole("button", { name: /buy now/i })).toHaveCount(0);
 
   // Customers also bought: five on desktop, all of them in a row that scrolls on phones; See all opens the category.
   const related = main(page).getByRole("region", { name: "Customers also bought" });

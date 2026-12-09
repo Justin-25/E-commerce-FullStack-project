@@ -3258,6 +3258,11 @@ export interface components {
                 bestseller: boolean;
                 new: boolean;
             };
+            /**
+             * Format: uuid
+             * @description The product's only option on sale: the card's Add to cart adds it (POST /cart/items). null when there are several: the card says Choose options and opens the product.
+             */
+            onlyVariantId: string | null;
         };
         CategoryFacet: {
             slug: string;
@@ -3533,8 +3538,8 @@ export interface components {
             maxQuantity: number;
             /** @description "Price changed since you added it". */
             priceChange: {
-                fromCentavos?: number;
-                toCentavos?: number;
+                fromCentavos: number;
+                toCentavos: number;
             } | null;
             /**
              * @description What must be fixed before checkout.
@@ -3957,8 +3962,8 @@ export interface components {
             items: components["schemas"]["ProductCard"][];
             /** @description "See all": search this category (the one most of the cart is in). Null for an empty cart. */
             seeAll: {
-                categorySlug?: string;
-                categoryName?: string;
+                categorySlug: string;
+                categoryName: string;
             } | null;
         };
         UploadedFile: {

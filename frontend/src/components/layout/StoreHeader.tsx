@@ -7,9 +7,11 @@ import { useMe, type User } from "@/auth/session";
 import { Logo } from "@/components/brand/Logo";
 import { Icon } from "@/components/icons/Icon";
 import { IconButton } from "@/components/ui/Button";
+import { useCartCount } from "@/cart/useCart";
 import { useCategories } from "@/catalog/useCategories";
 import { cn } from "@/lib/cn";
-import { CartGlyph, CartLink } from "./CartLink";
+import { useAddresses } from "@/pages/account/addresses/addressesApi";
+import { CartLink } from "./CartLink";
 import { CATEGORY_LINKS, CONTAINER, DEALS_LINK, info } from "./links";
 
 // Figma "Header/Desktop" (1024 px and up) and "Header/Mobile" (phones and tablets, with the bottom tab bar).
@@ -33,13 +35,17 @@ function useSearchSubmit() {
   };
 }
 
-/** Where orders go. The shopper's default address fills this in F4; until then it names the country. */
+/** Where orders go (Figma "Deliver to Manila 1000"): the default address's city and postal code; signed out, or with no address yet, the country. */
 function DeliverTo({ compact = false }: { compact?: boolean }) {
+  const me = useMe().data;
+  const addresses = useAddresses({ enabled: Boolean(me) }).data;
+  const home = me ? (addresses?.find((a) => a.isDefault) ?? addresses?.[0]) : undefined;
+  const place = home ? `${home.city} ${home.postalCode}` : "Philippines";
   if (compact)
     return (
       <p className="flex h-9 items-center gap-1.5 bg-bg-subtle px-4 type-body-xs text-text-secondary">
         <Icon name="map-pin" size={14} className="text-icon-secondary" />
-        Deliver to Philippines
+        Deliver to {place}
       </p>
     );
   return (
@@ -47,7 +53,7 @@ function DeliverTo({ compact = false }: { compact?: boolean }) {
       <Icon name="map-pin" size={20} className="text-icon-primary" />
       <p className="flex flex-col">
         <span className="type-body-xs text-text-muted">Deliver to</span>
-        <span className="type-label-s text-text-primary">Philippines</span>
+        <span className="max-w-32 truncate type-label-s text-text-primary">{place}</span>
       </p>
     </div>
   );
@@ -115,6 +121,7 @@ function DesktopHeader() {
   const { search } = useLocation();
   const signInLink = useSignInLink();
   const me = useMe().data;
+  const cartCount = useCartCount();
   const assistant = useAssistant();
   const work = workLink(me);
   return (
@@ -166,7 +173,7 @@ function DesktopHeader() {
           <Link to="/wishlist" aria-label="Wishlist" title="Wishlist" className="text-icon-primary">
             <Icon name="heart" size={22} />
           </Link>
-          <CartLink withLabel />
+          <CartLink count={cartCount} withLabel />
         </div>
       </div>
       <nav aria-label="Shop by category" className="border-y border-border-default">
@@ -262,6 +269,7 @@ function MobileMenu() {
 
 function MobileHeader() {
   const [params] = useSearchParams();
+  const cartCount = useCartCount();
   const submit = useSearchSubmit();
   const assistant = useAssistant();
   return (
@@ -271,9 +279,7 @@ function MobileHeader() {
         <Logo />
         <span className="flex-1" />
         <IconButton icon="sparkles" label="Ask Vendora AI" variant="ai" onClick={() => assistant.open()} />
-        <Link to="/cart" aria-label="Cart" className="text-icon-primary">
-          <CartGlyph />
-        </Link>
+        <CartLink count={cartCount} />
       </div>
       <form
         key={params.toString()}

@@ -3876,7 +3876,7 @@ components:
 
     ProductCard:
       type: object
-      required: [id, slug, title, store, image, priceCentavos, compareAtCentavos, savingsPercent, saleEndsAt, ratingAvg, ratingCount, soldCount, inStock, stockLeft, freeDelivery, badges]
+      required: [id, slug, title, store, image, priceCentavos, compareAtCentavos, savingsPercent, saleEndsAt, ratingAvg, ratingCount, soldCount, inStock, stockLeft, freeDelivery, badges, onlyVariantId]
       properties:
         id: { type: string, format: uuid }
         slug: { type: string }
@@ -3897,6 +3897,7 @@ components:
           type: object
           required: [deal, bestseller, new]
           properties: { deal: { type: boolean }, bestseller: { type: boolean }, new: { type: boolean } }
+        onlyVariantId: { type: [string, "null"], format: uuid, description: "The product's only option on sale: the card's Add to cart adds it (POST /cart/items). null when there are several: the card says Choose options and opens the product." }
 
     CategoryFacet:
       type: object
@@ -4115,7 +4116,7 @@ components:
             status: { type: string, enum: [in_stock, low_stock, out_of_stock] }
             left: { type: integer, description: Only for low_stock ("Only 3 left"). }
         maxQuantity: { type: integer, description: The most the quantity box allows (what's left, up to 99; 0 when unavailable). }
-        priceChange: { type: [object, "null"], description: '"Price changed since you added it".', properties: { fromCentavos: { type: integer }, toCentavos: { type: integer } } }
+        priceChange: { type: [object, "null"], description: '"Price changed since you added it".', required: [fromCentavos, toCentavos], properties: { fromCentavos: { type: integer }, toCentavos: { type: integer } } }
         issue: { type: [string, "null"], enum: [unavailable, out_of_stock, not_enough_stock, null], description: What must be fixed before checkout. }
     CartGroup:
       type: object
@@ -4430,6 +4431,7 @@ components:
         seeAll:
           type: [object, "null"]
           description: '"See all": search this category (the one most of the cart is in). Null for an empty cart.'
+          required: [categorySlug, categoryName]
           properties: { categorySlug: { type: string }, categoryName: { type: string } }
     UploadedFile:
       type: object

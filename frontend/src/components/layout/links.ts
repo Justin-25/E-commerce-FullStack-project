@@ -105,3 +105,6 @@ export const ACCOUNT_NAV: SideNavItem[] = [
   { label: "Wishlist", to: "/wishlist", icon: "heart" },
   { label: "Sign-in & security", to: "/account/security", icon: "lock" }
 ];
+
+/** "Cart" or "Cart, 2 items": what the cart links say to screen readers (the quantities added up, useCartCount). */
+export const cartLabel = (count?: number) => (count ? `Cart, ${count} ${count === 1 ? "item" : "items"}` : "Cart");

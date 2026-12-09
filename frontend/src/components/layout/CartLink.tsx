@@ -1,5 +1,6 @@
 import { Link } from "react-router";
 import { Icon } from "@/components/icons/Icon";
+import { cartLabel } from "./links";
 
 const Bubble = ({ count, className }: { count: number; className: string }) => (
   <span aria-hidden className={`absolute flex size-[18px] items-center justify-center rounded-full bg-bg-accent type-label-xs text-text-on-accent ${className}`}>
@@ -28,13 +29,20 @@ export function CartGlyph({ count, tab = false }: { count?: number; tab?: boolea
   );
 }
 
-/** A link to the cart that says how many items are in it ("Cart, 2 items"). The count comes from the cart in F4. */
+/**
+ * A link to the cart that says how many items are in it. The name is hidden text, not aria-label: the visible "Cart"
+ * and bubble are hidden from screen readers instead, so the name starts with the word on screen (WCAG "label in name").
+ */
 export function CartLink({ count, withLabel }: { count?: number; withLabel?: boolean }) {
-  const label = count ? `Cart, ${count} ${count === 1 ? "item" : "items"}` : "Cart";
   return (
-    <Link to="/cart" aria-label={label} className="inline-flex items-center gap-2 text-icon-primary">
+    <Link to="/cart" className="inline-flex items-center gap-2 text-icon-primary">
       <CartGlyph count={count} />
-      {withLabel && <span className="type-label-s text-text-primary">Cart</span>}
+      {withLabel && (
+        <span aria-hidden className="type-label-s text-text-primary">
+          Cart
+        </span>
+      )}
+      <span className="sr-only">{cartLabel(count)}</span>
     </Link>
   );
 }

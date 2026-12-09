@@ -46,6 +46,8 @@ export interface ProductCard {
   stockLeft: number | null;
   freeDelivery: boolean;
   badges: { deal: boolean; bestseller: boolean; new: boolean };
+  /** The product's only option on sale, so the card can add it to the cart; null when there are several ("Choose options"). */
+  onlyVariantId: string | null;
 }
 
 const notFound = () => new AppError(404, "NOT_FOUND", "This product isn't available.");
@@ -267,12 +269,16 @@ export class CatalogService {
 
   private async toCards(rows: SearchRow[]): Promise<ProductCard[]> {
     if (rows.length === 0) return [];
-    const images = await this.deps.prisma.productImage.findMany({
-      where: { productId: { in: rows.map((r) => r.id) } },
-      orderBy: { sortOrder: "asc" }
-    });
+    const ids = rows.map((r) => r.id);
+    const [images, variants] = await Promise.all([
+      this.deps.prisma.productImage.findMany({ where: { productId: { in: ids } }, orderBy: { sortOrder: "asc" } }),
+      // The options on sale (the same rule as the card's stock): one means the card can add it directly.
+      this.deps.prisma.productVariant.findMany({ where: { productId: { in: ids }, isActive: true }, select: { id: true, productId: true } })
+    ]);
     const cover = new Map<string, { url: string; alt: string | null }>();
     for (const img of images) if (!cover.has(img.productId)) cover.set(img.productId, { url: img.url, alt: img.alt });
+    const options = new Map<string, string[]>();
+    for (const v of variants) options.set(v.productId, [...(options.get(v.productId) ?? []), v.id]);
     const newSince = this.now().getTime() - NEW_DAYS * 24 * 60 * 60 * 1000;
 
     return rows.map((r) => {
@@ -293,7 +299,8 @@ export class CatalogService {
         inStock: r.stockOnSale > 0,
         stockLeft: r.stockOnSale > 0 && r.stockOnSale <= LOW_STOCK ? r.stockOnSale : null,
         freeDelivery: r.price >= DELIVERY.freeThresholdCentavos,
-        badges: { deal: r.compareAt !== null, bestseller: r.soldCount >= BESTSELLER_SOLD, new: r.publishedAt !== null && new Date(r.publishedAt).getTime() >= newSince }
+        badges: { deal: r.compareAt !== null, bestseller: r.soldCount >= BESTSELLER_SOLD, new: r.publishedAt !== null && new Date(r.publishedAt).getTime() >= newSince },
+        onlyVariantId: options.get(r.id)?.length === 1 ? (options.get(r.id)?.[0] ?? null) : null
       };
     });
   }

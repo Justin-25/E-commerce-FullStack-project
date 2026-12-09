@@ -56,9 +56,9 @@ test.describe("routes and guards (F1a)", () => {
   });
 
   test("no serious accessibility problems on a page still to come (axe)", async ({ page }) => {
-    await fakeApi(page);
-    await page.goto("/cart");
-    await expect(page.getByRole("heading", { name: "Cart" })).toBeVisible();
-    await expectNoSeriousA11yProblems(page, "cart placeholder");
+    await fakeApi(page, { signedInAs: "CUSTOMER" });
+    await page.goto("/orders");
+    await expect(page.getByRole("heading", { name: "Your orders" })).toBeVisible();
+    await expectNoSeriousA11yProblems(page, "orders placeholder");
   });
 });

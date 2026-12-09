@@ -120,6 +120,26 @@ describe("GET /products (search)", () => {
     expect((await search("category=does-not-exist")).body.totalItems).toBe(0);
   });
 
+  it("names a product's only option on its card, so Add to cart works from the card (several options: null)", async () => {
+    const cards = (await search("pageSize=48")).body.items as { id: string; onlyVariantId: string | null }[];
+    const variants = await h.db.prisma.productVariant.findMany({ where: { productId: { in: cards.map((c) => c.id) }, isActive: true }, select: { id: true, productId: true } });
+    const optionsOf = (id: string) => variants.filter((v) => v.productId === id).map((v) => v.id);
+    for (const card of cards) expect(card.onlyVariantId, card.id).toBe(optionsOf(card.id).length === 1 ? optionsOf(card.id)[0] : null);
+    expect(cards.some((c) => c.onlyVariantId)).toBe(true);
+    expect(cards.some((c) => !c.onlyVariantId)).toBe(true);
+    // An option taken off sale doesn't count: AuraSound Pro is left with one, so its card can add it.
+    const aura = await h.db.prisma.product.findFirstOrThrow({ where: { slug: "aurasound-pro" }, include: { variants: { where: { isActive: true }, orderBy: { sortOrder: "asc" } } } });
+    expect(aura.variants.length).toBeGreaterThan(1);
+    const [keep, ...rest] = aura.variants;
+    await h.db.prisma.productVariant.updateMany({ where: { id: { in: rest.map((v) => v.id) } }, data: { isActive: false } });
+    try {
+      const card = ((await search("q=aurasound")).body.items as { slug: string; onlyVariantId: string | null }[]).find((c) => c.slug === "aurasound-pro");
+      expect(card?.onlyVariantId).toBe(keep?.id);
+    } finally {
+      await h.db.prisma.productVariant.updateMany({ where: { id: { in: rest.map((v) => v.id) } }, data: { isActive: true } });
+    }
+  });
+
   it("filters by seller, with counts for the other sellers", async () => {
     const res = await search("store=glow-lab&pageSize=48");
     expect((res.body.items as Card[]).every((i) => i.store.slug === "glow-lab")).toBe(true);

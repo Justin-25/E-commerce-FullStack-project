@@ -67,8 +67,8 @@ test("the wishlist shows Figma's parts, and every link goes where it says", asyn
   await expect(goneCard.getByRole("button")).toHaveText(["Remove"]);
   await expect(goneCard.getByRole("button", { name: `Remove from wishlist: ${POUR_OVER.title}` })).toBeVisible();
 
-  // No "Add to cart" until the cart exists (F4).
-  await expect(main(page).getByRole("button", { name: /add to cart/i })).toHaveCount(0);
+  // Each product still sold can go to the cart from here (F4a); the one no longer sold can only be removed.
+  for (const c of [WATCH, LAMP, PERFUME, SUNGLASSES, BACKPACK, YOGA]) await expect(cardOf(page, c.title).getByRole("button", { name: `Add to cart: ${c.title}` })).toBeVisible();
 
   // Two cards a row on phones, four on desktops; nothing wider than the screen.
   const tops = await cards(page).evaluateAll((els) => els.slice(0, 5).map((el) => Math.round(el.getBoundingClientRect().top)));

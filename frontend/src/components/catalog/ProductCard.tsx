@@ -1,8 +1,10 @@
 import { Link } from "react-router";
 import type { components } from "@/api/schema";
+import { AddToCartButton } from "@/cart/AddToCartButton";
 import { useToggleWishlist, useWishlistIds } from "@/catalog/useWishlist";
 import { Icon } from "@/components/icons/Icon";
 import { Badge } from "@/components/ui/Badge";
+import { Button, ButtonLink } from "@/components/ui/Button";
 import { Rating } from "@/components/ui/Rating";
 import { cn } from "@/lib/cn";
 import { peso } from "@/lib/money";
@@ -26,8 +28,8 @@ function badgeOf(card: Card, rank1: boolean, priceDrop: boolean) {
 /**
  * Figma "ProductCard" (Default 224 wide, Compact 173 on phones): the photo with its badge and the wishlist heart, the
  * store (verified), the title, rating, price (with the old price during a deal) and free delivery. The whole card opens
- * the product (the title's link covers it); the heart is a separate button on top. "Add to cart" comes with the cart in
- * F4. Delivery dates aren't promised (decided in M4): only "Free delivery" when it reaches ₱999 on its own.
+ * the product (the title's link covers it); the heart and the cart button sit on top. The cart button (F4a): a product
+ * with one option adds it at once; with several it says "Choose options" and opens the product. Delivery dates aren't promised (decided in M4): only "Free delivery" when it reaches ₱999 on its own.
  * Size "auto" is Compact on phones and Default from tablets up (one grid for every screen, e.g. search results).
  * `priceDrop` (the Wishlist): cheaper now than when it was saved.
  */
@@ -103,6 +105,27 @@ export function ProductCard({
           !compact && card.freeDelivery && <p className={cn("type-body-xs text-text-success", size === "auto" && "max-md:hidden")}>Free delivery</p>
         )}
       </div>
+      <CartButton card={card} size={size} />
     </article>
+  );
+}
+
+/** Figma's card button: Primary, M (40) on Default cards, S (32) on Compact ones; "auto" follows the card (S on phones). */
+function CartButton({ card, size }: { card: Card; size: "default" | "compact" | "auto" }) {
+  const look = size === "compact" ? "s" : "m";
+  const phones = size === "auto" ? "max-md:h-8 max-md:px-3 max-md:type-label-s" : undefined;
+  // mt-auto: at the bottom, so the buttons of a row line up whatever the titles' length.
+  if (card.onlyVariantId)
+    return <AddToCartButton variantId={card.onlyVariantId} title={card.title} size={look} disabled={!card.inStock} className="mt-auto" buttonClassName={phones} />;
+  if (!card.inStock)
+    return (
+      <Button size={look} fullWidth disabled className={cn("mt-auto", phones)} aria-label={`Sold out: ${card.title}`}>
+        Choose options
+      </Button>
+    );
+  return (
+    <ButtonLink to={`/products/${card.id}`} size={look} fullWidth aria-label={`Choose options: ${card.title}`} className={cn("relative z-10 mt-auto", phones)}>
+      Choose options
+    </ButtonLink>
   );
 }
