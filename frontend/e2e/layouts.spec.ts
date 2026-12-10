@@ -180,9 +180,11 @@ test.describe("Seller Center and Admin layouts", () => {
     await expect(nav.getByRole("link", { name: "Payouts" })).toHaveAttribute("aria-current", "page");
     // "Dashboard" is only current on /seller itself, not on every Seller Center page.
     await expect(nav.getByRole("link", { name: "Dashboard" })).not.toHaveAttribute("aria-current", "page");
-    await nav.getByRole("link", { name: "Reviews" }).click();
-    await expect(page).toHaveURL(/\/seller\/reviews$/);
-    await expect(page.getByRole("heading", { level: 1, name: "Reviews" })).toBeVisible();
+    // Figma's "Reviews" is hidden until the API has seller reviews (decided 2026-12-10).
+    await expect(nav.getByRole("link")).toHaveText(["Dashboard", "Products", "Orders", "Payouts", "Store settings"]);
+    await nav.getByRole("link", { name: "Store settings" }).click();
+    await expect(page).toHaveURL(/\/seller\/store$/);
+    await expect(page.getByRole("heading", { level: 1, name: "Store settings" })).toBeVisible();
     await expectNoSeriousA11yProblems(page, "seller");
   });
 

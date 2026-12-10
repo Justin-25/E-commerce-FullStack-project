@@ -1,6 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link, useNavigate, useSearchParams } from "react-router";
+import { safeNext } from "@/auth/authUtils";
 import { meKey } from "@/auth/session";
 import { Icon } from "@/components/icons/Icon";
 import { ManualKey } from "@/components/twoStep/ManualKey";
@@ -8,7 +9,7 @@ import { QrCode } from "@/components/twoStep/QrCode";
 import { useTwoStepSetup } from "@/components/twoStep/useTwoStepSetup";
 import { Alert } from "@/components/ui/Alert";
 import { Badge } from "@/components/ui/Badge";
-import { Button } from "@/components/ui/Button";
+import { Button, ButtonLink } from "@/components/ui/Button";
 import { OtpInput } from "@/components/ui/OtpInput";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { BackupCodesPage } from "./BackupCodesPage";
@@ -16,16 +17,21 @@ import { ConfirmGateModal } from "./ConfirmGateModal";
 import { securityKey } from "./securityApi";
 import { useConfirmGate } from "./useConfirmGate";
 
+const SECURITY = "/account/security";
 const card = "flex flex-col items-start gap-4 rounded-xl border border-border-default bg-bg-page p-4 lg:p-6";
 
 /**
  * /account/security/two-step (Figma "Set Up Two-Step", then "Backup Codes"). The API wants "Confirm it's you" for both
  * steps: the app becomes the proof for that very check. "Turn on" asks for it before coming here; opened directly, or
- * after the 10 minutes, the page asks itself.
+ * after the 10 minutes, the page asks itself. `?next=` (only a page on this site) is where it goes when done: "Open your
+ * store" sends people here and gets them back.
  */
 export default function TwoStepPage() {
   const client = useQueryClient();
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const done = safeNext(params.get("next"), SECURITY);
+  const back = done === SECURITY ? "Sign-in & security" : done.startsWith("/seller/onboarding") ? "Open your store" : "Back";
   const gate = useConfirmGate("turn on two-step verification");
   const [codes, setCodes] = useState<string[] | null>(null);
   const two = useTwoStepSetup({
@@ -33,6 +39,7 @@ export default function TwoStepPage() {
       setCodes(on.backupCodes);
       void client.invalidateQueries({ queryKey: securityKey });
       void client.invalidateQueries({ queryKey: meKey });
+      void client.invalidateQueries({ queryKey: ["seller-store"] }); // "Open your store" can go on now
     },
     onRefused: (code) => {
       if (code !== "REAUTH_REQUIRED") return false;
@@ -40,14 +47,14 @@ export default function TwoStepPage() {
       return true;
     }
   });
-  if (codes) return <BackupCodesPage codes={codes} onDone={() => void navigate("/account/security")} />;
+  if (codes) return <BackupCodesPage codes={codes} onDone={() => void navigate(done)} />;
 
   return (
     <>
       <title>Set up two-step verification · Vendora</title>
-      <Link to="/account/security" className="flex items-center gap-1.5 self-start type-label-s text-text-primary hover:underline">
+      <Link to={done} className="flex items-center gap-1.5 self-start type-label-s text-text-primary hover:underline">
         <Icon name="chevron-left" size={16} />
-        Sign-in & security
+        {back}
       </Link>
       <div className="flex flex-col gap-1">
         <h1 className="type-heading-h2 text-text-primary lg:type-heading-h1">Set up two-step verification</h1>
@@ -66,7 +73,20 @@ export default function TwoStepPage() {
           We ask before adding an authenticator app, so nobody else can add theirs.
         </Alert>
       )}
-      {two.setupError === "CONFLICT" && <Alert title="Two-step verification is already on">You can manage it in Sign-in & security.</Alert>}
+      {two.setupError === "CONFLICT" && (
+        <Alert
+          title="Two-step verification is already on"
+          action={
+            done !== SECURITY ? (
+              <ButtonLink to={done} variant="outline" size="s">
+                Continue
+              </ButtonLink>
+            ) : undefined
+          }
+        >
+          You can manage it in Sign-in & security.
+        </Alert>
+      )}
       {two.setupError && two.setupError !== "REAUTH_REQUIRED" && two.setupError !== "CONFLICT" && (
         <Alert
           tone="danger"

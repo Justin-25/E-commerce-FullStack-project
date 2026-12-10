@@ -20,7 +20,6 @@ import { Root } from "./Root";
  * milestone builds are placeholders for now. /orders/:ref takes an order id (emails) or a number like VD-21458 (AI).
  * Guards sit outside the dashboard layouts, so a shopper never sees the Seller Center sidebar flash.
  */
-const page = (path: string, title: string, milestone: string): RouteObject => ({ path, handle: { title }, element: <Placeholder title={title} milestone={milestone} /> });
 const dash = (path: string, title: string, milestone: string): RouteObject => ({ path, handle: { title }, element: <Placeholder title={title} milestone={milestone} headingInLayout /> });
 /** A page loaded only when it is opened (its own small file), e.g. the sign-in pages most visitors never see. */
 const lazyPage = (path: string, load: () => Promise<{ default: () => ReactNode }>): RouteObject => ({ path, lazy: async () => ({ Component: (await load()).default }) });
@@ -98,7 +97,7 @@ const routes: RouteObject[] = [
             <OnboardingLayout />
           </RequireAuth>
         ),
-        children: [page("/seller/onboarding", "Open your store", "F6")]
+        children: [lazyPage("/seller/onboarding", () => import("@/pages/seller/onboarding/OnboardingPage"))]
       },
       {
         element: (
@@ -114,7 +113,6 @@ const routes: RouteObject[] = [
           dash("/seller/orders", "Orders", "F6"),
           dash("/seller/orders/:id", "Order", "F6"),
           dash("/seller/payouts", "Payouts", "F6"),
-          dash("/seller/reviews", "Reviews", "F6"),
           dash("/seller/store", "Store settings", "F6")
         ]
       },

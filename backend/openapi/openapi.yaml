@@ -4456,12 +4456,13 @@ components:
         twoFactorEnabled: { type: boolean, description: Required before any step can be saved. }
         store:
           type: [object, "null"]
+          required: [id, name, slug, status, category, description, shipsFrom, logoUrl, submittedAt, approvedAt, verification, documents, payoutAccount, review, suspension]
           properties:
             id: { type: string, format: uuid }
             name: { type: string }
             slug: { type: string, description: The store page's web address. }
             status: { type: string, enum: [DRAFT, PENDING, CHANGES_REQUESTED, APPROVED, REJECTED, SUSPENDED], description: "CHANGES_REQUESTED: an admin asked for changes (see review); edit and submit again. REJECTED: final." }
-            category: { type: [object, "null"], properties: { slug: { type: string }, name: { type: string } } }
+            category: { type: [object, "null"], required: [slug, name], properties: { slug: { type: string }, name: { type: string } } }
             description: { type: [string, "null"] }
             shipsFrom: { type: [string, "null"] }
             logoUrl: { type: [string, "null"] }
@@ -4469,6 +4470,7 @@ components:
             approvedAt: { type: [string, "null"], format: date-time }
             verification:
               type: object
+              required: [businessType, legalName, registrationNo, tinLast3]
               properties:
                 businessType: { type: string, enum: [INDIVIDUAL, REGISTERED_BUSINESS] }
                 legalName: { type: [string, "null"] }
@@ -4478,6 +4480,7 @@ components:
               type: array
               items:
                 type: object
+                required: [id, type, format, bytes, status, createdAt]
                 properties:
                   id: { type: string, format: uuid }
                   type: { type: string, enum: [GOV_ID, DTI_CERT, SEC_CERT, BIR_2303, SELFIE] }
@@ -4487,6 +4490,7 @@ components:
                   createdAt: { type: string, format: date-time }
             payoutAccount:
               type: [object, "null"]
+              required: [method, bankName, accountName, last4, verifiedAt]
               properties:
                 method: { type: string, enum: [GCASH, BANK] }
                 bankName: { type: [string, "null"] }
@@ -4496,6 +4500,7 @@ components:
             review:
               type: [object, "null"]
               description: "The admin's note when changes were requested or the application was rejected."
+              required: [status, note, reviewedAt]
               properties:
                 status: { type: string, enum: [CHANGES_REQUESTED, REJECTED] }
                 note: { type: string }
@@ -4503,11 +4508,12 @@ components:
             suspension:
               type: [object, "null"]
               description: Suspended (7c-2). The store can look but not change anything; paid orders still ship.
+              required: [at, reason, until]
               properties:
                 at: { type: [string, "null"], format: date-time }
                 reason: { type: [string, "null"], description: "Support's reason (null when the store went down with the owner's account)." }
                 until: { type: [string, "null"], format: date-time }
-        steps: { type: object, properties: { storeDetails: { type: boolean }, verification: { type: boolean }, payoutAccount: { type: boolean } } }
+        steps: { type: object, required: [storeDetails, verification, payoutAccount], properties: { storeDetails: { type: boolean }, verification: { type: boolean }, payoutAccount: { type: boolean } } }
         missing:
           type: array
           items: { type: string, enum: [two_factor, store_details, verification, gov_id, business_certificate, payout_account] }

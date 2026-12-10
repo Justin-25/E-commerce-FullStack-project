@@ -74,13 +74,12 @@ export const INFO_TOPICS: Record<string, string> = {
 
 export type SideNavItem = { label: string; to: string; icon: IconName; end?: boolean };
 
-/** Seller Center sidebar (Figma _dash.js SELLER_NAV). */
+/** Seller Center sidebar (Figma _dash.js SELLER_NAV). Figma's "Reviews" is left out: the API has no seller reviews page yet (decided 2026-12-10). */
 export const SELLER_NAV: SideNavItem[] = [
   { label: "Dashboard", to: "/seller", icon: "grid", end: true },
   { label: "Products", to: "/seller/products", icon: "package" },
   { label: "Orders", to: "/seller/orders", icon: "cart" },
   { label: "Payouts", to: "/seller/payouts", icon: "wallet" },
-  { label: "Reviews", to: "/seller/reviews", icon: "star" },
   { label: "Store settings", to: "/seller/store", icon: "settings" }
 ];
 

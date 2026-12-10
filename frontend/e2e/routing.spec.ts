@@ -18,9 +18,10 @@ test.describe("routes and guards (F1a)", () => {
     await expect(page).toHaveURL(/\/$/);
     await page.goto("/admin");
     await expect(page).toHaveURL(/\/$/);
-    // …but may start a store.
+    // …but may start a store (two-step verification first).
     await page.goto("/seller/onboarding");
-    await expect(page.getByRole("heading", { name: "Open your store" })).toBeVisible();
+    await expect(page).toHaveTitle("Open your store · Vendora");
+    await expect(page.getByRole("heading", { level: 1, name: "Turn on two-step verification first" })).toBeVisible();
   });
 
   test("sellers reach Seller Center, admins the admin pages", async ({ page }) => {
@@ -56,9 +57,9 @@ test.describe("routes and guards (F1a)", () => {
   });
 
   test("no serious accessibility problems on a page still to come (axe)", async ({ page }) => {
-    await fakeApi(page, { signedInAs: "CUSTOMER" });
-    await page.goto("/seller/onboarding");
-    await expect(page.getByRole("heading", { name: "Open your store" })).toBeVisible();
-    await expectNoSeriousA11yProblems(page, "onboarding placeholder");
+    await fakeApi(page, { signedInAs: "SELLER" });
+    await page.goto("/seller/products");
+    await expect(page.getByRole("heading", { level: 1, name: "Products" })).toBeVisible();
+    await expectNoSeriousA11yProblems(page, "Seller Center placeholder");
   });
 });

@@ -4000,80 +4000,80 @@ export interface components {
             twoFactorEnabled: boolean;
             store: {
                 /** Format: uuid */
-                id?: string;
-                name?: string;
+                id: string;
+                name: string;
                 /** @description The store page's web address. */
-                slug?: string;
+                slug: string;
                 /**
                  * @description CHANGES_REQUESTED: an admin asked for changes (see review); edit and submit again. REJECTED: final.
                  * @enum {string}
                  */
-                status?: "DRAFT" | "PENDING" | "CHANGES_REQUESTED" | "APPROVED" | "REJECTED" | "SUSPENDED";
-                category?: {
-                    slug?: string;
-                    name?: string;
+                status: "DRAFT" | "PENDING" | "CHANGES_REQUESTED" | "APPROVED" | "REJECTED" | "SUSPENDED";
+                category: {
+                    slug: string;
+                    name: string;
                 } | null;
-                description?: string | null;
-                shipsFrom?: string | null;
-                logoUrl?: string | null;
+                description: string | null;
+                shipsFrom: string | null;
+                logoUrl: string | null;
                 /** Format: date-time */
-                submittedAt?: string | null;
+                submittedAt: string | null;
                 /** Format: date-time */
-                approvedAt?: string | null;
-                verification?: {
+                approvedAt: string | null;
+                verification: {
                     /** @enum {string} */
-                    businessType?: "INDIVIDUAL" | "REGISTERED_BUSINESS";
-                    legalName?: string | null;
-                    registrationNo?: string | null;
+                    businessType: "INDIVIDUAL" | "REGISTERED_BUSINESS";
+                    legalName: string | null;
+                    registrationNo: string | null;
                     /** @description "TIN ending in 000": the full number is never sent back. */
-                    tinLast3?: string | null;
+                    tinLast3: string | null;
                 };
-                documents?: {
+                documents: {
                     /** Format: uuid */
-                    id?: string;
+                    id: string;
                     /** @enum {string} */
-                    type?: "GOV_ID" | "DTI_CERT" | "SEC_CERT" | "BIR_2303" | "SELFIE";
+                    type: "GOV_ID" | "DTI_CERT" | "SEC_CERT" | "BIR_2303" | "SELFIE";
                     /** @example pdf */
-                    format?: string | null;
+                    format: string | null;
                     /** @example 860000 */
-                    bytes?: number | null;
+                    bytes: number | null;
                     /** @enum {string} */
-                    status?: "PENDING" | "VERIFIED" | "REJECTED";
+                    status: "PENDING" | "VERIFIED" | "REJECTED";
                     /** Format: date-time */
-                    createdAt?: string;
+                    createdAt: string;
                 }[];
-                payoutAccount?: {
+                payoutAccount: {
                     /** @enum {string} */
-                    method?: "GCASH" | "BANK";
-                    bankName?: string | null;
-                    accountName?: string;
+                    method: "GCASH" | "BANK";
+                    bankName: string | null;
+                    accountName: string;
                     /** @example 4567 */
-                    last4?: string;
+                    last4: string;
                     /** Format: date-time */
-                    verifiedAt?: string | null;
+                    verifiedAt: string | null;
                 } | null;
                 /** @description The admin's note when changes were requested or the application was rejected. */
-                review?: {
+                review: {
                     /** @enum {string} */
-                    status?: "CHANGES_REQUESTED" | "REJECTED";
-                    note?: string;
+                    status: "CHANGES_REQUESTED" | "REJECTED";
+                    note: string;
                     /** Format: date-time */
-                    reviewedAt?: string | null;
+                    reviewedAt: string | null;
                 } | null;
                 /** @description Suspended (7c-2). The store can look but not change anything; paid orders still ship. */
-                suspension?: {
+                suspension: {
                     /** Format: date-time */
-                    at?: string | null;
+                    at: string | null;
                     /** @description Support's reason (null when the store went down with the owner's account). */
-                    reason?: string | null;
+                    reason: string | null;
                     /** Format: date-time */
-                    until?: string | null;
+                    until: string | null;
                 } | null;
             } | null;
             steps: {
-                storeDetails?: boolean;
-                verification?: boolean;
-                payoutAccount?: boolean;
+                storeDetails: boolean;
+                verification: boolean;
+                payoutAccount: boolean;
             };
             missing: ("two_factor" | "store_details" | "verification" | "gov_id" | "business_certificate" | "payout_account")[];
             canSubmit: boolean;
