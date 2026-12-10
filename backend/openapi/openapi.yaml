@@ -4612,20 +4612,21 @@ components:
           type: array
           items:
             type: object
+            required: [productId, variantId, title, variantName, sku, image, priceCentavos, compareAtCentavos, stock, stockLeft, sold30d, status]
             properties:
               productId: { type: string, format: uuid }
               variantId: { type: [string, "null"], format: uuid, description: Null for a draft without variants. }
               title: { type: string }
               variantName: { type: [string, "null"] }
               sku: { type: [string, "null"] }
-              image: { type: [object, "null"], properties: { url: { type: string }, alt: { type: [string, "null"] } } }
+              image: { type: [object, "null"], required: [url, alt], properties: { url: { type: string }, alt: { type: [string, "null"] } } }
               priceCentavos: { type: [integer, "null"] }
               compareAtCentavos: { type: [integer, "null"] }
               stock: { type: [integer, "null"] }
               stockLeft: { type: [integer, "null"], description: '"9 left": set when 1–9 are left.' }
               sold30d: { type: integer }
               status: { type: string, enum: [active, draft, out_of_stock, inactive, removed] }
-        counts: { type: object, properties: { all: { type: integer }, active: { type: integer }, drafts: { type: integer }, out_of_stock: { type: integer } } }
+        counts: { type: object, required: [all, active, drafts, out_of_stock], properties: { all: { type: integer }, active: { type: integer }, drafts: { type: integer }, out_of_stock: { type: integer } } }
         page: { type: integer }
         pageSize: { type: integer, example: 20 }
         totalItems: { type: integer }

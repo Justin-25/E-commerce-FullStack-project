@@ -4,6 +4,7 @@ import { Link, useNavigate, useSearchParams } from "react-router";
 import { Icon } from "@/components/icons/Icon";
 import { Badge } from "@/components/ui/Badge";
 import { ButtonLink, IconButton } from "@/components/ui/Button";
+import { LinkTabs } from "@/components/ui/LinkTabs";
 import { Modal } from "@/components/ui/Modal";
 import { Pagination } from "@/components/ui/Pagination";
 import { SearchInput } from "@/components/ui/SearchInput";
@@ -109,32 +110,16 @@ function TitleRow({ view, total }: { view: OrdersView; total: number | undefined
   );
 }
 
-// Figma: tabs with an underline on desktop, round chips on phones. Links (each is an address), not tab panels.
-const TAB = "inline-flex h-9 items-center whitespace-nowrap rounded-full px-3.5 type-label-m lg:h-auto lg:rounded-none lg:px-0 lg:py-3";
-const TAB_OFF =
-  "bg-bg-page text-text-primary inset-ring inset-ring-border-default hover:bg-bg-subtle lg:bg-transparent lg:inset-ring-0 lg:type-body-s lg:text-text-secondary lg:hover:bg-transparent lg:hover:text-text-primary";
-const TAB_ON = "bg-bg-inverse text-text-inverse lg:bg-transparent lg:text-text-primary lg:shadow-[inset_0_-2px_0_var(--color-border-focus)]";
-
 function StatusNav({ view, counts }: { view: OrdersView; counts: OrderList["counts"] | undefined }) {
   return (
-    <nav aria-label="Order status">
-      <ul className="flex gap-2 overflow-x-auto [scrollbar-width:none] lg:gap-7 lg:shadow-[inset_0_-1px_0_var(--color-border-default)]">
-        {ORDER_TABS.map((tab) => {
-          const on = tab === view.tab;
-          const label = tabText(tab, counts, false);
-          const withCount = tabText(tab, counts, true);
-          return (
-            <li key={tab} className="shrink-0">
-              <Link to={ordersHref({ tab, q: view.q, page: 1 })} aria-current={on ? "page" : undefined} className={cn(TAB, on ? TAB_ON : TAB_OFF)}>
-                {label}
-                {/* A flex item drops its leading space on screen, so the gap is a margin (the space stays for screen readers). */}
-                {withCount !== label && <span className="ml-1 max-lg:hidden">{withCount.slice(label.length)}</span>}
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
-    </nav>
+    <LinkTabs
+      label="Order status"
+      tabs={ORDER_TABS.map((tab) => {
+        const label = tabText(tab, counts, false);
+        const withCount = tabText(tab, counts, true);
+        return { key: tab, to: ordersHref({ tab, q: view.q, page: 1 }), label, count: withCount !== label ? withCount.slice(label.length) : undefined, current: tab === view.tab };
+      })}
+    />
   );
 }
 

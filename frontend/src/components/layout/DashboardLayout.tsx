@@ -1,5 +1,5 @@
 import * as Dialog from "@radix-ui/react-dialog";
-import { useState, type FormEvent } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 import { Link, NavLink, Outlet, useLocation, useMatches, useNavigate } from "react-router";
 import { useAssistant } from "@/app/assistantContext";
 import { useMe } from "@/auth/session";
@@ -8,6 +8,7 @@ import { Icon } from "@/components/icons/Icon";
 import { Avatar } from "@/components/ui/Avatar";
 import { SearchInput } from "@/components/ui/SearchInput";
 import { cn } from "@/lib/cn";
+import { DashSlotsContext } from "./dashSlots";
 import { ADMIN_NAV, SELLER_NAV } from "./links";
 import { SkipLink } from "./SkipLink";
 
@@ -113,6 +114,10 @@ export function DashboardLayout({ area }: { area: Area }) {
     const q = String(new FormData(e.currentTarget).get("q") ?? "").trim();
     void navigate(q ? `${a.searchTo}?q=${encodeURIComponent(q)}` : a.searchTo);
   };
+  // Where pages put their own buttons (PageActions): after the search on desktops, beside the title on phones.
+  const [desktopSlot, setDesktopSlot] = useState<HTMLDivElement | null>(null);
+  const [phoneSlot, setPhoneSlot] = useState<HTMLDivElement | null>(null);
+  const slots = useMemo(() => ({ desktop: desktopSlot, phone: phoneSlot }), [desktopSlot, phoneSlot]);
   return (
     <div className="flex min-h-dvh bg-bg-subtle">
       <SkipLink />
@@ -126,6 +131,7 @@ export function DashboardLayout({ area }: { area: Area }) {
           <form role="search" onSubmit={onSearch} key={pathname}>
             <SearchInput name="q" size="s" label={a.search.replace("…", "")} placeholder={a.search} className="w-75" />
           </form>
+          <div ref={setDesktopSlot} className="flex shrink-0 items-center gap-3 empty:hidden" />
         </header>
         <header className="flex h-14 items-center gap-2 bg-bg-inverse px-3 lg:hidden">
           <MobileSidebar area={area} />
@@ -134,8 +140,13 @@ export function DashboardLayout({ area }: { area: Area }) {
           {me && <Avatar name={me.name} size="s" tone={a.avatar} />}
         </header>
         <main id="main" tabIndex={-1} className="flex flex-1 flex-col gap-4 p-4 outline-none lg:gap-6 lg:p-8">
-          <h1 className="type-heading-h3 text-text-primary lg:hidden">{title}</h1>
-          <Outlet />
+          <div className="flex items-center gap-3 lg:hidden">
+            <h1 className="min-w-0 flex-1 type-heading-h3 text-text-primary">{title}</h1>
+            <div ref={setPhoneSlot} className="flex shrink-0 items-center gap-2 empty:hidden" />
+          </div>
+          <DashSlotsContext.Provider value={slots}>
+            <Outlet />
+          </DashSlotsContext.Provider>
         </main>
       </div>
     </div>

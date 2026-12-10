@@ -4220,33 +4220,33 @@ export interface components {
         SellerProductList: {
             items: {
                 /** Format: uuid */
-                productId?: string;
+                productId: string;
                 /**
                  * Format: uuid
                  * @description Null for a draft without variants.
                  */
-                variantId?: string | null;
-                title?: string;
-                variantName?: string | null;
-                sku?: string | null;
-                image?: {
-                    url?: string;
-                    alt?: string | null;
+                variantId: string | null;
+                title: string;
+                variantName: string | null;
+                sku: string | null;
+                image: {
+                    url: string;
+                    alt: string | null;
                 } | null;
-                priceCentavos?: number | null;
-                compareAtCentavos?: number | null;
-                stock?: number | null;
+                priceCentavos: number | null;
+                compareAtCentavos: number | null;
+                stock: number | null;
                 /** @description "9 left": set when 1–9 are left. */
-                stockLeft?: number | null;
-                sold30d?: number;
+                stockLeft: number | null;
+                sold30d: number;
                 /** @enum {string} */
-                status?: "active" | "draft" | "out_of_stock" | "inactive" | "removed";
+                status: "active" | "draft" | "out_of_stock" | "inactive" | "removed";
             }[];
             counts: {
-                all?: number;
-                active?: number;
-                drafts?: number;
-                out_of_stock?: number;
+                all: number;
+                active: number;
+                drafts: number;
+                out_of_stock: number;
             };
             page: number;
             /** @example 20 */
