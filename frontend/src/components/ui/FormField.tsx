@@ -35,10 +35,11 @@ export function FormField({ label, action, helper, error, leadingIcon, trailing,
       </div>
       <div
         className={cn(
-          "flex h-12 items-center gap-2.5 rounded-[10px] bg-bg-page px-3.5",
+          "flex h-12 items-center gap-2.5 rounded-[10px] px-3.5",
           error ? "inset-ring-[1.5px] inset-ring-border-danger" : "inset-ring inset-ring-border-strong",
           "focus-within:inset-ring-2 focus-within:inset-ring-border-focus",
-          rest.disabled && "bg-bg-muted"
+          // One or the other: cn only joins names, so with both the stylesheet order would pick (white won).
+          rest.disabled ? "bg-bg-muted" : "bg-bg-page"
         )}
       >
         {leadingIcon && <Icon name={leadingIcon} size={18} className="text-icon-secondary" />}

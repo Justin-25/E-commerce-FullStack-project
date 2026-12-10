@@ -28,7 +28,7 @@ export function TextAreaField({ label, helper, error, className, id, ref, rows =
         aria-invalid={error ? true : undefined}
         aria-describedby={note ? noteId : undefined}
         className={cn(
-          "min-h-12 w-full resize-y rounded-[10px] bg-bg-page px-3.5 py-3 type-body-m text-text-primary outline-none placeholder:text-text-muted",
+          "min-h-12 w-full resize-y rounded-[10px] bg-bg-page px-3.5 py-3 type-body-m text-text-primary outline-none placeholder:text-text-muted disabled:cursor-not-allowed disabled:resize-none disabled:bg-bg-muted",
           error ? "inset-ring-[1.5px] inset-ring-border-danger" : "inset-ring inset-ring-border-strong",
           "focus:inset-ring-2 focus:inset-ring-border-focus"
         )}

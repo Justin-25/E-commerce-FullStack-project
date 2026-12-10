@@ -157,3 +157,13 @@ export function StatusCard({ icon, tone = "default", title, children, actions }:
     </section>
   );
 }
+
+/** A note from Vendora's team (why changes were asked for, why a store is suspended), kept as it was written. */
+export function Note({ label, children }: { label: string; children: string }) {
+  return (
+    <div className="flex flex-col gap-1 rounded-[10px] bg-bg-subtle p-4">
+      <p className="type-label-s text-text-primary">{label}</p>
+      <p className="type-body-s whitespace-pre-line text-text-primary">{children}</p>
+    </div>
+  );
+}

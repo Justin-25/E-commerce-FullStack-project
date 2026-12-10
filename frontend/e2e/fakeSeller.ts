@@ -12,7 +12,7 @@ const PIXEL = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQ
 
 type Status = "DRAFT" | "PENDING" | "CHANGES_REQUESTED" | "APPROVED" | "REJECTED" | "SUSPENDED";
 type DocType = "GOV_ID" | "DTI_CERT" | "SEC_CERT" | "BIR_2303";
-export type FakeDocument = { id: string; type: DocType; format: string | null; bytes: number | null; status: "PENDING"; createdAt: string };
+export type FakeDocument = { id: string; type: DocType; format: string | null; bytes: number | null; status: "PENDING" | "VERIFIED" | "REJECTED"; createdAt: string };
 export type FakeStore = {
   id: string;
   name: string;
@@ -26,7 +26,7 @@ export type FakeStore = {
   approvedAt: string | null;
   verification: { businessType: "INDIVIDUAL" | "REGISTERED_BUSINESS"; legalName: string | null; registrationNo: string | null; tinLast3: string | null };
   documents: FakeDocument[];
-  payoutAccount: { method: "GCASH" | "BANK"; bankName: string | null; accountName: string; last4: string; verifiedAt: null } | null;
+  payoutAccount: { method: "GCASH" | "BANK"; bankName: string | null; accountName: string; last4: string; verifiedAt: string | null } | null;
   review: { status: "CHANGES_REQUESTED" | "REJECTED"; note: string; reviewedAt: string | null } | null;
   suspension: { at: string | null; reason: string | null; until: string | null } | null;
 };
@@ -60,7 +60,7 @@ export function draftStore(more: Partial<FakeStore> = {}): FakeStore {
     ...more
   };
 }
-export const doc = (type: DocType, format = "pdf", bytes = 860_000): FakeDocument => ({ id: uuid(), type, format, bytes, status: "PENDING", createdAt: "2026-12-10T02:00:00.000Z" });
+export const doc = (type: DocType, format = "pdf", bytes = 860_000, status: FakeDocument["status"] = "PENDING"): FakeDocument => ({ id: uuid(), type, format, bytes, status, createdAt: "2026-12-10T02:00:00.000Z" });
 /** Every step done: ready to submit. */
 export function readyStore(more: Partial<FakeStore> = {}): FakeStore {
   return draftStore({

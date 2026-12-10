@@ -10,7 +10,7 @@ import { cn } from "@/lib/cn";
 import { formatDate } from "@/lib/time";
 import { DetailsStep } from "./DetailsStep";
 import { renewSession, useOnboarding } from "./onboardingApi";
-import { CARD, PAGE, PhoneProgress, StatusCard, STEP_TITLE_ID, StepsPanel, WhySell } from "./OnboardingParts";
+import { CARD, Note, PAGE, PhoneProgress, StatusCard, STEP_TITLE_ID, StepsPanel, WhySell } from "./OnboardingParts";
 import { nextStep, previousStep, stepFrom, viewOf, type Onboarding, type StepId } from "./onboardingState";
 import { PayoutStep } from "./PayoutStep";
 import { ReviewStep } from "./ReviewStep";
@@ -141,15 +141,6 @@ function View({ o, role }: { o: Onboarding; role: "CUSTOMER" | "SELLER" | "ADMIN
         You can still ship orders that are already paid.
       </p>
     </StatusCard>
-  );
-}
-
-function Note({ label, children }: { label: string; children: string }) {
-  return (
-    <div className="flex flex-col gap-1 rounded-[10px] bg-bg-subtle p-4">
-      <p className="type-label-s text-text-primary">{label}</p>
-      <p className="type-body-s whitespace-pre-line text-text-primary">{children}</p>
-    </div>
   );
 }
 

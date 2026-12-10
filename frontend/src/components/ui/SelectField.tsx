@@ -27,9 +27,10 @@ export function SelectField({ label, helper, error, leadingIcon, className, id, 
       </label>
       <div
         className={cn(
-          "relative flex h-12 items-center rounded-[10px] bg-bg-page",
+          "relative flex h-12 items-center rounded-[10px]",
           error ? "inset-ring-[1.5px] inset-ring-border-danger" : "inset-ring inset-ring-border-strong",
-          "focus-within:inset-ring-2 focus-within:inset-ring-border-focus"
+          "focus-within:inset-ring-2 focus-within:inset-ring-border-focus",
+          rest.disabled ? "bg-bg-muted" : "bg-bg-page"
         )}
       >
         {leadingIcon && <Icon name={leadingIcon} size={18} className="pointer-events-none absolute left-3.5 text-icon-secondary" />}
@@ -39,7 +40,7 @@ export function SelectField({ label, helper, error, leadingIcon, className, id, 
           aria-invalid={error ? true : undefined}
           aria-describedby={note ? noteId : undefined}
           className={cn(
-            "h-full w-full min-w-0 cursor-pointer appearance-none bg-transparent pr-10 type-body-m text-text-primary outline-none",
+            "h-full w-full min-w-0 cursor-pointer appearance-none bg-transparent pr-10 type-body-m text-text-primary outline-none disabled:cursor-not-allowed",
             leadingIcon ? "pl-10.5" : "pl-3.5"
           )}
           {...rest}
