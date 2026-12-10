@@ -136,7 +136,7 @@ export const PRODUCTS: DemoProduct[] = [
   P("nova-wearables", "wearables", "nova-ring", "Nova Ring Sleep & Health Tracker", "smartwatch", 64, [4.4, 41], 12,
     "A titanium smart ring that tracks sleep, heart rate and readiness without a screen.",
     [["Material", "Titanium"], ["Battery life", "6 days"], ["Water resistance", "10 ATM"], ["Sizes", "7–11"]],
-    [["NW-RING-7", "Size 7", 949_900, null, 4], ["NW-RING-8", "Size 8", 949_900, null, 6], ["NW-RING-9", "Size 9", 949_900, null, 0]]),
+    [["NW-RING-7", "US 7", 949_900, null, 4], ["NW-RING-8", "US 8", 949_900, null, 6], ["NW-RING-9", "US 9", 949_900, null, 0]]),
   P("nova-wearables", "wearables", "pulse-fit-kids", "Pulse Fit Kids Activity Tracker Watch", "smartwatch", 380, [4.4, 260], 45,
     "Fun activity goals, chore reminders and a swim-proof design for kids 6 and up.",
     [["Water resistance", "5 ATM"], ["Battery life", "7 days"], ["Ages", "6+"], ["Parental app", "Yes"]],
@@ -331,6 +331,22 @@ export const PRODUCTS: DemoProduct[] = [
     "Coming soon.", [], [["SC-BOOM-MAXPRO", "Black", 1_299_900, null, 0]], "DRAFT")
 ];
 
+/**
+ * What each product's options differ by, shown before the chosen one ("Color · Size: White/Orange · 42"). Products not
+ * listed differ by colour (the database default, "Color"). Option names stay readable on their own ("US 9", "50 ml"),
+ * because the cart and orders show the name without this label. Databases seeded before these labels got them from the
+ * migration 20261210100000_demo_variant_labels; a test keeps the two in step.
+ */
+export const VARIANT_LABELS: Record<string, string> = {
+  "pulse-fit-5": "Size · Color", "pulse-fit-5-45": "Size · Color", "nova-ring": "Ring size",
+  "stride-air-knit": "Color · Size", "stride-trail-wp": "Color · Size", "lakad-canvas": "Color · Size",
+  "court-pro": "Color · Size", "kidlit-light-up": "Color · Size", "swift-racer": "Color · Size",
+  "riviera-tortoise": "Frame · Lens", "coastline-aviator": "Frame · Lens", "retro-round": "Frame · Lens",
+  "vitamin-c-serum-30": "Size", "niacinamide-serum": "Size", "hyaluronic-toner": "Size", "sunscreen-serum-spf50": "Size",
+  "gentle-retinol-night": "Size", "calamansi-face-oil": "Size",
+  "rose-veil-edp-50": "Size", "sampaguita-edp-50": "Size", "coastal-cologne-100": "Size", "oud-amber-edp-50": "Size"
+};
+
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
 
@@ -370,6 +386,7 @@ export async function seedDemoData(prisma: PrismaClient, now = new Date()) {
       status: p.status ?? "ACTIVE",
       soldCount: p.sold,
       specs: p.specs.map(([label, value]) => ({ label, value })),
+      variantLabel: VARIANT_LABELS[p.slug] ?? "Color",
       publishedAt: p.status === "DRAFT" ? null : new Date(now.getTime() - p.days * DAY)
     };
     const product = await prisma.product.upsert({

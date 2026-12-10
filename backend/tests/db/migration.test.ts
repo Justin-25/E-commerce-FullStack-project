@@ -8,6 +8,7 @@ import { join } from "node:path";
 import { PGlite } from "@electric-sql/pglite";
 import { pg_trgm } from "@electric-sql/pglite/contrib/pg_trgm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { PRODUCTS, STORES, VARIANT_LABELS } from "../../prisma/demo-data.js";
 
 const MIGRATIONS_DIR = join(import.meta.dirname, "..", "..", "prisma", "migrations");
 const migrationSql = readdirSync(MIGRATIONS_DIR, { withFileTypes: true })
@@ -391,4 +392,71 @@ describe("demo store flag (rolling demo deals)", () => {
       expect(flags).toEqual([true, true, false, false, false]);
     }
   });
+});
+
+describe("demo option labels (variantLabel)", () => {
+  it("gives a database seeded before the labels exactly what the seed gives now; demo stores only, a seller's own label kept; running it again changes nothing", async () => {
+    // A fresh database, migrated up to just before this one and filled like the old seed (every label "Color", the
+    // ring's options "Size 7"…), as the live database is: the stores in this file's shared database would clash.
+    const NAME = "20261210100000_demo_variant_labels";
+    const names = readdirSync(MIGRATIONS_DIR, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name).sort();
+    expect(names).toContain(NAME);
+    const old = new PGlite({ extensions: { pg_trgm } });
+    try {
+      for (const name of names.filter((n) => n < NAME)) await old.exec(readFileSync(join(MIGRATIONS_DIR, name, "migration.sql"), "utf8"));
+      const row = async <T>(sql: string, params: unknown[]) => (await old.query<T>(sql, params)).rows[0] as T;
+      const cat = (await row<{ id: string }>(`INSERT INTO categories (id, name, slug, "updatedAt") VALUES (gen_random_uuid(), 'Cat', 'cat', now()) RETURNING id`, [])).id;
+      const storeIds = new Map<string, string>();
+      const addStore = async (slug: string, email: string, isDemo: boolean) => {
+        const owner = (await row<{ id: string }>(`INSERT INTO users (id, email, name, "updatedAt") VALUES (gen_random_uuid(), $1, 'Owner', now()) RETURNING id`, [email])).id;
+        const id = (await row<{ id: string }>(`INSERT INTO stores (id, "ownerId", name, slug, "businessType", "isDemo", "updatedAt") VALUES (gen_random_uuid(), $1, 'Store', $2, 'REGISTERED_BUSINESS', $3, now()) RETURNING id`, [owner, slug, isDemo])).id;
+        storeIds.set(slug, id);
+        return id;
+      };
+      const addProduct = async (storeId: string, slug: string) =>
+        (await row<{ id: string }>(`INSERT INTO products (id, "storeId", "categoryId", title, slug, description, "updatedAt") VALUES (gen_random_uuid(), $1, $2, 'P', $3, 'd', now()) RETURNING id`, [storeId, cat, slug])).id;
+      const addVariant = async (productId: string, storeId: string, sku: string, name: string) =>
+        (await row<{ id: string }>(`INSERT INTO product_variants (id, "productId", "storeId", sku, name, "priceCentavos", stock, "updatedAt") VALUES (gen_random_uuid(), $1, $2, $3, $4, 949900, 5, now()) RETURNING id`, [productId, storeId, sku, name])).id;
+
+      for (const s of STORES) await addStore(s.slug, s.email, true);
+      const productIds = new Map<string, string>();
+      for (const p of PRODUCTS) productIds.set(p.slug, await addProduct(storeIds.get(p.store) as string, p.slug));
+      const ringStore = storeIds.get("nova-wearables") as string;
+      const ring = PRODUCTS.find((p) => p.slug === "nova-ring");
+      const ringVariants = [];
+      for (const [sku] of ring?.variants ?? []) ringVariants.push(await addVariant(productIds.get("nova-ring") as string, ringStore, sku, `Size ${sku.slice(-1)}`));
+      expect(ringVariants).toHaveLength(3);
+      // A seller already chose a label: kept. A real seller's store with the same product address and SKU: untouched.
+      await old.query(`UPDATE products SET "variantLabel" = 'Style' WHERE id = $1`, [productIds.get("lakad-canvas")]);
+      const copycat = await addStore("copycat-shoes", "seller@example.org", false);
+      const copyProduct = await addProduct(copycat, "stride-air-knit");
+      const copyVariant = await addVariant(copyProduct, copycat, "NW-RING-7", "Size 7");
+
+      const sql = readFileSync(join(MIGRATIONS_DIR, NAME, "migration.sql"), "utf8");
+      const expected = PRODUCTS.map((p) => (p.slug === "lakad-canvas" ? "Style" : (VARIANT_LABELS[p.slug] ?? "Color")));
+      expect(new Set(expected)).toEqual(new Set(["Color", "Size · Color", "Ring size", "Color · Size", "Style", "Frame · Lens", "Size"]));
+      for (let run = 0; run < 2; run++) {
+        await old.exec(sql);
+        const labels = (await old.query<{ variantLabel: string }>(`SELECT "variantLabel" FROM products WHERE id = ANY($1::uuid[]) ORDER BY array_position($1::uuid[], id)`, [PRODUCTS.map((p) => productIds.get(p.slug))])).rows.map((r) => r.variantLabel);
+        expect(labels).toEqual(expected);
+        const ringNames = (await old.query<{ name: string }>(`SELECT name FROM product_variants WHERE id = ANY($1::uuid[]) ORDER BY array_position($1::uuid[], id)`, [ringVariants])).rows.map((r) => r.name);
+        expect(ringNames).toEqual(ring?.variants.map(([, name]) => name)); // the seed's names now: US 7, US 8, US 9
+        expect(ringNames).toEqual(["US 7", "US 8", "US 9"]);
+        expect((await row<{ variantLabel: string }>(`SELECT "variantLabel" FROM products WHERE id = $1`, [copyProduct])).variantLabel).toBe("Color");
+        expect((await row<{ name: string }>(`SELECT name FROM product_variants WHERE id = $1`, [copyVariant])).name).toBe("Size 7");
+      }
+
+      // A store at a demo store's address that isn't a demo store (a real seller's, in a database never seeded): untouched.
+      await old.query(`UPDATE stores SET "isDemo" = false WHERE id = $1`, [ringStore]);
+      await old.query(`UPDATE products SET "variantLabel" = 'Color' WHERE "storeId" = $1`, [ringStore]);
+      for (const [i, id] of ringVariants.entries()) await old.query(`UPDATE product_variants SET name = $2 WHERE id = $1`, [id, `Size ${7 + i}`]);
+      await old.exec(sql);
+      const ownLabels = (await old.query<{ variantLabel: string }>(`SELECT DISTINCT "variantLabel" FROM products WHERE "storeId" = $1`, [ringStore])).rows.map((r) => r.variantLabel);
+      expect(ownLabels).toEqual(["Color"]);
+      const ownNames = (await old.query<{ name: string }>(`SELECT name FROM product_variants WHERE id = ANY($1::uuid[]) ORDER BY array_position($1::uuid[], id)`, [ringVariants])).rows.map((r) => r.name);
+      expect(ownNames).toEqual(["Size 7", "Size 8", "Size 9"]);
+    } finally {
+      await old.close();
+    }
+  }, 60_000);
 });

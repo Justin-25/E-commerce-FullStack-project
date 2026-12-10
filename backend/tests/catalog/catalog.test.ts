@@ -272,6 +272,18 @@ describe("GET /products/:id (product page)", () => {
     }
   });
 
+  it("names what the options differ by (colour unless the demo data says otherwise), with names that read on their own", async () => {
+    const page = async (slug: string) => (await request(h.app).get(`/api/v1/products/${await h.idOf(slug)}`)).body.product as { variantLabel: string; variants: { name: string }[] };
+    const shoes = await page("stride-air-knit");
+    expect(shoes.variantLabel).toBe("Color · Size");
+    expect(shoes.variants.map((v) => v.name)).toEqual(["White/Orange · 38", "White/Orange · 40", "White/Orange · 42"]);
+    const ring = await page("nova-ring");
+    expect(ring.variantLabel).toBe("Ring size");
+    expect(ring.variants.map((v) => v.name)).toEqual(["US 7", "US 8", "US 9"]);
+    expect((await page("coastline-aviator")).variantLabel).toBe("Frame · Lens");
+    expect((await page("aurasound-pro")).variantLabel).toBe("Color");
+  });
+
   it("says 'Only N left' for low stock", async () => {
     const p = (await request(h.app).get(`/api/v1/products/${await h.idOf("riviera-tortoise")}`)).body.product;
     expect(p.variants[0].stock).toEqual({ status: "low_stock", left: 3 });
