@@ -183,6 +183,27 @@ export function sampleOrders(): Model[] {
   ];
 }
 
+/** An order item's id (what a review is written for): unique, from the line's position and its package's number. */
+export const itemId = (p: { id: string }, k: number) => `0193d1df-0000-7000-b${String(k).padStart(3, "0")}-${p.id.slice(-12)}`;
+
+type FakeReview = { id: string; orderItemId: string; productId: string; rating: number; title: string | null; body: string | null; status: "PUBLISHED" | "HIDDEN"; createdAt: string; updatedAt: string };
+type Refusal = { status: number; message: string; details?: object; fields?: { path: string; message: string }[] };
+
+/** Reviews already written in sampleOrders(): #VD-19004's bottle (4 stars) and #VD-19003's yoga mat (hidden by moderation). */
+function sampleReviews(orders: Model[]): FakeReview[] {
+  const first = (number: string) => {
+    const p = orders.find((o) => o.number === number)?.packages[0];
+    return p ? { orderItemId: itemId(p, 0), productId: p.items[0]!.item.productId } : null;
+  };
+  const at = "2026-10-09T03:00:00.000Z";
+  const bottle = first("VD-19004");
+  const yoga = first("VD-19003");
+  return [
+    ...(bottle ? [{ id: "0193d2de-0000-7000-c000-000000000001", ...bottle, rating: 4, title: "Keeps ice all day", body: null, status: "PUBLISHED" as const, createdAt: at, updatedAt: at }] : []),
+    ...(yoga ? [{ id: "0193d2de-0000-7000-c000-000000000002", ...yoga, rating: 2, title: null, body: "Smelled strongly of rubber.", status: "HIDDEN" as const, createdAt: at, updatedAt: at }] : [])
+  ];
+}
+
 const subtotal = (p: Pkg) => p.items.reduce((s, l) => s + l.item.priceCentavos * l.quantity, 0);
 const deliveryFee = (p: Pkg) => (subtotal(p) >= 99_900 ? 0 : 4_900);
 const plus = (iso: string, ms: number) => new Date(Date.parse(iso) + ms).toISOString();
@@ -193,13 +214,100 @@ export class FakeOrders {
   refuseNext: { status: number; message: string; details: object } | null = null;
   /** The list can't be loaded (a network failure) this many more times. */
   failList = 0;
+  /** Your reviews, by order item. */
+  readonly reviews = new Map<string, FakeReview>();
+  /** The review requests (POST, PATCH, DELETE) with what they sent, in order. */
+  readonly reviewCalls: { method: string; path: string; body: Record<string, unknown> | null }[] = [];
+  /** How to answer the next review requests: a refusal, or null to accept (then the next one is looked at). */
+  reviewRefusals: (Refusal | null)[] = [];
+  private reviewSeq = 100;
 
   constructor(
     readonly orders: Model[] = sampleOrders(),
     readonly cart: FakeCart | null = null,
     /** The server's clock (the hour to cancel runs on it). */
     public now: () => number = () => NOW.getTime()
-  ) {}
+  ) {
+    for (const r of sampleReviews(orders)) this.reviews.set(r.orderItemId, r);
+  }
+
+  /** The order item with this id, and its package. */
+  private orderItem(id: string) {
+    for (const o of this.orders) for (const p of o.packages) for (const [k, l] of p.items.entries()) if (itemId(p, k) === id) return { p, l };
+    return null;
+  }
+
+  /** The API's checks on stars, title and text (reviews.schemas.ts): trimmed, empty = none. */
+  private reviewFields(body: Record<string, unknown>, editing: boolean) {
+    const fields: { path: string; message: string }[] = [];
+    const out: { rating?: number; title?: string | null; body?: string | null } = {};
+    if (body.rating !== undefined || !editing) {
+      if (typeof body.rating !== "number" || !Number.isInteger(body.rating) || body.rating < 1 || body.rating > 5) fields.push({ path: "rating", message: "Choose 1 to 5 stars" });
+      else out.rating = body.rating;
+    }
+    for (const [key, max, what] of [
+      ["title", 120, "The title"],
+      ["body", 2000, "The review"]
+    ] as const) {
+      const v = body[key];
+      if (v === undefined) continue;
+      if (v !== null && typeof v !== "string") fields.push({ path: key, message: `${what} must be text` });
+      else if (v !== null && v.trim().length > max) fields.push({ path: key, message: `${what} can be up to ${max} characters` });
+      else out[key] = v?.trim() || null;
+    }
+    return { fields, out };
+  }
+
+  /** POST /reviews, PATCH and DELETE /reviews/{id}, like reviews.service.ts. */
+  async handleReview(route: Route) {
+    const req = route.request();
+    const path = new URL(req.url()).pathname;
+    const body = (req.postDataJSON() as Record<string, unknown> | null) ?? null;
+    this.reviewCalls.push({ method: req.method(), path, body });
+    const fail = (status: number, code: string, message: string, more: object = {}) => json(route, status, { error: { code, message, ...more } });
+    const refusal = this.reviewRefusals.shift();
+    if (refusal) return fail(refusal.status, refusal.status === 400 ? "VALIDATION_ERROR" : refusal.status === 404 ? "NOT_FOUND" : "CONFLICT", refusal.message, { fields: refusal.fields, details: refusal.details });
+    const now = new Date(this.now()).toISOString();
+
+    if (req.method() === "POST" && path === "/api/v1/reviews") {
+      const { fields, out } = this.reviewFields(body ?? {}, false);
+      if (fields.length) return fail(400, "VALIDATION_ERROR", "Some fields are invalid", { fields });
+      const found = this.orderItem(String(body?.orderItemId ?? ""));
+      if (!found) return fail(404, "NOT_FOUND", "This item isn't in your orders.");
+      if (!found.p.deliveredAt) return fail(409, "CONFLICT", "You can review this item once it's delivered.", { details: { reason: "not_delivered" } });
+      const id = String(body?.orderItemId);
+      if (this.reviews.has(id)) return fail(409, "CONFLICT", "You've already reviewed this item. You can edit your review instead.", { details: { reason: "already_reviewed" } });
+      const review: FakeReview = {
+        id: `0193d2de-0000-7000-c000-${String(++this.reviewSeq).padStart(12, "0")}`,
+        orderItemId: id,
+        productId: found.l.item.productId,
+        rating: out.rating ?? 0,
+        title: out.title ?? null,
+        body: out.body ?? null,
+        status: "PUBLISHED",
+        createdAt: now,
+        updatedAt: now
+      };
+      this.reviews.set(id, review);
+      return json(route, 201, { review });
+    }
+
+    const id = path.match(/^\/api\/v1\/reviews\/([^/]+)$/)?.[1];
+    const existing = [...this.reviews.values()].find((r) => r.id === id);
+    if (!existing) return fail(404, "NOT_FOUND", "This review doesn't exist.");
+    if (req.method() === "PATCH") {
+      const { fields, out } = this.reviewFields(body ?? {}, true);
+      if (fields.length) return fail(400, "VALIDATION_ERROR", "Some fields are invalid", { fields });
+      if (Object.keys(out).length === 0) return fail(400, "VALIDATION_ERROR", "Change the stars, the title or the text");
+      Object.assign(existing, out, { updatedAt: now });
+      return json(route, 200, { review: existing });
+    }
+    if (req.method() === "DELETE") {
+      this.reviews.delete(existing.orderItemId);
+      return route.fulfill({ status: 204 });
+    }
+    return fail(404, "NOT_FOUND", `Not faked: ${req.method()} ${path}`);
+  }
 
   find(number: string): Model {
     const o = this.orders.find((m) => m.number === number);
@@ -289,19 +397,22 @@ export class FakeOrders {
           { step: "DELIVERED", at: p.deliveredAt }
         ],
         events: this.events(o, p),
-        items: p.items.map((l, k) => ({
-          id: `${p.id.slice(0, -2)}${String(k).padStart(2, "0")}`,
-          productId: l.item.productId,
-          variantId: l.item.variantId,
-          title: l.item.title,
-          variantName: l.item.variantName,
-          imageUrl: l.item.imageUrl,
-          unitPriceCentavos: l.item.priceCentavos,
-          quantity: l.quantity,
-          lineTotalCentavos: l.item.priceCentavos * l.quantity,
-          review: null,
-          canReview: p.deliveredAt !== null
-        }))
+        items: p.items.map((l, k) => {
+          const review = this.reviews.get(itemId(p, k)) ?? null;
+          return {
+            id: itemId(p, k),
+            productId: l.item.productId,
+            variantId: l.item.variantId,
+            title: l.item.title,
+            variantName: l.item.variantName,
+            imageUrl: l.item.imageUrl,
+            unitPriceCentavos: l.item.priceCentavos,
+            quantity: l.quantity,
+            lineTotalCentavos: l.item.priceCentavos * l.quantity,
+            review,
+            canReview: p.deliveredAt !== null && review === null
+          };
+        })
       })),
       itemCount: this.itemCount(o),
       totals: this.totals(o),
@@ -334,7 +445,7 @@ export class FakeOrders {
         shippedAt: p.shippedAt,
         deliveredAt: p.deliveredAt,
         canConfirmReceived: p.status === "SHIPPED",
-        reviewableItems: p.deliveredAt ? p.items.length : 0
+        reviewableItems: p.deliveredAt ? p.items.filter((_, k) => !this.reviews.has(itemId(p, k))).length : 0
       }))
     };
   }
@@ -435,8 +546,9 @@ export class FakeOrders {
   }
 }
 
-/** "Your orders" and the order page on this page (after fakeApi and fakeCart: the newest route wins). */
+/** "Your orders", the order page and your reviews on this page (after fakeApi and fakeCart: the newest route wins). */
 export async function fakeOrders(page: Page, orders: FakeOrders) {
   await page.route(/\/api\/v1\/orders(?:[/?]|$)/, (route) => orders.handle(route));
+  await page.route(/\/api\/v1\/reviews(?:[/?]|$)/, (route) => orders.handleReview(route));
   return orders;
 }

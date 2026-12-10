@@ -125,11 +125,14 @@ export function usePlaceOrder() {
  * an online payment it's asked every 3 seconds: the API then asks PayMongo, so the page turns to "Order confirmed"
  * by itself once the payment goes through.
  */
+/** One order (what's cached under orderKey). */
+export const fetchOrder = async (id: string): Promise<Order> => (await unwrap(api.GET("/api/v1/orders/{id}", { params: { path: { id } } }))).order;
+
 export function useOrder(id: string | null, { poll }: { poll: boolean }) {
   return useQuery({
     queryKey: orderKey(id ?? "none"),
     enabled: id !== null,
-    queryFn: async (): Promise<Order> => (await unwrap(api.GET("/api/v1/orders/{id}", { params: { path: { id: id ?? "" } } }))).order,
+    queryFn: () => fetchOrder(id ?? ""),
     refetchInterval: (query) => (poll && query.state.data?.status === "PENDING_PAYMENT" ? 3000 : false),
     staleTime: 0,
     retry: (count, err) => !(err instanceof ApiError && err.status < 500) && count < 2

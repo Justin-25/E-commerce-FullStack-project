@@ -84,6 +84,10 @@ describe("an order's card", () => {
     expect(cardActions(card("CANCELLED", at(11, 1), ["CANCELLED"]))).toEqual(["buyAgain"]);
     // Ran out of time unpaid: its items are still in the cart.
     expect(cardActions(card("CANCELLED", null, ["CANCELLED"]))).toEqual([]);
+    // Write a review while a delivered package still has an item without one (one of two packages here).
+    const delivered = { ...card("PLACED", at(11, 1), []), packages: [{ status: "DELIVERED" as const, reviewableItems: 2 }, { status: "SHIPPED" as const, reviewableItems: 0 }] };
+    expect(cardActions(delivered)).toEqual(["track", "review"]);
+    expect(cardActions({ ...delivered, packages: [{ status: "DELIVERED", reviewableItems: 0 }] })).toEqual([]);
   });
 });
 

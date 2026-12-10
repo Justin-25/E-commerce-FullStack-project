@@ -17,8 +17,11 @@ import { METHODS, paymentPath, type Order, type OrderPackage } from "@/pages/che
 import { CARD, Sums } from "@/pages/checkout/CheckoutParts";
 import { addressLine } from "@/pages/checkout/checkoutState";
 import { NotFoundView } from "@/pages/NotFoundPage";
+import { Rating } from "@/components/ui/Rating";
 import { BuyAgainButton, Thumb } from "./OrderParts";
 import { useCancelPaidOrder, useConfirmReceived, useOrderByRef } from "./ordersApi";
+import { EditReviewModal, WriteReviewButton, WriteReviewModal } from "./ReviewModals";
+import { editButtonId, itemsToReview, writeButtonId, type MyReview, type OrderItem } from "./reviewsState";
 import { canBuyAgain, cancelText, eventWhen, orderBadge, packageItemsTitle, receivedNote, refundView, statusHead, stepsView, type StatusHead } from "./ordersState";
 
 type OrderAddress = { fullName: string; phone: string; street: string; barangay: string; city: string; province: string | null; postalCode: string };
@@ -71,25 +74,68 @@ function OrderView({ order }: { order: Order }) {
   const [cancelling, setCancelling] = useState(false);
   const [failure, setFailure] = useState("");
   const [said, setSaid] = useState("");
+  const [writing, setWriting] = useState<{ key: number; pkg: OrderPackage; items: OrderItem[] } | null>(null);
+  const [writeOpen, setWriteOpen] = useState(false);
+  const [editing, setEditing] = useState<{ key: number; pkgId: string; item: OrderItem; review: MyReview } | null>(null);
+  const [editOpen, setEditOpen] = useState(false);
   const buyAgain = canBuyAgain(order);
   const address = order.address as unknown as OrderAddress;
 
-  // After a change the button that opened the Modal is gone (the package is delivered, the order cancelled): once the
-  // Modal has closed, focus goes to the heading that now says what happened.
-  const focusNext = useRef<string | null>(null);
+  // After a change the button that opened the Modal may be gone (the package is delivered, the order cancelled, the
+  // last item reviewed): once the Modal has closed, focus goes to the first of these that's still on the page. `when`
+  // waits for the order on screen to show the change: the cache is updated at once, but the page hears of it a moment
+  // later, and until then the old button is still there.
+  const focusNext = useRef<{ ids: string[]; when?: (o: Order) => boolean } | null>(null);
+  // A new key each time a review Modal opens, so it starts from the saved state.
+  const opened = useRef(0);
   useEffect(() => {
-    const id = focusNext.current;
-    if (!id || receiving || cancelling) return;
+    const plan = focusNext.current;
+    if (!plan || receiving || cancelling || writeOpen || editOpen) return;
+    if (plan.when && !plan.when(order)) return;
     focusNext.current = null;
-    document.getElementById(id)?.focus();
-  }, [receiving, cancelling]);
+    plan.ids.map((id) => document.getElementById(id)).find(Boolean)?.focus();
+  }, [receiving, cancelling, writeOpen, editOpen, order]);
+
+  const startWriting = (pkg: OrderPackage) => {
+    setWriting({ key: ++opened.current, pkg, items: itemsToReview(pkg) });
+    setWriteOpen(true);
+  };
+  const closeWriting = (open: boolean) => {
+    if (open || !writing) return;
+    focusNext.current = { ids: [writeButtonId(writing.pkg.id ?? ""), `items-${writing.pkg.id}`] };
+    setWriteOpen(false);
+  };
+  const startEditing = (pkg: OrderPackage, item: OrderItem) => {
+    if (!item.review) return;
+    setEditing({ key: ++opened.current, pkgId: pkg.id ?? "", item, review: item.review });
+    setEditOpen(true);
+  };
+  // Closed (Cancel, ✕, Keep review, or nothing changed): back to its Edit review; if the review went meanwhile (deleted
+  // in another tab), to the package's Write a review or its items heading.
+  const closeEditing = (open: boolean) => {
+    if (open || !editing) return;
+    focusNext.current = { ids: [editButtonId(editing.item.id ?? ""), writeButtonId(editing.pkgId), `items-${editing.pkgId}`] };
+    setEditOpen(false);
+  };
+  const editDone = (what: "saved" | "deleted") => {
+    if (!editing) return;
+    if (what === "saved") closeEditing(false);
+    else {
+      // Deleted: once the page shows the item without its review, the package's Write a review is back.
+      const id = editing.item.id;
+      const gone = (o: Order) => !o.packages.some((p) => p.items?.some((i) => i.id === id && i.review));
+      focusNext.current = { ids: [writeButtonId(editing.pkgId), `items-${editing.pkgId}`], when: gone };
+      setEditOpen(false);
+    }
+    setSaid(what === "saved" ? "Your review is saved." : "Your review was deleted. You can write a new one any time.");
+  };
 
   const confirmReceived = () => {
     const pkg = receiving;
     if (!pkg?.id) return;
     received.mutate(pkg.id, {
       onSuccess: () => {
-        focusNext.current = `status-${pkg.id}`;
+        focusNext.current = { ids: [`status-${pkg.id}`] };
         setReceiving(null);
         setSaid(`Thanks. Your package from ${pkg.store?.name ?? "the seller"} is marked as delivered.`);
       },
@@ -102,7 +148,7 @@ function OrderView({ order }: { order: Order }) {
   const confirmCancel = () =>
     cancel.mutate(undefined, {
       onSuccess: () => {
-        focusNext.current = "order-title";
+        focusNext.current = { ids: ["order-title"] };
         setCancelling(false);
         setSaid("Your order was cancelled.");
       },
@@ -162,7 +208,15 @@ function OrderView({ order }: { order: Order }) {
       <div className="flex flex-col gap-3 lg:grid lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start lg:gap-8">
         <div className="flex min-w-0 flex-col gap-3 lg:gap-5">
           {order.packages.map((p) => (
-            <Package key={p.id} order={order} pkg={p} desktop={desktop} onReceived={() => setReceiving(p)} />
+            <Package
+              key={p.id}
+              order={order}
+              pkg={p}
+              desktop={desktop}
+              onReceived={() => setReceiving(p)}
+              onWrite={() => startWriting(p)}
+              onEdit={(item) => startEditing(p, item)}
+            />
           ))}
         </div>
         <div className="flex flex-col gap-3 lg:gap-4">
@@ -208,6 +262,10 @@ function OrderView({ order }: { order: Order }) {
         busy={cancel.isPending}
       />
       <Modal open={failure !== ""} onOpenChange={() => setFailure("")} tone="danger" title="That didn't work" description={failure} />
+      {writing && <WriteReviewModal key={writing.key} open={writeOpen} onOpenChange={closeWriting} order={order} pkg={writing.pkg} items={writing.items} />}
+      {editing && (
+        <EditReviewModal key={editing.key} open={editOpen} onOpenChange={closeEditing} orderId={order.id} item={editing.item} review={editing.review} onDone={editDone} />
+      )}
     </>
   );
 }
@@ -220,13 +278,28 @@ const HEAD_TONE: Record<StatusHead["tone"], { wrap: string; icon: string }> = {
 };
 
 /** One store's package: its status card (Figma "Status") and what's in it ("2 items in this package"). */
-function Package({ order, pkg, desktop, onReceived }: { order: Order; pkg: OrderPackage; desktop: boolean; onReceived: () => void }) {
+function Package({
+  order,
+  pkg,
+  desktop,
+  onReceived,
+  onWrite,
+  onEdit
+}: {
+  order: Order;
+  pkg: OrderPackage;
+  desktop: boolean;
+  onReceived: () => void;
+  onWrite: () => void;
+  onEdit: (item: OrderItem) => void;
+}) {
   const head = statusHead(pkg);
+  const store = pkg.store?.name ?? "the seller";
   const cancelled = pkg.status === "CANCELLED";
   const refund = refundView(pkg, order.payment.method);
   const events = pkg.events ?? [];
   return (
-    <section aria-label={`Package from ${pkg.store?.name ?? "the seller"}`} className="flex flex-col gap-3 lg:gap-5">
+    <section aria-label={`Package from ${store}`} className="flex flex-col gap-3 lg:gap-5">
       <div className={cn(CARD, "flex flex-col gap-4")}>
         <div className="flex items-center gap-3">
           <span aria-hidden className={cn("flex size-11 shrink-0 items-center justify-center rounded-full", HEAD_TONE[head.tone].wrap)}>
@@ -287,19 +360,48 @@ function Package({ order, pkg, desktop, onReceived }: { order: Order; pkg: Order
       </div>
 
       <div className={cn(CARD, "flex flex-col gap-3")}>
-        <h3 className="type-heading-h4 text-text-primary">{packageItemsTitle(pkg)}</h3>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 id={`items-${pkg.id}`} tabIndex={-1} className="type-heading-h4 text-text-primary outline-none">
+            {packageItemsTitle(pkg)}
+          </h3>
+          {itemsToReview(pkg).length > 0 && (
+            <>
+              <span id={`from-${pkg.id}`} hidden>
+                Package from {store}
+              </span>
+              <WriteReviewButton id={writeButtonId(pkg.id ?? "")} busy={false} onClick={onWrite} describedBy={`from-${pkg.id}`} />
+            </>
+          )}
+        </div>
         <ul className="flex flex-col gap-3">
           {(pkg.items ?? []).map((i) => (
             <li key={i.id} className="flex items-center gap-3">
               <Thumb url={i.imageUrl} className="size-13 lg:size-14" />
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <Link to={`/products/${i.productId}`} className="type-label-s text-text-primary hover:underline">
+                <Link id={`item-${i.id}`} to={`/products/${i.productId}`} className="type-label-s text-text-primary hover:underline">
                   {i.title}
                 </Link>
                 <span className="type-body-xs text-text-secondary">
                   {i.variantName}
                   {(i.quantity ?? 1) > 1 && ` · ${i.quantity} × ${peso(i.unitPriceCentavos ?? 0)}`}
                 </span>
+                {i.review && (
+                  // Your review of it: its stars, "Hidden" if moderation took it off the product page, and Edit review.
+                  <span className="flex flex-wrap items-center gap-x-2 gap-y-1 pt-0.5">
+                    <Rating value={i.review.rating} stars />
+                    <span className="type-body-xs text-text-secondary">Your review</span>
+                    {i.review.status === "HIDDEN" && <Badge variant="neutral">Hidden</Badge>}
+                    <button
+                      id={editButtonId(i.id ?? "")}
+                      type="button"
+                      aria-describedby={`item-${i.id}`}
+                      onClick={() => onEdit(i)}
+                      className="min-h-6 rounded-sm type-label-xs text-text-primary underline underline-offset-2 hover:text-text-secondary"
+                    >
+                      Edit review
+                    </button>
+                  </span>
+                )}
               </span>
               <span className="shrink-0 type-label-m text-text-primary">{peso(i.lineTotalCentavos ?? 0)}</span>
             </li>

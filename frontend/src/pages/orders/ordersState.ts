@@ -115,12 +115,14 @@ export function packageNote(pkg: Pick<CardPackage, "status" | "estimatedDelivery
  * something shipped, Buy again when it's finished. Not for an unpaid order that ran out of time: its items are still
  * in the cart.
  */
-export type CardAction = "pay" | "track" | "buyAgain";
+export type CardAction = "pay" | "track" | "buyAgain" | "review";
 export function cardActions(o: Pick<OrderCard, "status" | "placedAt" | "packages">): CardAction[] {
   if (o.status === "PENDING_PAYMENT") return ["pay"];
   const actions: CardAction[] = [];
   if (o.packages.some((p) => p.status === "SHIPPED")) actions.push("track");
   if (o.status === "COMPLETED" || (o.status === "CANCELLED" && o.placedAt !== null)) actions.push("buyAgain");
+  // Figma: "Write a review" (ghost, star) while a delivered package has an item without a review.
+  if (o.packages.some((p) => (p.reviewableItems ?? 0) > 0)) actions.push("review");
   return actions;
 }
 
