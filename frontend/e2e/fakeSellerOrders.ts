@@ -149,7 +149,8 @@ function shown(orders: FakeOrder[], q: URLSearchParams, defaultTab: string): Fak
     : list.sort((a, b) => b.placedAt.localeCompare(a.placedAt));
 }
 
-const row = (o: FakeOrder) => {
+/** A list row (SellerOrderList item), as the orders list and the dashboard's Recent orders get it. */
+export const row = (o: FakeOrder) => {
   const [first] = o.lines;
   return {
     id: o.id,

@@ -106,7 +106,7 @@ const routes: RouteObject[] = [
           </RequireSeller>
         ),
         children: [
-          dash("/seller", "Dashboard", "F6"),
+          { ...lazyPage("/seller", () => import("@/pages/seller/dashboard/DashboardPage")), handle: { title: "Dashboard" } },
           { ...lazyPage("/seller/products", () => import("@/pages/seller/products/ProductsPage")), handle: { title: "Products" } },
           { ...lazyPage("/seller/products/new", () => import("@/pages/seller/products/ProductFormPage")), handle: { title: "Add product" } },
           { ...lazyPage("/seller/products/:id", () => import("@/pages/seller/products/ProductFormPage")), handle: { title: "Edit product" } },

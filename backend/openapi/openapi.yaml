@@ -4771,20 +4771,22 @@ components:
       type: object
       required: [store, period, stats, chart, recentOrders, tasks]
       properties:
-        store: { type: object, properties: { name: { type: string }, status: { type: string, enum: [PENDING, APPROVED, REJECTED, SUSPENDED] } } }
-        period: { type: object, properties: { days: { type: integer, enum: [7, 30] }, from: { type: string, format: date-time }, to: { type: string, format: date-time } } }
+        store: { type: object, required: [name, status], properties: { name: { type: string }, status: { type: string, enum: [PENDING, APPROVED, REJECTED, SUSPENDED] } } }
+        period: { type: object, required: [days, from, to], properties: { days: { type: integer, enum: [7, 30] }, from: { type: string, format: date-time }, to: { type: string, format: date-time } } }
         stats:
           type: object
           description: '`change` is the percent change against the period before (null when the period before had none); rating.change is in stars.'
+          required: [sales, orders, visits, rating]
           properties:
-            sales: { type: object, properties: { centavos: { type: integer }, previousCentavos: { type: integer }, change: { type: [number, "null"] } } }
-            orders: { type: object, properties: { count: { type: integer }, previous: { type: integer }, change: { type: [number, "null"] }, toShipToday: { type: integer, description: Due by today's 6:00 PM, late ones included. } } }
-            visits: { type: object, properties: { count: { type: integer }, previous: { type: integer }, change: { type: [number, "null"] } } }
-            rating: { type: object, properties: { average: { type: number }, count: { type: integer }, change: { type: [number, "null"] } } }
+            sales: { type: object, required: [centavos, previousCentavos, change], properties: { centavos: { type: integer }, previousCentavos: { type: integer }, change: { type: [number, "null"] } } }
+            orders: { type: object, required: [count, previous, change, toShipToday], properties: { count: { type: integer }, previous: { type: integer }, change: { type: [number, "null"] }, toShipToday: { type: integer, description: Due by today's 6:00 PM, late ones included. } } }
+            visits: { type: object, required: [count, previous, change], properties: { count: { type: integer }, previous: { type: integer }, change: { type: [number, "null"] } } }
+            rating: { type: object, required: [average, count, change], properties: { average: { type: number }, count: { type: integer }, change: { type: [number, "null"] } } }
         chart:
           type: object
+          required: [days, totalCentavos, bestDay]
           properties:
-            days: { type: array, items: { type: object, properties: { day: { type: string, example: 2026-11-25 }, salesCentavos: { type: integer } } } }
+            days: { type: array, items: { type: object, required: [day, salesCentavos], properties: { day: { type: string, example: 2026-11-25 }, salesCentavos: { type: integer } } } }
             totalCentavos: { type: integer }
             bestDay: { type: [string, "null"] }
         recentOrders: { type: array, maxItems: 5, items: { $ref: "#/components/schemas/SellerOrderList/properties/items/items" } }
@@ -4793,6 +4795,7 @@ components:
           description: Needs attention, most urgent first.
           items:
             type: object
+            required: [kind, count, title, detail]
             properties:
               kind: { type: string, enum: [store_review, store_suspended, late, ship_today, out_of_stock, low_stock, payout_account] }
               count: { type: integer }

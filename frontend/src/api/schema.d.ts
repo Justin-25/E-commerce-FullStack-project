@@ -4453,62 +4453,62 @@ export interface components {
         };
         SellerDashboard: {
             store: {
-                name?: string;
+                name: string;
                 /** @enum {string} */
-                status?: "PENDING" | "APPROVED" | "REJECTED" | "SUSPENDED";
+                status: "PENDING" | "APPROVED" | "REJECTED" | "SUSPENDED";
             };
             period: {
                 /** @enum {integer} */
-                days?: 7 | 30;
+                days: 7 | 30;
                 /** Format: date-time */
-                from?: string;
+                from: string;
                 /** Format: date-time */
-                to?: string;
+                to: string;
             };
             /** @description `change` is the percent change against the period before (null when the period before had none); rating.change is in stars. */
             stats: {
-                sales?: {
-                    centavos?: number;
-                    previousCentavos?: number;
-                    change?: number | null;
+                sales: {
+                    centavos: number;
+                    previousCentavos: number;
+                    change: number | null;
                 };
-                orders?: {
-                    count?: number;
-                    previous?: number;
-                    change?: number | null;
+                orders: {
+                    count: number;
+                    previous: number;
+                    change: number | null;
                     /** @description Due by today's 6:00 PM */
-                    toShipToday?: number;
+                    toShipToday: number;
                 };
-                visits?: {
-                    count?: number;
-                    previous?: number;
-                    change?: number | null;
+                visits: {
+                    count: number;
+                    previous: number;
+                    change: number | null;
                 };
-                rating?: {
-                    average?: number;
-                    count?: number;
-                    change?: number | null;
+                rating: {
+                    average: number;
+                    count: number;
+                    change: number | null;
                 };
             };
             chart: {
-                days?: {
+                days: {
                     /** @example 2026-11-25 */
-                    day?: string;
-                    salesCentavos?: number;
+                    day: string;
+                    salesCentavos: number;
                 }[];
-                totalCentavos?: number;
-                bestDay?: string | null;
+                totalCentavos: number;
+                bestDay: string | null;
             };
             recentOrders: components["schemas"]["SellerOrderList"]["items"]["items"][];
             /** @description Needs attention, most urgent first. */
             tasks: {
                 /** @enum {string} */
-                kind?: "store_review" | "store_suspended" | "late" | "ship_today" | "out_of_stock" | "low_stock" | "payout_account";
-                count?: number;
+                kind: "store_review" | "store_suspended" | "late" | "ship_today" | "out_of_stock" | "low_stock" | "payout_account";
+                count: number;
                 /** @example 3 orders to ship today */
-                title?: string;
+                title: string;
                 /** @example Ship by Nov 25, 6:00 PM. */
-                detail?: string;
+                detail: string;
             }[];
         };
         SellerPayouts: {

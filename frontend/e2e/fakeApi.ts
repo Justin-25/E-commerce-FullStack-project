@@ -80,6 +80,24 @@ export async function fakeApi(page: Page, { signedInAs = null as Role | null, ex
         totalItems: 0,
         totalPages: 0
       });
+    // A new store's dashboard: nothing sold yet (a test with numbers fakes them: fakeSellerDashboard.ts).
+    if (path === "/api/v1/seller/dashboard" && req.method() === "GET" && signedInAs === "SELLER") {
+      const days = new URL(req.url()).searchParams.get("period") === "30d" ? 30 : 7;
+      const today = new Date();
+      return json(route, 200, {
+        store: { name: "SoundCraft Audio", status: "APPROVED" },
+        period: { days, from: today.toISOString(), to: today.toISOString() },
+        stats: {
+          sales: { centavos: 0, previousCentavos: 0, change: null },
+          orders: { count: 0, previous: 0, change: null, toShipToday: 0 },
+          visits: { count: 0, previous: 0, change: null },
+          rating: { average: 0, count: 0, change: null }
+        },
+        chart: { days: Array.from({ length: days }, (_, i) => ({ day: new Date(today.getTime() - (days - 1 - i) * 86_400_000).toISOString().slice(0, 10), salesCentavos: 0 })), totalCentavos: 0, bestDay: null },
+        recentOrders: [],
+        tasks: []
+      });
+    }
     // Checkout with that empty cart (a test with a cart fakes checkout itself: fakeCheckout.ts).
     if (path === "/api/v1/checkout/summary" && req.method() === "POST" && signedInAs)
       return json(route, 200, { packages: [], address: null, paymentMethods: [], totals: { subtotalCentavos: 0, deliveryCentavos: 0, discountCentavos: 0, totalCentavos: 0, savingsCentavos: 0 }, canPlaceOrder: false, blockers: ["cart_empty", "no_address"] });
