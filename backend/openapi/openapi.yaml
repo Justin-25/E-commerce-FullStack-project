@@ -4805,11 +4805,12 @@ components:
       type: object
       required: [available, waiting, paidThisMonth, account, schedule, canRequest, cannotRequest, history]
       properties:
-        available: { type: object, properties: { centavos: { type: integer } } }
-        waiting: { type: object, properties: { centavos: { type: integer }, orders: { type: integer } } }
-        paidThisMonth: { type: object, properties: { month: { type: string, example: 2026-11 }, centavos: { type: integer }, previousCentavos: { type: integer }, change: { type: [number, "null"] } } }
+        available: { type: object, required: [centavos], properties: { centavos: { type: integer } } }
+        waiting: { type: object, required: [centavos, orders], properties: { centavos: { type: integer }, orders: { type: integer } } }
+        paidThisMonth: { type: object, required: [month, centavos, previousCentavos, change], properties: { month: { type: string, example: 2026-11 }, centavos: { type: integer }, previousCentavos: { type: integer }, change: { type: [number, "null"] } } }
         account:
           type: [object, "null"]
+          required: [method, bankName, accountName, last4, verified, verifiedAt]
           properties:
             method: { type: string, enum: [GCASH, BANK] }
             bankName: { type: [string, "null"] }
@@ -4817,20 +4818,23 @@ components:
             last4: { type: string }
             verified: { type: boolean }
             verifiedAt: { type: [string, "null"], format: date-time }
-        schedule: { type: object, properties: { nextAutomaticAt: { type: string, format: date-time }, minimumCentavos: { type: integer, const: 10000 } } }
+        schedule: { type: object, required: [nextAutomaticAt, minimumCentavos], properties: { nextAutomaticAt: { type: string, format: date-time }, minimumCentavos: { type: integer, const: 10000 } } }
         canRequest: { type: boolean }
         cannotRequest:
           type: [object, "null"]
+          required: [reason, message]
           properties:
             reason: { type: string, enum: [below_minimum, in_progress, no_account, account_not_verified, store_not_approved] }
             message: { type: string }
         history:
           type: object
+          required: [items, page, pageSize, totalItems, totalPages]
           properties:
             items:
               type: array
               items:
                 type: object
+                required: [id, reference, status, createdAt, paidAt, transferReference, failureReason, orders, grossCentavos, feesCentavos, amountCentavos, method, accountLast4]
                 properties:
                   id: { type: string, format: uuid }
                   reference: { type: string, example: PO-2026-1123-K4Q2 }

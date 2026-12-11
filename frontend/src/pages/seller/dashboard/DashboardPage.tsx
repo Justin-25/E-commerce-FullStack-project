@@ -11,6 +11,7 @@ import { cn } from "@/lib/cn";
 import { peso } from "@/lib/money";
 import { LoadError } from "@/pages/account/security/parts";
 import { CARD } from "../onboarding/OnboardingParts";
+import { StatCard } from "../parts/StatCard";
 import { itemsText, statusBadge, type OrderRow } from "../orders/ordersState";
 import { useSellerDashboard } from "./dashboardApi";
 import {
@@ -25,7 +26,6 @@ import {
   type DashboardTask,
   type Period,
   type SellerDashboard,
-  type StatView,
   type TaskTone
 } from "./dashboardState";
 
@@ -128,33 +128,6 @@ function PeriodMenu({ value, onChange }: { value: Period; onChange: (p: Period) 
         </Menu.Content>
       </Menu.Portal>
     </Menu.Root>
-  );
-}
-
-/** Figma "StatCard": the label, the value (Price/L), the change badge and a short note. */
-function StatCard({ stat }: { stat: StatView }) {
-  return (
-    <div className={cn(CARD, "flex min-w-0 flex-col gap-2 p-4 sm:p-5")}>
-      <h2 className="type-body-s text-text-secondary">{stat.label}</h2>
-      <p className="type-price-l text-text-primary">
-        {stat.value}
-        {stat.stars && (
-          <>
-            <Icon name="star-filled" size={22} className="ml-1 inline-block -translate-y-0.5 align-middle text-icon-warning" />
-            <span className="sr-only"> out of 5</span>
-          </>
-        )}
-      </p>
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        {stat.badge && (
-          <Badge variant={stat.badge.variant}>
-            {stat.badge.label}
-            {stat.badgeSuffix && <span className="sr-only"> {stat.badgeSuffix},</span>}
-          </Badge>
-        )}
-        <p className="min-w-0 flex-1 type-body-xs text-text-muted">{stat.note}</p>
-      </div>
-    </div>
   );
 }
 

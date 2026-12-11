@@ -2,6 +2,7 @@ import type { components } from "@/api/schema";
 import type { IconName } from "@/components/icons/Icon";
 import type { BadgeVariant } from "@/components/ui/Badge";
 import { peso } from "@/lib/money";
+import type { StatView } from "../parts/StatCard";
 
 export type SellerDashboard = components["schemas"]["SellerDashboard"];
 export type DashboardTask = SellerDashboard["tasks"][number];
@@ -40,18 +41,6 @@ export function changeBadge(change: number | null, unit: "%" | "stars" = "%"): {
   if (change < 0) return { label: `−${size}`, variant: "deal" };
   return { label: unit === "%" ? "0%" : "0.0", variant: "neutral" };
 }
-
-export type StatView = {
-  key: "sales" | "orders" | "visits" | "rating";
-  label: string;
-  value: string;
-  /** The value is a rating out of 5 (a star after it). */
-  stars?: boolean;
-  badge: { label: string; variant: BadgeVariant } | null;
-  note: string;
-  /** Read after the badge when the note isn't the comparison ("+8.1%, vs last week · 12 to ship today"). */
-  badgeSuffix: string | null;
-};
 
 /** Figma's four stat cards: Sales, Orders (with what's due today), Store visits and Rating, each against the period before. */
 export function statCards(d: Pick<SellerDashboard, "period" | "stats">): StatView[] {

@@ -121,7 +121,7 @@ export const BANKS = Object.keys(BANK_SET) as BankName[];
 
 export type PayoutAccount = NonNullable<SellerStore["payoutAccount"]>;
 /** "GCash •••• 4567", "BDO Unibank •••• 4567": only the last 4 digits ever come back. */
-export const payoutSummary = (a: PayoutAccount) => `${a.method === "GCASH" ? "GCash" : (a.bankName ?? "Bank")} •••• ${a.last4}`;
+export const payoutSummary = (a: Pick<PayoutAccount, "method" | "bankName" | "last4">) => `${a.method === "GCASH" ? "GCash" : (a.bankName ?? "Bank")} •••• ${a.last4}`;
 
 // ---- the forms' own checks (the API's rules and words, so most mistakes show before sending) --------------------------
 

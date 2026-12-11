@@ -114,7 +114,7 @@ export function exportedText(filename: string, totalItems: number | undefined): 
 }
 
 /** The file's name from the API's Content-Disposition ("attachment; filename=\"vendora-orders-2026-12-11.csv\""). */
-export function filenameFrom(disposition: string | null): string {
+export function filenameFrom(disposition: string | null, fallback: string): string {
   const name = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(disposition ?? "")?.[1];
-  return name && /^[\w.-]+\.csv$/.test(name) ? name : "vendora-orders.csv";
+  return name && /^[\w.-]+\.csv$/.test(name) ? name : fallback;
 }

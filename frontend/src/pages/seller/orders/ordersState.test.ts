@@ -87,10 +87,11 @@ describe("around the list", () => {
     expect(emptyText({ ...TO_SHIP, tab: "all" }).title).toBe("No orders yet");
   });
   it("takes the file's name from the API, and says when it holds only the newest 5,000", () => {
-    expect(filenameFrom('attachment; filename="vendora-orders-2026-12-11.csv"')).toBe("vendora-orders-2026-12-11.csv");
-    expect(filenameFrom("attachment; filename=vendora-orders-2026-12-11.csv")).toBe("vendora-orders-2026-12-11.csv");
-    expect(filenameFrom('attachment; filename="../../evil.exe"')).toBe("vendora-orders.csv");
-    expect(filenameFrom(null)).toBe("vendora-orders.csv");
+    const fallback = "vendora-orders.csv";
+    expect(filenameFrom('attachment; filename="vendora-orders-2026-12-11.csv"', fallback)).toBe("vendora-orders-2026-12-11.csv");
+    expect(filenameFrom("attachment; filename=vendora-orders-2026-12-11.csv", fallback)).toBe("vendora-orders-2026-12-11.csv");
+    expect(filenameFrom('attachment; filename="../../evil.exe"', fallback)).toBe("vendora-orders.csv");
+    expect(filenameFrom(null, fallback)).toBe("vendora-orders.csv");
     expect(exportedText("a.csv", 12)).toBe("Downloaded a.csv");
     expect(exportedText("a.csv", 5001)).toBe("Downloaded a.csv (the newest 5,000 orders)");
   });

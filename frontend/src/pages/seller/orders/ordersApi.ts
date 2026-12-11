@@ -1,5 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, unwrap } from "@/api/client";
+import { saveFile } from "@/lib/download";
 import type { CancelReason, SellerOrder, ShipmentInput } from "./orderState";
 import { filenameFrom, type OrdersView, type SellerOrderList } from "./ordersState";
 
@@ -29,13 +30,8 @@ export function useSellerOrders(view: OrdersView) {
 export async function downloadOrders(view: OrdersView): Promise<string> {
   const result = await api.GET("/api/v1/seller/orders/export", { params: { query: { tab: view.tab, q: view.q || undefined } }, parseAs: "blob" });
   const blob = await unwrap(Promise.resolve(result));
-  const filename = filenameFrom(result.response.headers.get("content-disposition"));
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = filename;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  const filename = filenameFrom(result.response.headers.get("content-disposition"), "vendora-orders.csv");
+  saveFile(blob, filename);
   return filename;
 }
 

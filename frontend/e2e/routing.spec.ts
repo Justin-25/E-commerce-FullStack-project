@@ -59,9 +59,9 @@ test.describe("routes and guards (F1a)", () => {
   });
 
   test("no serious accessibility problems on a page still to come (axe)", async ({ page }) => {
-    await fakeApi(page, { signedInAs: "SELLER" });
-    await page.goto("/seller/payouts");
+    await fakeApi(page, { signedInAs: "ADMIN" });
+    await page.goto("/admin/money/payouts");
     await expect(page.getByRole("heading", { level: 1, name: "Payouts" })).toBeVisible();
-    await expectNoSeriousA11yProblems(page, "Seller Center placeholder");
+    await expectNoSeriousA11yProblems(page, "Admin placeholder");
   });
 });

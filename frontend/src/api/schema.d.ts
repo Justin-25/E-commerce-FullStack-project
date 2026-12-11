@@ -4513,69 +4513,69 @@ export interface components {
         };
         SellerPayouts: {
             available: {
-                centavos?: number;
+                centavos: number;
             };
             waiting: {
-                centavos?: number;
-                orders?: number;
+                centavos: number;
+                orders: number;
             };
             paidThisMonth: {
                 /** @example 2026-11 */
-                month?: string;
-                centavos?: number;
-                previousCentavos?: number;
-                change?: number | null;
+                month: string;
+                centavos: number;
+                previousCentavos: number;
+                change: number | null;
             };
             account: {
                 /** @enum {string} */
-                method?: "GCASH" | "BANK";
-                bankName?: string | null;
-                accountName?: string;
-                last4?: string;
-                verified?: boolean;
+                method: "GCASH" | "BANK";
+                bankName: string | null;
+                accountName: string;
+                last4: string;
+                verified: boolean;
                 /** Format: date-time */
-                verifiedAt?: string | null;
+                verifiedAt: string | null;
             } | null;
             schedule: {
                 /** Format: date-time */
-                nextAutomaticAt?: string;
+                nextAutomaticAt: string;
                 /** @constant */
-                minimumCentavos?: 10000;
+                minimumCentavos: 10000;
             };
             canRequest: boolean;
             cannotRequest: {
                 /** @enum {string} */
-                reason?: "below_minimum" | "in_progress" | "no_account" | "account_not_verified" | "store_not_approved";
-                message?: string;
+                reason: "below_minimum" | "in_progress" | "no_account" | "account_not_verified" | "store_not_approved";
+                message: string;
             } | null;
             history: {
-                items?: {
+                items: {
                     /** Format: uuid */
-                    id?: string;
+                    id: string;
                     /** @example PO-2026-1123-K4Q2 */
-                    reference?: string;
+                    reference: string;
                     /** @enum {string} */
-                    status?: "PROCESSING" | "PAID" | "FAILED";
+                    status: "PROCESSING" | "PAID" | "FAILED";
                     /** Format: date-time */
-                    createdAt?: string;
+                    createdAt: string;
                     /** Format: date-time */
-                    paidAt?: string | null;
+                    paidAt: string | null;
                     /** @description The bank or GCash transfer's reference (paid payouts). */
-                    transferReference?: string | null;
-                    failureReason?: string | null;
-                    orders?: number;
-                    grossCentavos?: number;
-                    feesCentavos?: number;
-                    amountCentavos?: number;
+                    transferReference: string | null;
+                    failureReason: string | null;
+                    orders: number;
+                    grossCentavos: number;
+                    feesCentavos: number;
+                    amountCentavos: number;
                     /** @enum {string} */
-                    method?: "GCASH" | "BANK";
-                    accountLast4?: string;
+                    method: "GCASH" | "BANK";
+                    accountLast4: string;
                 }[];
-                page?: number;
+                page: number;
                 /** @constant */
-                pageSize?: 20;
-                totalItems?: number;
-                totalPages?: number;
+                pageSize: 20;
+                totalItems: number;
+                totalPages: number;
             };
         };
         ModerationQueue: {

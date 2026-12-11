@@ -130,7 +130,7 @@ describe("the forms' own checks use the API's rules and words", () => {
     expect(BANKS).toHaveLength(13);
   });
   it("shows a saved account by its last 4 digits only", () => {
-    expect(payoutSummary({ method: "GCASH", bankName: null, accountName: "M", last4: "4567", verifiedAt: null })).toBe("GCash •••• 4567");
-    expect(payoutSummary({ method: "BANK", bankName: "BDO Unibank", accountName: "M", last4: "7890", verifiedAt: null })).toBe("BDO Unibank •••• 7890");
+    expect(payoutSummary({ method: "GCASH", bankName: null, last4: "4567" })).toBe("GCash •••• 4567");
+    expect(payoutSummary({ method: "BANK", bankName: "BDO Unibank", last4: "7890" })).toBe("BDO Unibank •••• 7890");
   });
 });

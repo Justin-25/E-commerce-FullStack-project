@@ -98,6 +98,18 @@ export async function fakeApi(page: Page, { signedInAs = null as Role | null, ex
         tasks: []
       });
     }
+    // A new store's payouts: nothing yet and no payout account (a test with payouts fakes them: fakeSellerPayouts.ts).
+    if (path === "/api/v1/seller/payouts" && req.method() === "GET" && signedInAs === "SELLER")
+      return json(route, 200, {
+        available: { centavos: 0 },
+        waiting: { centavos: 0, orders: 0 },
+        paidThisMonth: { month: "2026-11", centavos: 0, previousCentavos: 0, change: null },
+        account: null,
+        schedule: { nextAutomaticAt: "2026-11-23T01:00:00.000Z", minimumCentavos: 10000 },
+        canRequest: false,
+        cannotRequest: { reason: "no_account", message: "Add a payout account first." },
+        history: { items: [], page: 1, pageSize: 20, totalItems: 0, totalPages: 0 }
+      });
     // Checkout with that empty cart (a test with a cart fakes checkout itself: fakeCheckout.ts).
     if (path === "/api/v1/checkout/summary" && req.method() === "POST" && signedInAs)
       return json(route, 200, { packages: [], address: null, paymentMethods: [], totals: { subtotalCentavos: 0, deliveryCentavos: 0, discountCentavos: 0, totalCentavos: 0, savingsCentavos: 0 }, canPlaceOrder: false, blockers: ["cart_empty", "no_address"] });
