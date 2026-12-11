@@ -110,7 +110,7 @@ const routes: RouteObject[] = [
           { ...lazyPage("/seller/products", () => import("@/pages/seller/products/ProductsPage")), handle: { title: "Products" } },
           { ...lazyPage("/seller/products/new", () => import("@/pages/seller/products/ProductFormPage")), handle: { title: "Add product" } },
           { ...lazyPage("/seller/products/:id", () => import("@/pages/seller/products/ProductFormPage")), handle: { title: "Edit product" } },
-          dash("/seller/orders", "Orders", "F6"),
+          { ...lazyPage("/seller/orders", () => import("@/pages/seller/orders/OrdersPage")), handle: { title: "Orders" } },
           dash("/seller/orders/:id", "Order", "F6"),
           dash("/seller/payouts", "Payouts", "F6"),
           { ...lazyPage("/seller/store", () => import("@/pages/seller/store/StoreSettingsPage")), handle: { title: "Store settings" } }

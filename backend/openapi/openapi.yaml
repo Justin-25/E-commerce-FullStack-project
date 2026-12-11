@@ -4642,16 +4642,18 @@ components:
           maxItems: 20
           items:
             type: object
+            required: [id, number, placedAt, customer, items, subtotalCentavos, deliveryOption, paymentMethod, status, shipBy, late, courier, trackingNumber, shippedAt, deliveredAt]
             properties:
               id: { type: string, format: uuid, description: The package (seller order) id. }
               number: { type: string, example: VD-21458 }
               placedAt: { type: string, format: date-time }
-              customer: { type: object, properties: { name: { type: string, example: Maria S. }, city: { type: string, example: Manila } } }
+              customer: { type: object, required: [name, city], properties: { name: { type: string, example: Maria S. }, city: { type: string, example: Manila } } }
               items:
                 type: object
                 description: '"AuraSound Pro + 1 more" · "2 items".'
+                required: [first, moreLines, units]
                 properties:
-                  first: { type: object, properties: { title: { type: string }, variantName: { type: string }, imageUrl: { type: [string, "null"] }, quantity: { type: integer } } }
+                  first: { type: object, required: [title, variantName, imageUrl, quantity], properties: { title: { type: string }, variantName: { type: string }, imageUrl: { type: [string, "null"] }, quantity: { type: integer } } }
                   moreLines: { type: integer }
                   units: { type: integer }
               subtotalCentavos: { type: integer, description: "This store's items (the delivery fee isn't the seller's)." }
@@ -4664,9 +4666,10 @@ components:
               trackingNumber: { type: [string, "null"] }
               shippedAt: { type: [string, "null"], format: date-time }
               deliveredAt: { type: [string, "null"], format: date-time }
-        counts: { type: object, properties: { toShip: { type: integer }, shipped: { type: integer }, delivered: { type: integer }, all: { type: integer } } }
+        counts: { type: object, required: [toShip, shipped, delivered, all], properties: { toShip: { type: integer }, shipped: { type: integer }, delivered: { type: integer }, all: { type: integer } } }
         alerts:
           type: object
+          required: [dueToday, dueBy, late]
           properties:
             dueToday: { type: integer, description: "To ship by today's 6:00 PM (Manila) and not late yet." }
             dueBy: { type: string, format: date-time, description: "Today's 6:00 PM in Manila." }

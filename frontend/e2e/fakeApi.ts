@@ -69,6 +69,17 @@ export async function fakeApi(page: Page, { signedInAs = null as Role | null, ex
     // No products yet (a test with products fakes them: fakeProducts.ts).
     if (path === "/api/v1/seller/products" && req.method() === "GET" && signedInAs === "SELLER")
       return json(route, 200, { items: [], counts: { all: 0, active: 0, drafts: 0, out_of_stock: 0 }, page: 1, pageSize: 20, totalItems: 0, totalPages: 0 });
+    // No orders for the store yet (a test with orders fakes them: fakeSellerOrders.ts).
+    if (path === "/api/v1/seller/orders" && req.method() === "GET" && signedInAs === "SELLER")
+      return json(route, 200, {
+        items: [],
+        counts: { toShip: 0, shipped: 0, delivered: 0, all: 0 },
+        alerts: { dueToday: 0, dueBy: "2026-11-17T10:00:00.000Z", late: 0 },
+        page: 1,
+        pageSize: 20,
+        totalItems: 0,
+        totalPages: 0
+      });
     // Checkout with that empty cart (a test with a cart fakes checkout itself: fakeCheckout.ts).
     if (path === "/api/v1/checkout/summary" && req.method() === "POST" && signedInAs)
       return json(route, 200, { packages: [], address: null, paymentMethods: [], totals: { subtotalCentavos: 0, deliveryCentavos: 0, discountCentavos: 0, totalCentavos: 0, savingsCentavos: 0 }, canPlaceOrder: false, blockers: ["cart_empty", "no_address"] });

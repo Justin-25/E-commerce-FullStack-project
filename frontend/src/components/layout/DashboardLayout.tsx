@@ -8,6 +8,7 @@ import { Icon } from "@/components/icons/Icon";
 import { Avatar } from "@/components/ui/Avatar";
 import { SearchInput } from "@/components/ui/SearchInput";
 import { cn } from "@/lib/cn";
+import { adminSearchHref, sellerSearchHref } from "./dashSearch";
 import { DashSlotsContext } from "./dashSlots";
 import { ADMIN_NAV, SELLER_NAV } from "./links";
 import { SkipLink } from "./SkipLink";
@@ -15,8 +16,8 @@ import { SkipLink } from "./SkipLink";
 type Area = "seller" | "admin";
 
 const AREA = {
-  seller: { nav: SELLER_NAV, badge: "SELLER", badgeClass: "bg-bg-accent text-text-on-accent", avatar: "accent", role: "Seller", search: "Search orders, products…", searchTo: "/seller/products" },
-  admin: { nav: ADMIN_NAV, badge: "ADMIN", badgeClass: "bg-bg-ai text-text-inverse", avatar: "ai", role: "Admin", search: "Search orders, sellers, users…", searchTo: "/admin/users" }
+  seller: { nav: SELLER_NAV, badge: "SELLER", badgeClass: "bg-bg-accent text-text-on-accent", avatar: "accent", role: "Seller", search: "Search orders, products…", searchHref: sellerSearchHref },
+  admin: { nav: ADMIN_NAV, badge: "ADMIN", badgeClass: "bg-bg-ai text-text-inverse", avatar: "ai", role: "Admin", search: "Search orders, sellers, users…", searchHref: adminSearchHref }
 } as const;
 
 /** The page's title comes from its route (`handle.title`): the top bar shows it as the page's heading. */
@@ -101,7 +102,7 @@ function MobileSidebar({ area }: { area: Area }) {
 /**
  * Seller Center and Admin (Figma _dash.js). Desktop: sidebar + a 72 px top bar with the page title and search, the page
  * on light grey with 32 px padding. Phones: a navy top bar whose ☰ opens the same sidebar as a sheet.
- * The search box opens the main list with the words (Seller: products; Admin: users) until F6/F7 decide more.
+ * The search box opens a list with the words (dashSearch.ts: Seller orders or products; Admin users until F7).
  */
 export function DashboardLayout({ area }: { area: Area }) {
   const a = AREA[area];
@@ -112,7 +113,7 @@ export function DashboardLayout({ area }: { area: Area }) {
   const onSearch = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const q = String(new FormData(e.currentTarget).get("q") ?? "").trim();
-    void navigate(q ? `${a.searchTo}?q=${encodeURIComponent(q)}` : a.searchTo);
+    void navigate(a.searchHref(q, pathname));
   };
   // Where pages put their own buttons (PageActions): after the search on desktops, beside the title on phones.
   const [desktopSlot, setDesktopSlot] = useState<HTMLDivElement | null>(null);

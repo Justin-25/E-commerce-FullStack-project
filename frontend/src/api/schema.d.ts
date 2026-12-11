@@ -4260,65 +4260,65 @@ export interface components {
                  * Format: uuid
                  * @description The package (seller order) id.
                  */
-                id?: string;
+                id: string;
                 /** @example VD-21458 */
-                number?: string;
+                number: string;
                 /** Format: date-time */
-                placedAt?: string;
-                customer?: {
+                placedAt: string;
+                customer: {
                     /** @example Maria S. */
-                    name?: string;
+                    name: string;
                     /** @example Manila */
-                    city?: string;
+                    city: string;
                 };
                 /** @description "AuraSound Pro + 1 more" · "2 items". */
-                items?: {
-                    first?: {
-                        title?: string;
-                        variantName?: string;
-                        imageUrl?: string | null;
-                        quantity?: number;
+                items: {
+                    first: {
+                        title: string;
+                        variantName: string;
+                        imageUrl: string | null;
+                        quantity: number;
                     };
-                    moreLines?: number;
-                    units?: number;
+                    moreLines: number;
+                    units: number;
                 };
                 /** @description This store's items (the delivery fee isn't the seller's). */
-                subtotalCentavos?: number;
+                subtotalCentavos: number;
                 /** @enum {string} */
-                deliveryOption?: "STANDARD" | "EXPRESS";
+                deliveryOption: "STANDARD" | "EXPRESS";
                 /** @enum {string} */
-                paymentMethod?: "GCASH" | "MAYA" | "CARD" | "COD";
+                paymentMethod: "GCASH" | "MAYA" | "CARD" | "COD";
                 /**
                  * @description PREPARING is shown as "To ship".
                  * @enum {string}
                  */
-                status?: "PREPARING" | "SHIPPED" | "DELIVERED" | "CANCELLED" | "RETURN_REQUESTED" | "RETURNED";
+                status: "PREPARING" | "SHIPPED" | "DELIVERED" | "CANCELLED" | "RETURN_REQUESTED" | "RETURNED";
                 /** Format: date-time */
-                shipBy?: string | null;
+                shipBy: string | null;
                 /** @description Still to ship after its ship-by time. */
-                late?: boolean;
-                courier?: string | null;
-                trackingNumber?: string | null;
+                late: boolean;
+                courier: string | null;
+                trackingNumber: string | null;
                 /** Format: date-time */
-                shippedAt?: string | null;
+                shippedAt: string | null;
                 /** Format: date-time */
-                deliveredAt?: string | null;
+                deliveredAt: string | null;
             }[];
             counts: {
-                toShip?: number;
-                shipped?: number;
-                delivered?: number;
-                all?: number;
+                toShip: number;
+                shipped: number;
+                delivered: number;
+                all: number;
             };
             alerts: {
                 /** @description To ship by today's 6:00 PM (Manila) and not late yet. */
-                dueToday?: number;
+                dueToday: number;
                 /**
                  * Format: date-time
                  * @description Today's 6:00 PM in Manila.
                  */
-                dueBy?: string;
-                late?: number;
+                dueBy: string;
+                late: number;
             };
             page: number;
             /** @constant */

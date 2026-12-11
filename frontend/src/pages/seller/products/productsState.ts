@@ -72,8 +72,8 @@ export function stockView(row: Pick<ProductRow, "stock" | "stockLeft">): { text:
 /** Sold in the last 30 days; a draft hasn't been on sale ("—"). */
 export const soldText = (row: Pick<ProductRow, "status" | "sold30d">) => (row.status === "draft" ? "—" : count.format(row.sold30d));
 
-/** "Showing 1–20 of 148" under the list. */
-export function showingText(data: Pick<SellerProductList, "page" | "pageSize" | "totalItems" | "items">): string {
+/** "Showing 1–20 of 148" under a list (products, orders). */
+export function showingText(data: Pick<SellerProductList, "page" | "pageSize" | "totalItems"> & { items: readonly unknown[] }): string {
   const first = (data.page - 1) * data.pageSize + 1;
   return `Showing ${count.format(first)}–${count.format(first + data.items.length - 1)} of ${count.format(data.totalItems)}`;
 }
