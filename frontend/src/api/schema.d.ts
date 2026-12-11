@@ -4355,9 +4355,9 @@ export interface components {
              */
             autoConfirmAt: string | null;
             shipment: {
-                courier?: string;
-                trackingNumber?: string;
-                packageWeightGrams?: number | null;
+                courier: string;
+                trackingNumber: string;
+                packageWeightGrams: number | null;
             } | null;
             /** @description The items' weights added up (when every item has one): the form's starting value. */
             suggestedWeightGrams: number | null;
@@ -4366,6 +4366,8 @@ export interface components {
             canEditShipment: boolean;
             /** @description "Cancel order": still to ship. */
             canCancel: boolean;
+            /** @description The Cancel order Modal ("The buyer gets ₱10,047 back"): what the buyer is refunded if it's cancelled now, its items and delivery fee. Null with cash on delivery (nothing was paid) or once it can't be cancelled. */
+            cancelRefundCentavos: number | null;
             /**
              * Format: date-time
              * @description While to ship: when it's cancelled automatically (3 days after ship-by).
@@ -4373,80 +4375,80 @@ export interface components {
             autoCancelAt: string | null;
             cancellation: {
                 /** @enum {string} */
-                by?: "seller" | "buyer" | "system";
+                by: "seller" | "buyer" | "system";
                 /** @enum {string} */
-                reason?: "OUT_OF_STOCK" | "CANNOT_SHIP_TO_ADDRESS" | "BUYER_ASKED" | "BUYER_CANCELLED" | "NOT_SHIPPED_IN_TIME";
+                reason: "OUT_OF_STOCK" | "CANNOT_SHIP_TO_ADDRESS" | "BUYER_ASKED" | "BUYER_CANCELLED" | "NOT_SHIPPED_IN_TIME";
                 /** @example You cancelled it · out of stock */
-                message?: string;
+                message: string;
                 /** Format: date-time */
-                at?: string;
+                at: string;
             } | null;
             items: {
                 /** Format: uuid */
-                id?: string;
+                id: string;
                 /** Format: uuid */
-                productId?: string;
+                productId: string;
                 /** Format: uuid */
-                variantId?: string;
-                title?: string;
-                variantName?: string;
-                sku?: string;
-                imageUrl?: string | null;
-                unitPriceCentavos?: number;
-                quantity?: number;
-                lineTotalCentavos?: number;
+                variantId: string;
+                title: string;
+                variantName: string;
+                sku: string;
+                imageUrl: string | null;
+                unitPriceCentavos: number;
+                quantity: number;
+                lineTotalCentavos: number;
             }[];
             customer: {
                 /** @example Maria S. */
-                name?: string;
+                name: string;
                 /** @description "3 orders with your store". */
-                ordersWithStore?: number;
+                ordersWithStore: number;
             };
             /** @description The full address while it needs shipping; after delivery or cancellation only the name ("Maria S."), city, province and region (`hidden` true). */
             shipTo: {
-                name?: string;
-                phone?: string | null;
-                street?: string | null;
-                barangay?: string | null;
-                city?: string;
-                province?: string | null;
-                region?: string;
-                postalCode?: string | null;
-                hidden?: boolean;
+                name: string;
+                phone: string | null;
+                street: string | null;
+                barangay: string | null;
+                city: string;
+                province: string | null;
+                region: string;
+                postalCode: string | null;
+                hidden: boolean;
             };
             /** @description "Your earnings": items subtotal − Vendora fee = you receive; released 7 days after delivery. */
             earnings: {
-                subtotalCentavos?: number;
-                feeCentavos?: number;
+                subtotalCentavos: number;
+                feeCentavos: number;
                 /**
                  * @description 0 in a store's first 30 days.
                  * @enum {integer}
                  */
-                feePercent?: 0 | 5;
-                netCentavos?: number;
+                feePercent: 0 | 5;
+                netCentavos: number;
                 /** @enum {string} */
-                status?: "after_delivery" | "on_hold" | "available" | "cancelled";
+                status: "after_delivery" | "on_hold" | "available" | "cancelled";
                 /** Format: date-time */
-                availableAt?: string | null;
+                availableAt: string | null;
             };
             /** @description Oldest first. */
             timeline: {
                 /** @enum {string} */
-                type?: "paid" | "placed" | "shipped" | "delivered" | "cancelled";
-                message?: string;
+                type: "paid" | "placed" | "shipped" | "delivered" | "cancelled";
+                message: string;
                 /** Format: date-time */
-                at?: string;
+                at: string;
             }[];
             /** @description "Waiting for you to ship" by the ship-by time, "Waiting for the buyer to confirm delivery", or when the earnings are released. */
             next: {
-                message?: string;
+                message: string;
                 /** Format: date-time */
-                by?: string;
+                by: string;
             } | null;
             /** @description For the packing slip. */
             store: {
-                name?: string;
-                shipsFrom?: string | null;
+                name: string;
+                shipsFrom: string | null;
             };
         };
         SellerDashboard: {

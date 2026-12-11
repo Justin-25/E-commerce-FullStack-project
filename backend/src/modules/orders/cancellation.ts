@@ -10,6 +10,9 @@ import { packageCancelledEmail } from "./orders.emails.js";
 import { recordRefund, type RefundService } from "./refunds.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** What cancelling a paid package gives back: its items and its delivery fee (the seller's Cancel order Modal shows it first). */
+export const packageRefundCentavos = (so: { subtotalCentavos: number; deliveryCentavos: number }) => so.subtotalCentavos + so.deliveryCentavos;
 /** Packages handled per step of the job (every 15 minutes); the rest wait for the next run. */
 export const CANCEL_JOB_BATCH = 100;
 
@@ -77,7 +80,7 @@ export class CancellationService {
         for (const i of so.items) await tx.product.update({ where: { id: i.productId }, data: { soldCount: { decrement: i.quantity } } });
 
         // Money: what this package cost the buyer (its items and its delivery fee).
-        const amount = so.subtotalCentavos + so.deliveryCentavos;
+        const amount = packageRefundCentavos(so);
         let refundId: string | null = null;
         if (so.order.paymentMethod === "COD") {
           const cod = await tx.payment.findFirst({ where: { orderId: so.orderId, method: "COD", status: "PENDING" }, select: { id: true, amountCentavos: true } });

@@ -26,8 +26,10 @@ test.describe("routes and guards (F1a)", () => {
 
   test("sellers reach Seller Center, admins the admin pages", async ({ page }) => {
     await fakeApi(page, { signedInAs: "SELLER" });
+    // The fake API has no orders: Seller Center's title, then "This order isn't in your store".
     await page.goto("/seller/orders/0193b2c4-0000-7000-8000-00000000abcd");
-    await expect(page.getByRole("heading", { name: "Order" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Order", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "This order isn't in your store" })).toBeVisible();
     await page.unrouteAll({ behavior: "ignoreErrors" });
     await fakeApi(page, { signedInAs: "ADMIN" });
     await page.goto("/admin/moderation");

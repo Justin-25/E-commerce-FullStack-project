@@ -101,3 +101,35 @@
     outline-offset: 2px;
   }
 }
+
+/*
+ * The packing slip (Seller Center order page, "Print packing slip"): never on screen. While it's on the page, printing
+ * shows only the slip, black on white (the slip itself sits directly in <body>, next to the app).
+ */
+.vd-print {
+  display: none;
+}
+@media print {
+  @page {
+    margin: 14mm;
+  }
+  body:has(> .vd-print) > :not(.vd-print) {
+    display: none !important;
+  }
+  .vd-print {
+    display: block;
+    color: #000;
+    background: #fff;
+  }
+  .vd-print table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  .vd-print th,
+  .vd-print td {
+    border-bottom: 1px solid #000;
+    padding: 6px 8px 6px 0;
+    text-align: left;
+    vertical-align: top;
+  }
+}

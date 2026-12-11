@@ -68,11 +68,14 @@ describe("the seller's Cancel order", () => {
     const stranger = await sell.seller({ approve: true });
     expect((await cancel(stranger.browser, id, "BUYER_ASKED")).status).toBe(404); // another store's package
     expect((await h.db.prisma.sellerOrder.findUniqueOrThrow({ where: { id } })).status).toBe("PREPARING");
+    // The Modal says first what the buyer gets back: the items and the delivery fee (the same rule as the refund below).
+    expect((await seller.browser.get(`/api/v1/seller/orders/${id}`)).body.order).toMatchObject({ canCancel: true, cancelRefundCentavos: 54_900 });
     const res = await cancel(seller.browser, id, "BUYER_ASKED");
     expect(res.status, JSON.stringify(res.body)).toBe(200);
     expect(res.body.order).toMatchObject({
       status: "CANCELLED",
       canCancel: false,
+      cancelRefundCentavos: null,
       canShip: false,
       autoCancelAt: null,
       cancellation: { by: "seller", reason: "BUYER_ASKED", message: "You cancelled it · the buyer asked to cancel" },
@@ -134,6 +137,8 @@ describe("the seller's Cancel order", () => {
     const s = await shop.shopper();
     const two = (await shop.order(s, [[sku, 1], ["NW-TINY-PNK", 1]])) as Order;
     const before = await h.db.prisma.payment.findFirstOrThrow({ where: { orderId: two.id } });
+    // Nothing was paid yet, so the Modal has no amount to give back.
+    expect((await seller.browser.get(`/api/v1/seller/orders/${mine(two)}`)).body.order).toMatchObject({ canCancel: true, cancelRefundCentavos: null });
     expect((await cancel(seller.browser, mine(two), "CANNOT_SHIP_TO_ADDRESS")).status).toBe(200);
     expect(await refundOf(mine(two))).toBeNull();
     expect((await h.db.prisma.payment.findFirstOrThrow({ where: { orderId: two.id } })).amountCentavos).toBe(before.amountCentavos - 54_900);
@@ -150,7 +155,9 @@ describe("the seller's Cancel order", () => {
   it("can't cancel what has shipped; a cancel and a Mark as shipped at the same moment: exactly one wins", async () => {
     const { seller, sku, mine } = await sellerWithProduct();
     const a = await paidOrder(await shop.shopper(), [[sku, 1]]);
-    expect((await seller.browser.put(`/api/v1/seller/orders/${mine(a)}/shipment`, { courier: "LBC", trackingNumber: `LBC${Date.now()}` })).status).toBe(200);
+    const sent = await seller.browser.put(`/api/v1/seller/orders/${mine(a)}/shipment`, { courier: "LBC", trackingNumber: `LBC${Date.now()}` });
+    expect(sent.status).toBe(200);
+    expect(sent.body.order).toMatchObject({ canCancel: false, cancelRefundCentavos: null }); // shipped: nothing to cancel
     const late = await cancel(seller.browser, mine(a), "OUT_OF_STOCK");
     expect([late.status, late.body.error?.details?.reason]).toEqual([409, "already_shipped"]);
 

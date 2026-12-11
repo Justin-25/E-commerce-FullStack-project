@@ -9,7 +9,7 @@ import { Avatar } from "@/components/ui/Avatar";
 import { SearchInput } from "@/components/ui/SearchInput";
 import { cn } from "@/lib/cn";
 import { adminSearchHref, sellerSearchHref } from "./dashSearch";
-import { DashSlotsContext } from "./dashSlots";
+import { DashSlotsContext, DashTitleContext } from "./dashSlots";
 import { ADMIN_NAV, SELLER_NAV } from "./links";
 import { SkipLink } from "./SkipLink";
 
@@ -106,7 +106,10 @@ function MobileSidebar({ area }: { area: Area }) {
  */
 export function DashboardLayout({ area }: { area: Area }) {
   const a = AREA[area];
-  const title = usePageTitle();
+  // The route's title, unless the page names itself (useDashTitle: "Order #VD-21458").
+  const routeTitle = usePageTitle();
+  const [ownTitle, setOwnTitle] = useState<string | null>(null);
+  const title = ownTitle ?? routeTitle;
   const me = useMe().data;
   const navigate = useNavigate();
   const { pathname } = useLocation();
@@ -146,7 +149,9 @@ export function DashboardLayout({ area }: { area: Area }) {
             <div ref={setPhoneSlot} className="flex shrink-0 items-center gap-2 empty:hidden" />
           </div>
           <DashSlotsContext.Provider value={slots}>
-            <Outlet />
+            <DashTitleContext.Provider value={setOwnTitle}>
+              <Outlet />
+            </DashTitleContext.Provider>
           </DashSlotsContext.Provider>
         </main>
       </div>

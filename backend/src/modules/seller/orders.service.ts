@@ -9,7 +9,7 @@ import { likeLiteral } from "../../lib/like.js";
 import type { Logger } from "../../lib/logger.js";
 import { isUniqueViolation } from "../../lib/prismaErrors.js";
 import { sellerCancelMessage } from "../orders/cancelReasons.js";
-import type { CancellationService } from "../orders/cancellation.js";
+import { packageRefundCentavos, type CancellationService } from "../orders/cancellation.js";
 import { AUTO_CONFIRM_DAYS, autoCancelAt, autoConfirmAt, earningsAvailableAt, manilaCutoff } from "../orders/deadlines.js";
 import { packageShippedEmail } from "../orders/orders.emails.js";
 import { sellerStore, type SellerStore } from "./access.js";
@@ -76,6 +76,8 @@ export interface SellerOrderView {
   canEditShipment: boolean;
   /** "Cancel order": still to ship. */
   canCancel: boolean;
+  /** The Cancel order Modal: what the buyer gets back if it's cancelled now (items + delivery fee); null with cash on delivery (nothing paid yet) or once it can't be cancelled. */
+  cancelRefundCentavos: number | null;
   /** While to ship: when it's cancelled automatically if it isn't shipped (3 days after ship-by). */
   autoCancelAt: string | null;
   /** Who cancelled it and why. */
@@ -358,6 +360,7 @@ export class SellerOrderService {
       canShip: so.status === "PREPARING",
       canEditShipment: so.status === "SHIPPED",
       canCancel: so.status === "PREPARING",
+      cancelRefundCentavos: so.status === "PREPARING" && so.order.paymentMethod !== "COD" ? packageRefundCentavos(so) : null,
       autoCancelAt: so.status === "PREPARING" && so.shipBy ? autoCancelAt(so.shipBy).toISOString() : null,
       cancellation:
         so.cancelledBy && so.cancelReason && so.cancelledAt

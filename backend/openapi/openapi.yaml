@@ -4681,7 +4681,7 @@ components:
     SellerOrder:
       type: object
       description: "The seller's order page. Only this store's part of the order."
-      required: [id, number, status, late, placedAt, paymentMethod, deliveryOption, shipBy, shippedAt, deliveredAt, deliveryConfirmedBy, autoConfirmAt, shipment, suggestedWeightGrams, canShip, canEditShipment, canCancel, autoCancelAt, cancellation, items, customer, shipTo, earnings, timeline, next, store]
+      required: [id, number, status, late, placedAt, paymentMethod, deliveryOption, shipBy, shippedAt, deliveredAt, deliveryConfirmedBy, autoConfirmAt, shipment, suggestedWeightGrams, canShip, canEditShipment, canCancel, cancelRefundCentavos, autoCancelAt, cancellation, items, customer, shipTo, earnings, timeline, next, store]
       properties:
         id: { type: string, format: uuid }
         number: { type: string, example: VD-21458 }
@@ -4697,14 +4697,19 @@ components:
         autoConfirmAt: { type: [string, "null"], format: date-time, description: "While shipped, when it's confirmed automatically." }
         shipment:
           type: [object, "null"]
+          required: [courier, trackingNumber, packageWeightGrams]
           properties: { courier: { type: string }, trackingNumber: { type: string }, packageWeightGrams: { type: [integer, "null"] } }
         suggestedWeightGrams: { type: [integer, "null"], description: "The items' weights added up (when every item has one): the form's starting value." }
         canShip: { type: boolean }
         canEditShipment: { type: boolean, description: Shipped and not delivered yet (fixing a typo). }
         canCancel: { type: boolean, description: '"Cancel order": still to ship.' }
+        cancelRefundCentavos:
+          type: [integer, "null"]
+          description: "The Cancel order Modal (\"The buyer gets ₱10,047 back\"): what the buyer is refunded if it's cancelled now, its items and delivery fee. Null with cash on delivery (nothing was paid) or once it can't be cancelled."
         autoCancelAt: { type: [string, "null"], format: date-time, description: "While to ship: when it's cancelled automatically (3 days after ship-by)." }
         cancellation:
           type: [object, "null"]
+          required: [by, reason, message, at]
           properties:
             by: { type: string, enum: [seller, buyer, system] }
             reason: { type: string, enum: [OUT_OF_STOCK, CANNOT_SHIP_TO_ADDRESS, BUYER_ASKED, BUYER_CANCELLED, NOT_SHIPPED_IN_TIME] }
@@ -4714,6 +4719,7 @@ components:
           type: array
           items:
             type: object
+            required: [id, productId, variantId, title, variantName, sku, imageUrl, unitPriceCentavos, quantity, lineTotalCentavos]
             properties:
               id: { type: string, format: uuid }
               productId: { type: string, format: uuid }
@@ -4725,10 +4731,11 @@ components:
               unitPriceCentavos: { type: integer }
               quantity: { type: integer }
               lineTotalCentavos: { type: integer }
-        customer: { type: object, properties: { name: { type: string, example: Maria S. }, ordersWithStore: { type: integer, description: '"3 orders with your store".' } } }
+        customer: { type: object, required: [name, ordersWithStore], properties: { name: { type: string, example: Maria S. }, ordersWithStore: { type: integer, description: '"3 orders with your store".' } } }
         shipTo:
           type: object
           description: The full address while it needs shipping; after delivery or cancellation only the name ("Maria S."), city, province and region (`hidden` true).
+          required: [name, phone, street, barangay, city, province, region, postalCode, hidden]
           properties:
             name: { type: string }
             phone: { type: [string, "null"] }
@@ -4742,6 +4749,7 @@ components:
         earnings:
           type: object
           description: '"Your earnings": items subtotal − Vendora fee = you receive; released 7 days after delivery.'
+          required: [subtotalCentavos, feeCentavos, feePercent, netCentavos, status, availableAt]
           properties:
             subtotalCentavos: { type: integer }
             feeCentavos: { type: integer }
@@ -4752,12 +4760,13 @@ components:
         timeline:
           type: array
           description: Oldest first.
-          items: { type: object, properties: { type: { type: string, enum: [paid, placed, shipped, delivered, cancelled] }, message: { type: string }, at: { type: string, format: date-time } } }
+          items: { type: object, required: [type, message, at], properties: { type: { type: string, enum: [paid, placed, shipped, delivered, cancelled] }, message: { type: string }, at: { type: string, format: date-time } } }
         next:
           type: [object, "null"]
           description: '"Waiting for you to ship" by the ship-by time, "Waiting for the buyer to confirm delivery", or when the earnings are released.'
+          required: [message, by]
           properties: { message: { type: string }, by: { type: string, format: date-time } }
-        store: { type: object, description: For the packing slip., properties: { name: { type: string }, shipsFrom: { type: [string, "null"] } } }
+        store: { type: object, description: For the packing slip., required: [name, shipsFrom], properties: { name: { type: string }, shipsFrom: { type: [string, "null"] } } }
     SellerDashboard:
       type: object
       required: [store, period, stats, chart, recentOrders, tasks]
