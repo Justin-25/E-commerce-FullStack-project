@@ -4567,7 +4567,7 @@ components:
         lowStockAlert: { type: boolean, default: true }
     SellerProduct:
       type: object
-      required: [id, slug, status, version, title, category, description, variantLabel, variants, dealEndsAt, photos, specs, weightGrams, shipsFrom, active, expressAvailable, lowStockAlert, visibleToShoppers, canDelete, publishedAt, createdAt, updatedAt]
+      required: [id, slug, status, version, title, category, description, variantLabel, variants, dealEndsAt, photos, specs, weightGrams, shipsFrom, active, expressAvailable, lowStockAlert, visibleToShoppers, removal, canDelete, publishedAt, createdAt, updatedAt]
       properties:
         id: { type: string, format: uuid }
         slug: { type: string }
@@ -4576,13 +4576,15 @@ components:
         title: { type: string }
         category:
           type: object
-          properties: { slug: { type: string }, name: { type: string }, parent: { type: [object, "null"], properties: { slug: { type: string }, name: { type: string } } } }
+          required: [slug, name, parent]
+          properties: { slug: { type: string }, name: { type: string }, parent: { type: [object, "null"], required: [slug, name], properties: { slug: { type: string }, name: { type: string } } } }
         description: { type: string }
         variantLabel: { type: string }
         variants:
           type: array
           items:
             type: object
+            required: [id, name, sku, priceCentavos, compareAtCentavos, stock]
             properties:
               id: { type: string, format: uuid }
               name: { type: string }
@@ -4591,15 +4593,15 @@ components:
               compareAtCentavos: { type: [integer, "null"] }
               stock: { type: integer }
         dealEndsAt: { type: [string, "null"], format: date-time }
-        photos: { type: array, items: { type: object, properties: { id: { type: string, format: uuid }, url: { type: string }, alt: { type: [string, "null"] } } } }
-        specs: { type: array, items: { type: object, properties: { label: { type: string }, value: { type: string } } } }
+        photos: { type: array, items: { type: object, required: [id, url, alt], properties: { id: { type: string, format: uuid }, url: { type: string }, alt: { type: [string, "null"] } } } }
+        specs: { type: array, items: { type: object, required: [label, value], properties: { label: { type: string }, value: { type: string } } } }
         weightGrams: { type: [integer, "null"] }
         shipsFrom: { type: [string, "null"], description: "The store's own setting (read-only here)." }
         active: { type: boolean }
         expressAvailable: { type: boolean }
         lowStockAlert: { type: boolean }
         visibleToShoppers: { type: boolean, description: Active, something on sale, and the store approved. }
-        removal: { type: [object, "null"], description: "Vendora removed it (7d): it can't be changed; Moderation may restore it.", properties: { at: { type: [string, "null"], format: date-time }, reason: { type: [string, "null"] } } }
+        removal: { type: [object, "null"], description: "Vendora removed it (7d): it can't be changed; Moderation may restore it.", required: [at, reason], properties: { at: { type: [string, "null"], format: date-time }, reason: { type: [string, "null"] } } }
         canDelete: { type: boolean, description: Only products that never sold. }
         publishedAt: { type: [string, "null"], format: date-time }
         createdAt: { type: string, format: date-time }

@@ -4164,35 +4164,35 @@ export interface components {
             version: number;
             title: string;
             category: {
-                slug?: string;
-                name?: string;
-                parent?: {
-                    slug?: string;
-                    name?: string;
+                slug: string;
+                name: string;
+                parent: {
+                    slug: string;
+                    name: string;
                 } | null;
             };
             description: string;
             variantLabel: string;
             variants: {
                 /** Format: uuid */
-                id?: string;
-                name?: string;
-                sku?: string;
-                priceCentavos?: number;
-                compareAtCentavos?: number | null;
-                stock?: number;
+                id: string;
+                name: string;
+                sku: string;
+                priceCentavos: number;
+                compareAtCentavos: number | null;
+                stock: number;
             }[];
             /** Format: date-time */
             dealEndsAt: string | null;
             photos: {
                 /** Format: uuid */
-                id?: string;
-                url?: string;
-                alt?: string | null;
+                id: string;
+                url: string;
+                alt: string | null;
             }[];
             specs: {
-                label?: string;
-                value?: string;
+                label: string;
+                value: string;
             }[];
             weightGrams: number | null;
             /** @description The store's own setting (read-only here). */
@@ -4203,10 +4203,10 @@ export interface components {
             /** @description Active */
             visibleToShoppers: boolean;
             /** @description Vendora removed it (7d): it can't be changed; Moderation may restore it. */
-            removal?: {
+            removal: {
                 /** Format: date-time */
-                at?: string | null;
-                reason?: string | null;
+                at: string | null;
+                reason: string | null;
             } | null;
             /** @description Only products that never sold. */
             canDelete: boolean;

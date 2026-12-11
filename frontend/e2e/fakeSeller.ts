@@ -147,7 +147,10 @@ export async function fakeSeller(page: Page, options: Options = {}) {
     /** Files Cloudinary received: the ticket's public_id, the file's name and size. */
     uploads: [] as { publicId: string; filename: string; bytes: number }[],
     refreshes: 0,
-    ticketCount: 0
+    ticketCount: 0,
+    /** While true, Cloudinary doesn't answer yet (a photo still uploading); `finishUploads()` lets them through. */
+    holdUploads: false,
+    held: [] as (() => void)[]
   };
   const view = () => onboarding(s.twoFactor, s.store);
   const me = () => ({ ...user(s.role), twoFactorEnabled: s.twoFactor });
@@ -261,15 +264,17 @@ export async function fakeSeller(page: Page, options: Options = {}) {
         if (no) return no;
         if (s.tickets === "rate_limited") return json(r, 429, err("RATE_LIMITED", "Too many uploads in the last hour. Please try again later."));
         if (s.tickets === "unavailable") return json(r, 503, err("SERVICE_UNAVAILABLE", "Uploads aren't available right now. Please try again in a few minutes."));
-        const logo = b.purpose === "store_logo";
-        const publicId = `vendora/${logo ? "store-logos" : "store-documents"}/u1/e2e${++s.ticketCount}`;
+        // Logos and product photos are public pictures (5 MB); documents are private (10 MB, PDFs too).
+        const picture = b.purpose === "store_logo" || b.purpose === "product_photo";
+        const folder = b.purpose === "store_logo" ? "store-logos" : b.purpose === "product_photo" ? "products" : "store-documents";
+        const publicId = `vendora/${folder}/u1/e2e${++s.ticketCount}`;
         return json(r, 200, {
           upload: {
             url: CLOUDINARY_UPLOAD,
-            fields: { api_key: "e2e-key", timestamp: "1765335600", public_id: publicId, type: logo ? "upload" : "authenticated", allowed_formats: logo ? "jpg,png,webp" : "jpg,png,pdf", overwrite: "false", signature: "e2e-signature" },
+            fields: { api_key: "e2e-key", timestamp: "1765335600", public_id: publicId, type: picture ? "upload" : "authenticated", allowed_formats: picture ? "jpg,png,webp" : "jpg,png,pdf", overwrite: "false", signature: "e2e-signature" },
             publicId,
-            allowedFormats: logo ? ["jpg", "png", "webp"] : ["jpg", "png", "pdf"],
-            maxBytes: (logo ? 5 : 10) * 1024 * 1024,
+            allowedFormats: picture ? ["jpg", "png", "webp"] : ["jpg", "png", "pdf"],
+            maxBytes: (picture ? 5 : 10) * 1024 * 1024,
             expiresAt: "2026-12-10T04:00:00.000Z"
           }
         });
@@ -305,7 +310,8 @@ export async function fakeSeller(page: Page, options: Options = {}) {
     return json(r, 200, view());
   });
   // Cloudinary: the upload (the browser posts the signed fields and the file), and logo pictures.
-  await page.route("https://api.cloudinary.com/**", (r) => {
+  await page.route("https://api.cloudinary.com/**", async (r) => {
+    if (s.holdUploads) await new Promise<void>((done) => s.held.push(done));
     const parts = formParts(r.request());
     const file = parts.find((p) => p.filename !== null);
     const publicId = parts.find((p) => p.name === "public_id")?.value ?? "";
@@ -315,7 +321,11 @@ export async function fakeSeller(page: Page, options: Options = {}) {
     return json(r, 200, { public_id: publicId, format: /\.([a-z]+)$/i.exec(file.filename!)?.[1] ?? "", bytes: file.bytes });
   });
   await page.route("https://res.cloudinary.com/**", (r) => r.fulfill({ status: 200, contentType: "image/png", body: PIXEL }));
-  return { s, calls, view };
+  const finishUploads = () => {
+    s.holdUploads = false;
+    s.held.splice(0).forEach((done) => done());
+  };
+  return { s, calls, view, finishUploads };
 }
 
 /** A file to choose in a file picker, `bytes` long. */

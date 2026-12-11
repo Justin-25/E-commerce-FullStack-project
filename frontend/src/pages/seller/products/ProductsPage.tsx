@@ -1,5 +1,5 @@
 import { useMemo, type FormEvent } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
 import { useCategories } from "@/catalog/useCategories";
 import { Icon } from "@/components/icons/Icon";
 import { PageActions } from "@/components/layout/PageActions";
@@ -15,8 +15,8 @@ import { peso } from "@/lib/money";
 import { LoadError } from "@/pages/account/security/parts";
 import { Thumb } from "@/pages/orders/OrderParts";
 import { useOnboarding } from "../onboarding/onboardingApi";
-import type { SellerStore } from "../onboarding/onboardingState";
 import { useSellerProducts } from "./productsApi";
+import { StoreNote } from "./StoreNote";
 import {
   ALL_PRODUCTS,
   emptyText,
@@ -33,7 +33,8 @@ import {
   tabCount,
   type ProductRow,
   type ProductsView,
-  type SellerProductList
+  type SellerProductList,
+  storeLocked
 } from "./productsState";
 
 const editHref = (row: Pick<ProductRow, "productId">) => `/seller/products/${row.productId}`;
@@ -42,14 +43,16 @@ const editHref = (row: Pick<ProductRow, "productId">) => `/seller/products/${row
  * /seller/products (Figma "Seller Products — Desktop"; the phone layout, a card per row, decided 2026-12-10). One row
  * per variant, newest products first, 20 a page, with the tabs All / Active / Drafts / Out of stock, a search by name or
  * SKU and a category filter. They're all in the address, so Back, reload and shared links work (the top bar's search
- * lands here too). "Add product" sits in the top bar (beside the title on phones).
+ * lands here too). "Add product" sits in the top bar (beside the title on phones). After Delete product, the edit page
+ * comes back here and says which product went.
  */
 export default function ProductsPage() {
   const [params] = useSearchParams();
   const view = useMemo(() => parseProductsView(params), [params]);
   const list = useSellerProducts(view);
   const store = useOnboarding().data?.store ?? null;
-  const locked = store?.status === "SUSPENDED" || store?.status === "REJECTED";
+  const locked = storeLocked(store);
+  const deleted = (useLocation().state as { deleted?: string } | null)?.deleted;
   const data = list.data;
   return (
     <>
@@ -60,6 +63,7 @@ export default function ProductsPage() {
           </ButtonLink>
         </PageActions>
       )}
+      {deleted && <Alert tone="success" role="status" title={deleted} />}
       {store && <StoreNote store={store} />}
       <Filters view={view} counts={data?.counts} />
       {data ? (
@@ -71,40 +75,6 @@ export default function ProductsPage() {
       )}
     </>
   );
-}
-
-/** Why shoppers can't see the products (yet): the store is under review, suspended or wasn't approved. */
-function StoreNote({ store }: { store: SellerStore }) {
-  if (store.status === "PENDING" || store.status === "CHANGES_REQUESTED")
-    return (
-      // White with a border: the info tone's grey is Seller Center's page colour (`!`: cn doesn't drop the tone's own).
-      <Alert title="Your products go live once your store is approved" className="bg-bg-page! inset-ring inset-ring-border-default">
-        {store.status === "PENDING" ? (
-          "Shoppers can't see them yet. We review new stores in 1–2 business days."
-        ) : (
-          <>
-            Our review team asked for changes.{" "}
-            <Link to="/seller/store" className="underline">
-              See Store settings
-            </Link>
-            .
-          </>
-        )}
-      </Alert>
-    );
-  if (store.status === "SUSPENDED")
-    return (
-      <Alert tone="warning" title="Your store is suspended">
-        Your products are hidden from shoppers and can't be changed until the suspension ends.
-      </Alert>
-    );
-  if (store.status === "REJECTED")
-    return (
-      <Alert tone="danger" title="Your store wasn't approved">
-        Products can't be added or changed.
-      </Alert>
-    );
-  return null;
 }
 
 /** Figma: the tabs on the left, then the search (280 wide) and the category menu; on phones one under the other. */

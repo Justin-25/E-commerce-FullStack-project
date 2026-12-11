@@ -1,9 +1,13 @@
 import type { components } from "@/api/schema";
 import type { BadgeVariant } from "@/components/ui/Badge";
+import type { SellerStore } from "../onboarding/onboardingState";
 
 export type SellerProductList = components["schemas"]["SellerProductList"];
 export type ProductRow = SellerProductList["items"][number];
 export type ProductStatus = ProductRow["status"];
+
+/** A suspended or rejected store can look at its products but not add or change them (the API refuses). */
+export const storeLocked = (store: SellerStore | null) => store?.status === "SUSPENDED" || store?.status === "REJECTED";
 
 // --- the list's tab, search, category and page live in the address: /seller/products?tab=drafts&q=aura&page=2 ---
 
