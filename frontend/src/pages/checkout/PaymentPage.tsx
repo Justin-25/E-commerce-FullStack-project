@@ -10,6 +10,7 @@ import { CONTAINER } from "@/components/layout/links";
 import { Alert } from "@/components/ui/Alert";
 import { Badge } from "@/components/ui/Badge";
 import { Button, ButtonLink } from "@/components/ui/Button";
+import { CopyButton } from "@/components/ui/CopyButton";
 import { buttonClass } from "@/components/ui/buttonStyles";
 import { Modal } from "@/components/ui/Modal";
 import { RadioCards } from "@/components/ui/RadioCards";
@@ -351,7 +352,7 @@ function Confirmed({ order, desktop, heading }: { order: Order; desktop: boolean
           )}
           <div className="flex flex-wrap items-center justify-center gap-2 rounded-md bg-bg-subtle px-3 py-2">
             <span className="type-label-m text-text-primary">Order #{order.number}</span>
-            <CopyNumber number={order.number} />
+            <CopyButton value={order.number} label="Copy order number" copied="Order number copied" />
             {cod ? <Badge>Cash on delivery</Badge> : <Badge variant="success">Paid with {METHODS[order.payment.method].short}</Badge>}
           </div>
         </section>
@@ -436,32 +437,6 @@ function Shipment({ pkg }: { pkg: OrderPackage }) {
         </p>
       )}
     </article>
-  );
-}
-
-/** Figma's copy icon beside the order number. */
-function CopyNumber({ number }: { number: string }) {
-  const [copied, setCopied] = useState(false);
-  useEffect(() => {
-    if (!copied) return;
-    const t = setTimeout(() => setCopied(false), 2000);
-    return () => clearTimeout(t);
-  }, [copied]);
-  return (
-    <>
-      <button
-        type="button"
-        aria-label="Copy order number"
-        title="Copy order number"
-        onClick={() => void navigator.clipboard?.writeText(number).then(() => setCopied(true), () => undefined)}
-        className="-m-1 flex size-7 items-center justify-center rounded-full text-icon-secondary hover:bg-bg-muted"
-      >
-        <Icon name={copied ? "check" : "copy"} size={14} />
-      </button>
-      <span role="status" className="sr-only">
-        {copied ? "Order number copied" : ""}
-      </span>
-    </>
   );
 }
 

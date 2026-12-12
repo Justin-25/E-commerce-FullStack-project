@@ -2949,7 +2949,7 @@ paths:
   /api/v1/admin/payouts:
     get:
       summary: Payouts (Finance)
-      description: In progress oldest first (the ones to transfer); failed and paid newest first; 20 a page. Search by the payout's reference or the store's name. `counts` ignore the search; `inProgressCentavos` is everything still to transfer.
+      description: In progress oldest first (the ones to transfer); failed and paid newest first; 20 a page. Search by the payout's reference or the store's name. `counts` ignore the search; `inProgressCentavos` is everything still to transfer, `oldestInProgressAt` the payout waiting longest. `paidThisWeek` (from Monday, Philippine time) is compared with the same stretch of last week.
       operationId: listPayouts
       tags: [admin]
       security: [{ accessCookie: [] }]
@@ -2985,6 +2985,7 @@ paths:
                 properties:
                   account:
                     type: object
+                    required: [method, bankName, accountName, accountNumber]
                     properties:
                       method: { type: string, enum: [GCASH, BANK] }
                       bankName: { type: [string, "null"] }
@@ -5007,16 +5008,17 @@ components:
           type: array
           items:
             type: object
+            required: [id, at, action, summary, actor, target, ip, metadata]
             properties:
               id: { type: string, format: uuid }
               at: { type: string, format: date-time }
               action: { type: string, example: store.approve }
               summary: { type: string, example: Approved store Lumen Home Studio }
-              actor: { type: [object, "null"], description: null when a command on the server did it., properties: { id: { type: string, format: uuid }, name: { type: string } } }
-              target: { type: [object, "null"], properties: { type: { type: string }, id: { type: string, format: uuid }, label: { type: [string, "null"] } } }
+              actor: { type: [object, "null"], required: [id, name], description: null when a command on the server did it., properties: { id: { type: string, format: uuid }, name: { type: string } } }
+              target: { type: [object, "null"], required: [type, id, label], properties: { type: { type: string }, id: { type: string, format: uuid }, label: { type: [string, "null"] } } }
               ip: { type: [string, "null"] }
               metadata: {}
-        admins: { type: array, items: { type: object, properties: { id: { type: string, format: uuid }, name: { type: string } } } }
+        admins: { type: array, items: { type: object, required: [id, name], properties: { id: { type: string, format: uuid }, name: { type: string } } } }
         page: { type: integer }
         pageSize: { type: integer, const: 50 }
         totalItems: { type: integer }
@@ -5071,11 +5073,12 @@ components:
         history: { type: array, items: { type: object, properties: { action: { type: string }, by: { type: string }, at: { type: string, format: date-time }, metadata: {} } } }
     AdminPayout:
       type: object
+      required: [id, reference, status, store, amountCentavos, orders, method, accountLast4, accountChanged, createdAt, paidAt, transferReference, failureReason, handledBy]
       properties:
         id: { type: string, format: uuid }
         reference: { type: string, example: PO-2026-1123-K4Q2 }
         status: { type: string, enum: [PROCESSING, PAID, FAILED] }
-        store: { type: object, properties: { id: { type: string, format: uuid }, name: { type: string }, slug: { type: string } } }
+        store: { type: object, required: [id, name, slug], properties: { id: { type: string, format: uuid }, name: { type: string }, slug: { type: string } } }
         amountCentavos: { type: integer }
         orders: { type: integer }
         method: { type: string, enum: [GCASH, BANK] }
@@ -5088,21 +5091,25 @@ components:
         handledBy: { type: [string, "null"], description: The Finance admin who marked it. }
     AdminPayoutList:
       type: object
-      required: [items, counts, inProgressCentavos, page, pageSize, totalItems, totalPages]
+      required: [items, counts, inProgressCentavos, oldestInProgressAt, paidThisWeek, failedThisMonth, page, pageSize, totalItems, totalPages]
       properties:
         items: { type: array, items: { $ref: "#/components/schemas/AdminPayout" } }
-        counts: { type: object, properties: { inProgress: { type: integer }, failed: { type: integer }, paid: { type: integer } } }
+        counts: { type: object, required: [inProgress, failed, paid], properties: { inProgress: { type: integer }, failed: { type: integer }, paid: { type: integer } } }
         inProgressCentavos: { type: integer }
+        oldestInProgressAt: { type: [string, "null"], format: date-time }
+        paidThisWeek: { type: object, required: [centavos, change], properties: { centavos: { type: integer }, change: { type: [number, "null"], description: 'Percent against the same stretch of last week; null when nothing was paid then.' } } }
+        failedThisMonth: { type: integer }
         page: { type: integer }
         pageSize: { type: integer, const: 20 }
         totalItems: { type: integer }
         totalPages: { type: integer }
     AdminRefund:
       type: object
+      required: [id, order, buyer, store, amountCentavos, reason, paymentMethod, status, attempts, lastError, createdAt, nextAttemptAt, sentAt, sentVia, providerRefundId, manualReference, handledBy]
       properties:
         id: { type: string, format: uuid }
-        order: { type: object, properties: { id: { type: string, format: uuid }, number: { type: string, example: VD-21458 } } }
-        buyer: { type: object, properties: { name: { type: string }, email: { type: string } } }
+        order: { type: object, required: [id, number], properties: { id: { type: string, format: uuid }, number: { type: string, example: VD-21458 } } }
+        buyer: { type: object, required: [name, email], properties: { name: { type: string }, email: { type: string } } }
         store: { type: [string, "null"], description: The cancelled package's store (null for whole-payment refunds). }
         amountCentavos: { type: integer }
         reason: { type: string, enum: [PACKAGE_CANCELLED, DUPLICATE_PAYMENT, LATE_PAYMENT_SOLD_OUT] }
@@ -5122,7 +5129,7 @@ components:
       required: [items, counts, page, pageSize, totalItems, totalPages]
       properties:
         items: { type: array, items: { $ref: "#/components/schemas/AdminRefund" } }
-        counts: { type: object, properties: { needsPerson: { type: integer }, retrying: { type: integer }, sent: { type: integer } } }
+        counts: { type: object, required: [needsPerson, retrying, sent], properties: { needsPerson: { type: integer }, retrying: { type: integer }, sent: { type: integer } } }
         page: { type: integer }
         pageSize: { type: integer, const: 20 }
         totalItems: { type: integer }

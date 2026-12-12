@@ -354,7 +354,7 @@ How it works:
 
 | Endpoint | What it does |
 |---|---|
-| `GET /api/v1/admin/payouts?tab=&q=&page=` | In progress (oldest first, the ones to transfer) / Failed / Paid, search by reference or store, the total still to transfer |
+| `GET /api/v1/admin/payouts?tab=&q=&page=` | In progress (oldest first, the ones to transfer) / Failed / Paid, search by reference or store, the total still to transfer, paid this week (against last week), failed this month |
 | `POST /api/v1/admin/payouts/{id}/account` | "Show account": the seller's full GCash or bank number for the transfer (logged) |
 | `POST /api/v1/admin/payouts/{id}/paid`, `…/failed` | Mark paid with the transfer's reference, or failed with a reason ("Confirm it's you" first) |
 | `GET /api/v1/admin/refunds?tab=&q=&page=` | Needs a person / Retrying / Sent, search by order number or the buyer's email |

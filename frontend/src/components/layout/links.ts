@@ -94,7 +94,7 @@ export const ADMIN_NAV: SideNavItem[] = [
   { label: "Seller approvals", to: "/admin/approvals", icon: "badge-check", role: "SUPPORT" },
   { label: "Stores", to: "/admin/stores", icon: "store", role: "SUPPORT" },
   { label: "Products", to: "/admin/moderation", icon: "package", role: "MODERATION" },
-  { label: "Payouts & refunds", to: "/admin/money/payouts", icon: "wallet", role: "FINANCE" },
+  { label: "Payouts & refunds", to: "/admin/money", icon: "wallet", role: "FINANCE" },
   { label: "Users", to: "/admin/users", icon: "user", role: "SUPPORT" },
   { label: "Audit log", to: "/admin/audit", icon: "clock" }
 ];

@@ -44,7 +44,7 @@ test.describe("routes and guards (F1a)", () => {
       ["/reset-password", "Create a new password"],
       ["/checkout/payment", "We couldn't find this order"], // the link without its order
       ["/admin/approvals/0193b2c4-0000-7000-8000-000000000777", "Seller approvals"], // the fake API has no applications
-      ["/admin/money/refunds", "Refunds"]
+      ["/admin/money/refunds", "Payouts & refunds"]
     ]) {
       await page.goto(path);
       await expect(page.getByRole("heading", { name: heading, exact: true }), path).toBeVisible();
@@ -60,8 +60,8 @@ test.describe("routes and guards (F1a)", () => {
 
   test("no serious accessibility problems on a page still to come (axe)", async ({ page }) => {
     await fakeApi(page, { signedInAs: "ADMIN" });
-    await page.goto("/admin/money/payouts");
-    await expect(page.getByRole("heading", { level: 1, name: "Payouts" })).toBeVisible();
+    await page.goto("/admin/moderation");
+    await expect(page.getByRole("heading", { level: 1, name: "Product moderation" })).toBeVisible();
     await expectNoSeriousA11yProblems(page, "Admin placeholder");
   });
 });

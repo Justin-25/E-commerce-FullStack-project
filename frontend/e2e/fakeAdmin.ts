@@ -1,4 +1,4 @@
-import type { Page, Route } from "@playwright/test";
+import { expect, type Page, type Route } from "@playwright/test";
 import { fakeApi, json, user } from "./fakeApi";
 import { NOW } from "./fakeSellerOrders";
 
@@ -68,6 +68,14 @@ export const dashboardData = () => ({
   }
 });
 export type DashboardData = ReturnType<typeof dashboardData>;
+
+/** "Confirm it's you" with the authenticator app's code. */
+export async function confirmItsMe(page: Page, why: string) {
+  const dialog = page.getByRole("dialog", { name: "Confirm it's you" });
+  await expect(dialog).toContainText(`To ${why}, enter the 6-digit code from your authenticator app.`);
+  await dialog.getByRole("textbox").first().pressSequentially("123456");
+  await dialog.getByRole("button", { name: "Confirm" }).click();
+}
 
 export async function fakeAdmin(page: Page, { roles = ["SUPPORT", "FINANCE", "MODERATION"] as AdminRole[], confirmed = false, dashboard = dashboardData() } = {}): Promise<FakeAdmin & { dashboard: DashboardData }> {
   await page.clock.setFixedTime(NOW);

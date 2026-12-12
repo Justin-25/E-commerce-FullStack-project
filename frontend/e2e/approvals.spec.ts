@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { expectNoSeriousA11yProblems } from "./a11y";
+import { confirmItsMe } from "./fakeAdmin";
 import { applicationId, fakeApprovals, figmaApplications } from "./fakeApprovals";
 
 // F7a: Seller approvals (/admin/approvals, Figma "Seller Approvals — Desktop", "Reject Application Modal" and "Payout
@@ -16,14 +17,6 @@ const card = (page: Page, name: string) => detail(page).getByRole("region", { na
 const names = (page: Page) => queue(page).getByRole("listitem").locator(".truncate.type-label-m");
 const button = (page: Page, name: string) => detail(page).getByRole("button", { name, exact: true });
 const LUMEN = `/admin/approvals/${applicationId(1)}`;
-
-/** "Confirm it's you" with the authenticator app's code. */
-async function confirmItsMe(page: Page, why: string) {
-  const dialog = page.getByRole("dialog", { name: "Confirm it's you" });
-  await expect(dialog).toContainText(`To ${why}, enter the 6-digit code from your authenticator app.`);
-  await dialog.getByRole("textbox").first().pressSequentially("123456");
-  await dialog.getByRole("button", { name: "Confirm" }).click();
-}
 
 test("the queue: oldest first, five tabs with counts; wide screens open the first application", async ({ page }, info) => {
   const s = await fakeApprovals(page);

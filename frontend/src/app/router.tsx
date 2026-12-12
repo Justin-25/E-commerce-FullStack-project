@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { createBrowserRouter, type RouteObject } from "react-router";
+import { createBrowserRouter, Navigate, type RouteObject } from "react-router";
 import { RequireAdmin, RequireAuth, RequireSeller } from "@/auth/guards";
 import { AccountLayout } from "@/components/layout/AccountLayout";
 import { AuthLayout } from "@/components/layout/AuthLayout";
@@ -127,15 +127,17 @@ const routes: RouteObject[] = [
           { ...lazyPage("/admin", () => import("@/pages/admin/dashboard/AdminDashboardPage")), handle: { title: "Marketplace overview" } },
           // One page: the queue, with the application beside it on wide screens (the emails link to /:id).
           { ...lazyPage("/admin/approvals/:id?", () => import("@/pages/admin/approvals/ApprovalsPage")), handle: { title: "Seller approvals" } },
-          dash("/admin/money/payouts", "Payouts", "F7"),
-          dash("/admin/money/refunds", "Refunds", "F7"),
+          // The menu's "Payouts & refunds": one address for both, so it stays current on either page.
+          { path: "/admin/money", element: <Navigate to="/admin/money/payouts" replace /> },
+          { ...lazyPage("/admin/money/payouts", () => import("@/pages/admin/money/PayoutsPage")), handle: { title: "Payouts & refunds" } },
+          { ...lazyPage("/admin/money/refunds", () => import("@/pages/admin/money/RefundsPage")), handle: { title: "Payouts & refunds" } },
           dash("/admin/users", "Users", "F7"),
           dash("/admin/users/:id", "User", "F7"),
           dash("/admin/stores", "Stores", "F7"),
           dash("/admin/stores/:id", "Store", "F7"),
           dash("/admin/moderation", "Product moderation", "F7"),
           dash("/admin/moderation/:id", "Listing", "F7"),
-          dash("/admin/audit", "Audit log", "F7")
+          { ...lazyPage("/admin/audit", () => import("@/pages/admin/audit/AuditPage")), handle: { title: "Audit log" } }
         ]
       },
       ...(showUiKit

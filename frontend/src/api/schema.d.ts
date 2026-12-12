@@ -2454,7 +2454,7 @@ export interface paths {
         };
         /**
          * Payouts (Finance)
-         * @description In progress oldest first (the ones to transfer); failed and paid newest first; 20 a page. Search by the payout's reference or the store's name. `counts` ignore the search; `inProgressCentavos` is everything still to transfer.
+         * @description In progress oldest first (the ones to transfer); failed and paid newest first; 20 a page. Search by the payout's reference or the store's name. `counts` ignore the search; `inProgressCentavos` is everything still to transfer, `oldestInProgressAt` the payout waiting longest. `paidThisWeek` (from Monday, Philippine time) is compared with the same stretch of last week.
          */
         get: operations["listPayouts"];
         put?: never;
@@ -4838,32 +4838,32 @@ export interface components {
         AuditLogPage: {
             items: {
                 /** Format: uuid */
-                id?: string;
+                id: string;
                 /** Format: date-time */
-                at?: string;
+                at: string;
                 /** @example store.approve */
-                action?: string;
+                action: string;
                 /** @example Approved store Lumen Home Studio */
-                summary?: string;
+                summary: string;
                 /** @description null when a command on the server did it. */
-                actor?: {
+                actor: {
                     /** Format: uuid */
-                    id?: string;
-                    name?: string;
+                    id: string;
+                    name: string;
                 } | null;
-                target?: {
-                    type?: string;
+                target: {
+                    type: string;
                     /** Format: uuid */
-                    id?: string;
-                    label?: string | null;
+                    id: string;
+                    label: string | null;
                 } | null;
-                ip?: string | null;
-                metadata?: unknown;
+                ip: string | null;
+                metadata: unknown;
             }[];
             admins: {
                 /** Format: uuid */
-                id?: string;
-                name?: string;
+                id: string;
+                name: string;
             }[];
             page: number;
             /** @constant */
@@ -4976,41 +4976,49 @@ export interface components {
         };
         AdminPayout: {
             /** Format: uuid */
-            id?: string;
+            id: string;
             /** @example PO-2026-1123-K4Q2 */
-            reference?: string;
+            reference: string;
             /** @enum {string} */
-            status?: "PROCESSING" | "PAID" | "FAILED";
-            store?: {
+            status: "PROCESSING" | "PAID" | "FAILED";
+            store: {
                 /** Format: uuid */
-                id?: string;
-                name?: string;
-                slug?: string;
+                id: string;
+                name: string;
+                slug: string;
             };
-            amountCentavos?: number;
-            orders?: number;
+            amountCentavos: number;
+            orders: number;
             /** @enum {string} */
-            method?: "GCASH" | "BANK";
-            accountLast4?: string;
+            method: "GCASH" | "BANK";
+            accountLast4: string;
             /** @description In progress only. The seller's account changed since; don't transfer */
-            accountChanged?: boolean;
+            accountChanged: boolean;
             /** Format: date-time */
-            createdAt?: string;
+            createdAt: string;
             /** Format: date-time */
-            paidAt?: string | null;
-            transferReference?: string | null;
-            failureReason?: string | null;
+            paidAt: string | null;
+            transferReference: string | null;
+            failureReason: string | null;
             /** @description The Finance admin who marked it. */
-            handledBy?: string | null;
+            handledBy: string | null;
         };
         AdminPayoutList: {
             items: components["schemas"]["AdminPayout"][];
             counts: {
-                inProgress?: number;
-                failed?: number;
-                paid?: number;
+                inProgress: number;
+                failed: number;
+                paid: number;
             };
             inProgressCentavos: number;
+            /** Format: date-time */
+            oldestInProgressAt: string | null;
+            paidThisWeek: {
+                centavos: number;
+                /** @description Percent against the same stretch of last week; null when nothing was paid then. */
+                change: number | null;
+            };
+            failedThisMonth: number;
             page: number;
             /** @constant */
             pageSize: 20;
@@ -5019,46 +5027,46 @@ export interface components {
         };
         AdminRefund: {
             /** Format: uuid */
-            id?: string;
-            order?: {
+            id: string;
+            order: {
                 /** Format: uuid */
-                id?: string;
+                id: string;
                 /** @example VD-21458 */
-                number?: string;
+                number: string;
             };
-            buyer?: {
-                name?: string;
-                email?: string;
+            buyer: {
+                name: string;
+                email: string;
             };
             /** @description The cancelled package's store (null for whole-payment refunds). */
-            store?: string | null;
-            amountCentavos?: number;
+            store: string | null;
+            amountCentavos: number;
             /** @enum {string} */
-            reason?: "PACKAGE_CANCELLED" | "DUPLICATE_PAYMENT" | "LATE_PAYMENT_SOLD_OUT";
+            reason: "PACKAGE_CANCELLED" | "DUPLICATE_PAYMENT" | "LATE_PAYMENT_SOLD_OUT";
             /** @enum {string} */
-            paymentMethod?: "GCASH" | "MAYA" | "CARD" | "COD";
+            paymentMethod: "GCASH" | "MAYA" | "CARD" | "COD";
             /** @enum {string} */
-            status?: "PENDING" | "SENT" | "FAILED";
-            attempts?: number;
-            lastError?: string | null;
+            status: "PENDING" | "SENT" | "FAILED";
+            attempts: number;
+            lastError: string | null;
             /** Format: date-time */
-            createdAt?: string;
+            createdAt: string;
             /** Format: date-time */
-            nextAttemptAt?: string | null;
+            nextAttemptAt: string | null;
             /** Format: date-time */
-            sentAt?: string | null;
+            sentAt: string | null;
             /** @enum {string|null} */
-            sentVia?: "PAYMONGO_API" | "PAYMONGO_DASHBOARD" | "OTHER_TRANSFER" | null;
-            providerRefundId?: string | null;
-            manualReference?: string | null;
-            handledBy?: string | null;
+            sentVia: "PAYMONGO_API" | "PAYMONGO_DASHBOARD" | "OTHER_TRANSFER" | null;
+            providerRefundId: string | null;
+            manualReference: string | null;
+            handledBy: string | null;
         };
         AdminRefundList: {
             items: components["schemas"]["AdminRefund"][];
             counts: {
-                needsPerson?: number;
-                retrying?: number;
-                sent?: number;
+                needsPerson: number;
+                retrying: number;
+                sent: number;
             };
             page: number;
             /** @constant */
@@ -9930,11 +9938,11 @@ export interface operations {
                     "application/json": {
                         account: {
                             /** @enum {string} */
-                            method?: "GCASH" | "BANK";
-                            bankName?: string | null;
-                            accountName?: string;
+                            method: "GCASH" | "BANK";
+                            bankName: string | null;
+                            accountName: string;
                             /** @example +639171234567 */
-                            accountNumber?: string;
+                            accountNumber: string;
                         };
                     };
                 };

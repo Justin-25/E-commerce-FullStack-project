@@ -138,7 +138,7 @@ export async function createCatalogHarness(opts: { model?: AiModel; judge?: AiJu
         adminRouter({
           dashboard: new AdminDashboardService({ prisma, now }),
           applications: new ApplicationService({ prisma, media, email: deps.email, config: deps.config, logger, now }),
-          money: new MoneyService({ prisma, payouts, refunds: orderServices(deps).refunds, config: deps.config }),
+          money: new MoneyService({ prisma, payouts, refunds: orderServices(deps).refunds, config: deps.config, now }),
           users: new UserAdminService({ prisma, kv, email: deps.email, config: deps.config, logger, now }),
           stores: new StoreAdminService({ prisma, email: deps.email, config: deps.config, logger, now }),
           auditLog: new AuditLogService({ prisma }),

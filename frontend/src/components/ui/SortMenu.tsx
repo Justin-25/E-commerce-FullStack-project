@@ -1,12 +1,13 @@
 import * as Menu from "@radix-ui/react-dropdown-menu";
 import { Icon } from "@/components/icons/Icon";
 import { cn } from "@/lib/cn";
+import { MenuChoices, type MenuChoice } from "./MenuChoices";
 
 /**
  * "Sort by: Featured ▾" (desktop) and "⌄ Sort: Featured" (phones, tablets): a button that opens a menu of choices.
  * Radix does the menu's keyboard work (arrows, Enter, Escape, focus back on the button).
  */
-export function SortMenu<V extends string>({ value, options, onChange, look }: { value: V; options: { value: V; label: string }[]; onChange: (value: V) => void; look: "desktop" | "toolbar" }) {
+export function SortMenu<V extends string>({ value, options, onChange, look }: { value: V; options: readonly MenuChoice<V>[]; onChange: (value: V) => void; look: "desktop" | "toolbar" }) {
   const current = options.find((o) => o.value === value)?.label ?? "";
   return (
     <Menu.Root modal={false}>
@@ -21,28 +22,7 @@ export function SortMenu<V extends string>({ value, options, onChange, look }: {
         <span className="type-label-m">{current}</span>
         {look === "desktop" && <Icon name="chevron-down" size={18} />}
       </Menu.Trigger>
-      <Menu.Portal>
-        <Menu.Content
-          align={look === "desktop" ? "end" : "start"}
-          sideOffset={6}
-          className="vd-menu z-50 min-w-56 rounded-lg bg-bg-page p-1.5 shadow-lg inset-ring inset-ring-border-default"
-        >
-          <Menu.RadioGroup value={value} onValueChange={(v) => onChange(v as V)}>
-            {options.map((o) => (
-              <Menu.RadioItem
-                key={o.value}
-                value={o.value}
-                className="flex h-10 cursor-pointer select-none items-center justify-between gap-4 rounded-md px-3 type-body-s text-text-primary outline-none data-highlighted:bg-bg-muted data-[state=checked]:type-label-m"
-              >
-                {o.label}
-                <Menu.ItemIndicator>
-                  <Icon name="check" size={16} />
-                </Menu.ItemIndicator>
-              </Menu.RadioItem>
-            ))}
-          </Menu.RadioGroup>
-        </Menu.Content>
-      </Menu.Portal>
+      <MenuChoices align={look === "desktop" ? "end" : "start"} value={value} options={options} onChange={onChange} />
     </Menu.Root>
   );
 }

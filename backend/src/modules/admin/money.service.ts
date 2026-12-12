@@ -2,12 +2,15 @@ import type { PayoutStatus, Prisma, PrismaClient, RefundStatus } from "../../gen
 import { createFieldCipher, type FieldCipher } from "../../lib/encryption.js";
 import { AppError } from "../../lib/errors.js";
 import { likeLiteral } from "../../lib/like.js";
+import { manilaMonth, manilaMonthStart, manilaWeekStart } from "../orders/deadlines.js";
 import type { ByHand, RefundService } from "../orders/refunds.js";
 import type { PayoutService } from "../seller/payouts.service.js";
 import { adminUser } from "./access.js";
 import { ADMIN_PAGE_SIZE, type PayoutListQuery, type PayoutTab, type RefundListQuery, type RefundTab } from "./admin.schemas.js";
 import { audit } from "./audit.js";
 
+const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+const percentChange = (now: number, before: number) => (before > 0 ? Math.round(((now - before) / before) * 1000) / 10 : null);
 const PAYOUT_STATUS: Record<PayoutTab, PayoutStatus> = { in_progress: "PROCESSING", failed: "FAILED", paid: "PAID" };
 const REFUND_STATUS: Record<RefundTab, RefundStatus> = { needs_person: "FAILED", retrying: "PENDING", sent: "SENT" };
 const payoutContext = (storeId: string) => `store:${storeId}:payout`;
@@ -57,6 +60,7 @@ export class MoneyService {
       payouts: PayoutService;
       refunds: RefundService;
       config: { DATA_ENCRYPTION_KEY: string };
+      now?: () => Date;
     }
   ) {
     this.cipher = createFieldCipher(deps.config.DATA_ENCRYPTION_KEY);
@@ -74,18 +78,30 @@ export class MoneyService {
     const orderBy: Prisma.PayoutOrderByWithRelationInput[] =
       query.tab === "in_progress" ? [{ createdAt: "asc" }, { id: "asc" }] : query.tab === "paid" ? [{ paidAt: "desc" }, { id: "desc" }] : [{ updatedAt: "desc" }, { id: "desc" }];
     const count = (tab: PayoutTab) => prisma.payout.count({ where: { status: PAYOUT_STATUS[tab] } });
-    const [rows, totalItems, inProgress, failed, paid, owed] = await Promise.all([
+    const now = this.deps.now?.() ?? new Date();
+    const weekStart = manilaWeekStart(now);
+    // Paid between two moments. This week so far is compared with the same stretch of last week.
+    const paidBetween = (from: Date, to: Date) => prisma.payout.aggregate({ where: { status: "PAID", paidAt: { gte: from, lte: to } }, _sum: { amountCentavos: true } });
+    const [rows, totalItems, inProgress, failed, paid, owed, paidWeek, paidWeekBefore, failedThisMonth] = await Promise.all([
       prisma.payout.findMany({ where, orderBy, skip: (query.page - 1) * ADMIN_PAGE_SIZE, take: ADMIN_PAGE_SIZE, include: PAYOUT_INCLUDE }),
       prisma.payout.count({ where }),
       count("in_progress"),
       count("failed"),
       count("paid"),
-      prisma.payout.aggregate({ where: { status: "PROCESSING" }, _sum: { amountCentavos: true } })
+      prisma.payout.aggregate({ where: { status: "PROCESSING" }, _sum: { amountCentavos: true }, _min: { createdAt: true } }),
+      paidBetween(weekStart, now),
+      paidBetween(new Date(weekStart.getTime() - WEEK_MS), new Date(now.getTime() - WEEK_MS)),
+      // Failed is final, so the row's last change is the moment it was marked.
+      prisma.payout.count({ where: { status: "FAILED", updatedAt: { gte: manilaMonthStart(manilaMonth(now)) } } })
     ]);
+    const paidThisWeek = paidWeek._sum.amountCentavos ?? 0;
     return {
       items: rows.map((p) => this.payoutItem(p)),
       counts: { inProgress, failed, paid },
       inProgressCentavos: owed._sum.amountCentavos ?? 0,
+      oldestInProgressAt: owed._min.createdAt?.toISOString() ?? null,
+      paidThisWeek: { centavos: paidThisWeek, change: percentChange(paidThisWeek, paidWeekBefore._sum.amountCentavos ?? 0) },
+      failedThisMonth,
       page: query.page,
       pageSize: ADMIN_PAGE_SIZE,
       totalItems,

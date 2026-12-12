@@ -126,6 +126,51 @@ describe("Payouts", () => {
     expect((await fin.browser.get(`${A}/payouts?tab=nope`)).status).toBe(400);
   });
 
+  it("the cards: the oldest still to transfer, paid this week against the same days last week, failed this month", async () => {
+    const fin = await finance();
+    // Far from every other test's payouts: Wednesday Aug 12 2026, 10 AM in Manila.
+    h.clock.offsetMs = Date.parse("2026-08-12T02:00:00.000Z") - Date.now();
+    const { id: storeId } = (await sellerWithProduct()).seller.store;
+    const row = (amountCentavos: number, more: { status: "PAID" | "FAILED" | "PROCESSING"; at: string }) =>
+      h.db.prisma.payout.create({
+        data: {
+          storeId,
+          reference: `PO-T-${randomUUID().slice(0, 12)}`,
+          amountCentavos,
+          method: "GCASH",
+          accountLast4: "4567",
+          status: more.status,
+          createdAt: new Date(more.at),
+          updatedAt: new Date(more.at),
+          ...(more.status === "PAID" ? { paidAt: new Date(more.at), transferReference: "GCASH 1" } : {}),
+          ...(more.status === "FAILED" ? { failureReason: "The GCash account is closed" } : {})
+        }
+      });
+    const rows = [
+      await row(100_00, { status: "PAID", at: "2026-08-09T16:00:00.000Z" }), // Monday 00:00: this week's first moment
+      await row(50_00, { status: "PAID", at: "2026-08-12T01:00:00.000Z" }),
+      await row(40_00, { status: "PAID", at: "2026-08-09T15:59:00.000Z" }), // Sunday 11:59 PM: last week, after Wednesday 10 AM
+      await row(75_00, { status: "PAID", at: "2026-08-05T02:00:00.000Z" }), // last Wednesday, 10 AM
+      await row(45_00, { status: "PAID", at: "2026-08-02T15:59:00.000Z" }), // the week before that
+      await row(10_00, { status: "FAILED", at: "2026-07-31T16:00:00.000Z" }), // Aug 1, 00:00
+      await row(10_00, { status: "FAILED", at: "2026-07-31T15:59:00.000Z" }), // July
+      await row(20_00, { status: "PROCESSING", at: "2026-08-03T01:00:00.000Z" })
+    ];
+    const res = await fin.browser.get(`${A}/payouts`);
+    expect(res.status, JSON.stringify(res.body)).toBe(200);
+    expect(res.body).toMatchObject({ oldestInProgressAt: "2026-08-03T01:00:00.000Z", paidThisWeek: { centavos: 150_00, change: 100 } });
+    // Other tests' payouts were marked failed "now", after this August: count from what July and Aug 1 change.
+    const before = res.body.failedThisMonth as number;
+    await h.db.prisma.payout.delete({ where: { id: rows[6]!.id } });
+    expect((await fin.browser.get(`${A}/payouts`)).body.failedThisMonth).toBe(before);
+    await h.db.prisma.payout.delete({ where: { id: rows[5]!.id } });
+    expect((await fin.browser.get(`${A}/payouts`)).body.failedThisMonth).toBe(before - 1);
+    // Nothing paid in the same days before: no percentage.
+    await h.db.prisma.payout.delete({ where: { id: rows[3]!.id } });
+    expect((await fin.browser.get(`${A}/payouts`)).body.paidThisWeek).toEqual({ centavos: 150_00, change: null });
+    await h.db.prisma.payout.deleteMany({ where: { storeId } });
+  });
+
   it("Show account: the full number for the transfer, logged; never an account the seller changed after the payout", async () => {
     const { seller, payout } = await payoutInProgress();
     const fin = await finance();

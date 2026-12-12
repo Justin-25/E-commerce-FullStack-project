@@ -3,6 +3,7 @@ import type { IconName } from "@/components/icons/Icon";
 import type { BadgeVariant } from "@/components/ui/Badge";
 import { formatDate, formatDay } from "@/lib/time";
 import { DOCUMENT_NAMES, payoutSummary, type DocumentType } from "@/pages/seller/onboarding/onboardingState";
+import { listHref, parseListView, type ListView } from "../parts/listView";
 
 // Admin → Seller approvals (/admin/approvals): what the pages show for each answer of the API, and the address they
 // live at. Pure helpers, unit-tested in approvalsState.test.ts.
@@ -16,7 +17,7 @@ export type AccountToCheck = paths["/api/v1/admin/payout-accounts"]["get"]["resp
 export const APPLICATION_TABS = ["pending", "changes_requested", "rejected", "approved"] as const;
 export type ApplicationTab = (typeof APPLICATION_TABS)[number];
 export type ApprovalsTab = ApplicationTab | "payout_accounts";
-export const TABS: readonly ApprovalsTab[] = [...APPLICATION_TABS, "payout_accounts"];
+export const TABS = [...APPLICATION_TABS, "payout_accounts"] as const satisfies readonly ApprovalsTab[];
 export const TAB_LABEL: Record<ApprovalsTab, string> = {
   pending: "Waiting",
   changes_requested: "Changes requested",
@@ -26,31 +27,13 @@ export const TAB_LABEL: Record<ApprovalsTab, string> = {
 };
 export const isApplicationTab = (tab: ApprovalsTab): tab is ApplicationTab => tab !== "payout_accounts";
 
-export type ApprovalsView = { tab: ApprovalsTab; q: string; page: number };
-/** The API's limits: 100 characters, 50 pages. */
-const MAX_Q = 100;
-const MAX_PAGE = 50;
+export type ApprovalsView = ListView<ApprovalsTab>;
 
 /** ?tab=rejected&q=kalye&page=2; anything unknown is the default (Waiting, no search, page 1). */
-export function parseView(params: URLSearchParams): ApprovalsView {
-  const tab = params.get("tab") ?? "";
-  const page = Number(params.get("page"));
-  return {
-    tab: (TABS as readonly string[]).includes(tab) ? (tab as ApprovalsTab) : "pending",
-    q: (params.get("q") ?? "").trim().slice(0, MAX_Q),
-    page: Number.isInteger(page) && page >= 1 ? Math.min(page, MAX_PAGE) : 1
-  };
-}
+export const parseView = (params: URLSearchParams): ApprovalsView => parseListView(params, TABS);
 
 /** The list, or one application beside it: the tab, search and page stay in the address (defaults left out). */
-export function approvalsHref(view: ApprovalsView, storeId?: string): string {
-  const params = new URLSearchParams();
-  if (view.tab !== "pending") params.set("tab", view.tab);
-  if (view.q) params.set("q", view.q);
-  if (view.page > 1) params.set("page", String(view.page));
-  const query = params.toString();
-  return `/admin/approvals${storeId ? `/${storeId}` : ""}${query ? `?${query}` : ""}`;
-}
+export const approvalsHref = (view: ApprovalsView, storeId?: string): string => listHref(`/admin/approvals${storeId ? `/${storeId}` : ""}`, view, "pending");
 
 const count = new Intl.NumberFormat("en-US");
 

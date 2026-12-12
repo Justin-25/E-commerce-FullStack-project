@@ -159,9 +159,12 @@ const FLAG_REASON: Record<string, string> = {
   AI_DECLINED: "couldn't be checked"
 };
 
+const flagReason = (reason: string) => FLAG_REASON[reason] ?? "something else";
+/** "Counterfeit": on its own (the audit log). */
+export const flagReasonText = (reason: string) => flagReason(reason).replace(/^./, (c) => c.toUpperCase());
 /** "GadgetHub Manila · buyer report: counterfeit", "Scent & Co. · Vendora AI: misleading". */
 export function flagDetail(f: AdminDashboard["queues"]["flaggedListings"][number]): string {
-  const reason = FLAG_REASON[f.reason] ?? "something else";
+  const reason = flagReason(f.reason);
   return `${f.product.store} · ${f.source === "AI" ? "Vendora AI" : "buyer report"}: ${reason}`;
 }
 /** Red for a fake or a banned item, amber for the rest. */

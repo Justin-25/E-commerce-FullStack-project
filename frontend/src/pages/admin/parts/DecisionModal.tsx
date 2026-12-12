@@ -8,7 +8,7 @@ import { ConfirmFields } from "@/pages/account/security/ConfirmFields";
 import { problem } from "@/pages/account/security/securityApi";
 import { useConfirmGate } from "@/pages/account/security/useConfirmGate";
 
-type Result = { tone: ModalTone; title: string; message: string };
+type Result = { tone: ModalTone; title: string; message: string; /** The API said yes (even if what followed didn't work out). */ decided: boolean };
 
 type Props<T> = {
   open: boolean;
@@ -27,8 +27,8 @@ type Props<T> = {
   /** Checks the fields in `children` before sending; false keeps the Modal open (the fields show their errors). */
   check?: () => boolean;
   run: () => Promise<T>;
-  /** What the Modal says once it's done. */
-  done: (result: T) => { title: string; message: string };
+  /** What the Modal says once it's done (`tone`: when the answer isn't good news, "PayMongo refused it again"). */
+  done: (result: T) => { title: string; message: string; tone?: ModalTone };
   /** The title of a refusal (409: another admin was faster, the seller changed something…); the API says why. */
   refusedTitle: string;
   /** A refusal means the page is out of date: fetch it again. */
@@ -64,12 +64,12 @@ export function DecisionModal<T>({ open, onClose, title, description, tone, icon
     setFailed(null);
     setRunning(true);
     run()
-      .then((r) => setResult({ tone: "success", ...done(r) }))
+      .then((r) => setResult({ tone: "success", decided: true, ...done(r) }))
       .catch((err: unknown) => {
         // Asked once per decision: if the API still isn't satisfied after that, it says so instead of asking for ever.
         if (err instanceof ApiError && err.code === "REAUTH_REQUIRED" && !confirmed) return gate.ask(() => attempt(true));
         if (err instanceof ApiError && err.status === 409) {
-          setResult({ tone: "danger", title: refusedTitle, message: err.message });
+          setResult({ tone: "danger", decided: false, title: refusedTitle, message: err.message });
           return onRefused?.();
         }
         if (err instanceof ApiError && err.status === 400 && onInvalid?.(err)) return;
@@ -79,7 +79,7 @@ export function DecisionModal<T>({ open, onClose, title, description, tone, icon
   };
 
   // One <Modal> whose words change, so it doesn't close and open again between the steps (and focus stays inside).
-  const onOpenChange = (next: boolean) => !next && onClose(result !== null && result.tone !== "danger");
+  const onOpenChange = (next: boolean) => !next && onClose(result?.decided ?? false);
   if (result) return <Modal open={open} onOpenChange={onOpenChange} tone={result.tone} title={result.title} description={result.message} />;
   const m = gate.modal;
   if (m.open && m.failure) return <Modal open={open} onOpenChange={onOpenChange} tone="danger" title="That didn't work" description={m.failure} />;

@@ -59,11 +59,16 @@ export function autoCancelAt(shipBy: Date): Date {
 /** Automatic payouts: every Monday at 9:00 AM, Manila time. */
 export const PAYOUT_HOUR = 9;
 
-/** The latest Monday 9:00 AM (Manila) at or before `at`. */
-export function lastPayoutTime(at: Date): Date {
+/** Monday 00:00 (Manila) of the week `at` falls in. */
+export function manilaWeekStart(at: Date): Date {
   const dayStart = manilaDayStart(at);
   const weekday = new Date(dayStart.getTime() + MANILA_OFFSET_MS).getUTCDay(); // 0 = Sunday … 1 = Monday
-  const monday = dayStart.getTime() - ((weekday + 6) % 7) * DAY_MS + PAYOUT_HOUR * HOUR_MS;
+  return new Date(dayStart.getTime() - ((weekday + 6) % 7) * DAY_MS);
+}
+
+/** The latest Monday 9:00 AM (Manila) at or before `at`. */
+export function lastPayoutTime(at: Date): Date {
+  const monday = manilaWeekStart(at).getTime() + PAYOUT_HOUR * HOUR_MS;
   return new Date(monday <= at.getTime() ? monday : monday - 7 * DAY_MS);
 }
 

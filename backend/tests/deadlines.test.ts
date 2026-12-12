@@ -11,6 +11,7 @@ import {
   manilaDayStart,
   manilaMonth,
   manilaMonthStart,
+  manilaWeekStart,
   nextPayoutTime,
   shipByFor
 } from "../src/modules/orders/deadlines.js";
@@ -50,6 +51,8 @@ describe("order deadlines (Philippine time, UTC+8)", () => {
     expect(lastPayoutTime(new Date("2026-11-23T01:00:00.000Z")).toISOString()).toBe("2026-11-23T01:00:00.000Z");
     expect(lastPayoutTime(new Date("2026-11-29T15:59:00.000Z")).toISOString()).toBe("2026-11-23T01:00:00.000Z"); // Sunday 11:59 PM
     expect(nextPayoutTime(new Date("2026-11-23T01:00:00.000Z")).toISOString()).toBe("2026-11-30T01:00:00.000Z");
+    expect(manilaWeekStart(new Date("2026-11-22T16:00:00.000Z")).toISOString()).toBe("2026-11-22T16:00:00.000Z"); // Monday 00:00 itself
+    expect(manilaWeekStart(new Date("2026-11-29T15:59:00.000Z")).toISOString()).toBe("2026-11-22T16:00:00.000Z"); // Sunday 11:59 PM
     expect(manilaDay(new Date("2026-11-23T16:30:00.000Z"))).toBe("2026-11-24"); // 12:30 AM in Manila
     expect(manilaMonth(new Date("2026-11-30T16:30:00.000Z"))).toBe("2026-12");
     expect(manilaMonthStart("2026-12").toISOString()).toBe("2026-11-30T16:00:00.000Z");
