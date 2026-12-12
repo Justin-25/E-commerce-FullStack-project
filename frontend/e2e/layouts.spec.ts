@@ -1,6 +1,7 @@
 import { expect, test, type Route } from "@playwright/test";
 import { expectNoSeriousA11yProblems } from "./a11y";
 import { HOME } from "./catalogData";
+import { fakeAi } from "./fakeAi";
 import { fakeApi, json, user } from "./fakeApi";
 
 // The page shells from Figma: store (header, footer, phone tab bar), account, checkout, sign-in, Seller Center, Admin.
@@ -13,6 +14,7 @@ test.describe("store layout", () => {
   test("desktop header: search with a category, category links, AI button", async ({ page }, info) => {
     desktopOnly(info.project.name);
     await fakeApi(page);
+    await fakeAi(page);
     await page.goto("/");
     await expect(page.getByRole("link", { name: "Hello, sign in Account & orders" })).toHaveAttribute("href", "/sign-in");
 
@@ -27,10 +29,10 @@ test.describe("store layout", () => {
     await categories.getByRole("link", { name: "Today's deals" }).click();
     await expect(page).toHaveURL(/\/search\?deal=true$/);
 
-    // "Shop with AI" opens the shared Modal (the panel itself is F5); Escape closes it and focus goes back.
+    // "Shop with AI" opens Vendora AI's panel (assistant.spec.ts); Escape closes it and focus goes back.
     const shopWithAi = categories.getByRole("button", { name: "Shop with AI" });
     await shopWithAi.click();
-    const dialog = page.getByRole("dialog", { name: "Vendora AI is on its way" });
+    const dialog = page.getByRole("dialog", { name: "Vendora AI" });
     await expect(dialog).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
@@ -48,6 +50,7 @@ test.describe("store layout", () => {
   test("phone: tab bar, menu sheet and search", async ({ page }, info) => {
     phoneOnly(info.project.name);
     await fakeApi(page);
+    await fakeAi(page);
     await page.goto("/");
     const tabs = page.getByRole("navigation", { name: "Main" });
     await expect(tabs.getByRole("link", { name: "Home" })).toHaveAttribute("aria-current", "page");
@@ -56,8 +59,8 @@ test.describe("store layout", () => {
     await expect(tabs.getByRole("link", { name: "Categories" })).toHaveAttribute("aria-current", "page");
 
     await tabs.getByRole("button", { name: "Ask AI" }).click();
-    await expect(page.getByRole("dialog", { name: "Vendora AI is on its way" })).toBeVisible();
-    await page.getByRole("dialog").getByRole("button", { name: "OK" }).click();
+    await expect(page.getByRole("dialog", { name: "Vendora AI" })).toBeVisible();
+    await page.getByRole("dialog").getByRole("button", { name: "Close chat" }).click();
     await expect(page.getByRole("dialog")).toBeHidden();
 
     await page.getByRole("button", { name: "Menu" }).click();

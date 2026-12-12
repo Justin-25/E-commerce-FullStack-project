@@ -2939,7 +2939,8 @@ export interface components {
                     slug: string;
                     name: string;
                 };
-                status: string;
+                /** @enum {string} */
+                status: "AWAITING_PAYMENT" | "PREPARING" | "SHIPPED" | "DELIVERED" | "CANCELLED" | "RETURN_REQUESTED" | "RETURNED";
                 courier: string | null;
                 trackingNumber: string | null;
                 estimatedDelivery: null | {

@@ -3595,7 +3595,7 @@ components:
             required: [store, status, courier, trackingNumber, estimatedDelivery, deliveredAt, steps, firstItem]
             properties:
               store: { type: object, required: [slug, name], properties: { slug: { type: string }, name: { type: string } } }
-              status: { type: string }
+              status: { type: string, enum: [AWAITING_PAYMENT, PREPARING, SHIPPED, DELIVERED, CANCELLED, RETURN_REQUESTED, RETURNED] }
               courier: { type: [string, "null"] }
               trackingNumber: { type: [string, "null"] }
               estimatedDelivery:

@@ -127,7 +127,7 @@ function ProductView({ product, onDealEnd }: { product: Product; onDealEnd: () =
           <SellerCard store={product.store}>
             <ReportListing product={product} />
           </SellerCard>
-          <AskAboutProduct reviewCount={reviewCount} desktop={desktop} />
+          <AskAboutProduct productId={product.id} reviewCount={reviewCount} desktop={desktop} />
         </div>
       </div>
 

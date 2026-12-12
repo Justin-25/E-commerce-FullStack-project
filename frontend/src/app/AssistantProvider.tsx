@@ -1,27 +1,33 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
+import { ShopAssistant, type ShopAssistantHandle } from "@/assistant/ShopAssistant";
 import { Modal } from "@/components/ui/Modal";
-import { AssistantContext, type AssistantKind } from "./assistantContext";
+import { AssistantContext, type Assistant } from "./assistantContext";
 
-const COPY: Record<AssistantKind, { title: string; description: string }> = {
-  shop: {
-    title: "Vendora AI is on its way",
-    description: "The shopping assistant opens here: it finds products, compares them and tracks your orders. It's being built next."
-  },
-  data: {
-    title: "Ask your data is on its way",
-    description: "Ask questions about your store's sales, orders and stock in plain words. It opens here once this area is built."
-  }
-};
-
-/** Until the AI panels are built (F5–F7), the AI buttons say so in the shared Modal instead of doing nothing. */
+/**
+ * Around every page (Root.tsx), so any button can open Vendora AI and the chat stays while you move around the site.
+ * "Ask your data" (Seller Center, Admin) joins in F5b; until then its button says so in the shared Modal.
+ */
 export function AssistantProvider({ children }: { children: ReactNode }) {
-  const [kind, setKind] = useState<AssistantKind | null>(null);
-  const value = useMemo(() => ({ open: (k: AssistantKind = "shop") => setKind(k) }), []);
-  const copy = COPY[kind ?? "shop"];
+  const shop = useRef<ShopAssistantHandle>(null);
+  const [dataOpen, setDataOpen] = useState(false);
+  const value = useMemo<Assistant>(
+    () => ({
+      open: (kind = "shop", options) => (kind === "data" ? setDataOpen(true) : shop.current?.open(options?.ideas)),
+      ask: (question, options) => shop.current?.ask(question, options?.productId)
+    }),
+    []
+  );
   return (
     <AssistantContext.Provider value={value}>
       {children}
-      <Modal open={kind !== null} onOpenChange={(o) => !o && setKind(null)} tone="ai" title={copy.title} description={copy.description} />
+      <ShopAssistant ref={shop} />
+      <Modal
+        open={dataOpen}
+        onOpenChange={setDataOpen}
+        tone="ai"
+        title="Ask your data is on its way"
+        description="Ask questions about your store's sales, orders and stock in plain words. It opens here once this area is built."
+      />
     </AssistantContext.Provider>
   );
 }

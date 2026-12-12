@@ -8,13 +8,20 @@ import type { ActiveFilter } from "./searchState";
 
 const count = new Intl.NumberFormat("en-PH");
 
+/** The band's ideas: the chip's label (desktop, phones) and what it asks about the products on this page. */
+const IDEAS = [
+  { label: "For a runner", short: "For a runner", question: (about: string) => `Which ${about} would you pick for a runner?` },
+  { label: "For a coffee lover", short: "Coffee lover", question: (about: string) => `Which ${about} would you pick for a coffee lover?` },
+  { label: "Under ₱2,500", short: "Under ₱2,500", question: (about: string) => `Which ${about} under ₱2,500 do you recommend?` }
+];
+
 /**
  * Figma's Vendora AI band above the results: desktop with three idea chips, tablets a single line, phones a line and
- * chips that scroll. Every part opens Vendora AI (until F5 builds it, the "on its way" message).
+ * chips that scroll. A chip asks its question at once; the tablets' line opens Vendora AI. `about`: what the page shows
+ * ("“lamp” products", "products in Beauty").
  */
-export function SearchAiBand({ total }: { total: number }) {
+export function SearchAiBand({ total, about }: { total: number; about: string }) {
   const assistant = useAssistant();
-  const ask = () => assistant.open();
   const results = `${count.format(total)} ${total === 1 ? "result" : "results"}`;
   return (
     <section aria-label="Vendora AI" className="rounded-xl bg-bg-ai-subtle inset-ring inset-ring-border-ai">
@@ -28,15 +35,15 @@ export function SearchAiBand({ total }: { total: number }) {
           <p className="type-body-xs text-text-secondary">Tell me who it&apos;s for and your budget — I&apos;ll pick from these {results}.</p>
         </div>
         <div className="flex shrink-0 gap-3">
-          {["For a runner", "For a coffee lover", "Under ₱2,500"].map((idea) => (
-            <Chip key={idea} ai icon="sparkles" onClick={ask}>
-              {idea}
+          {IDEAS.map((idea) => (
+            <Chip key={idea.label} ai icon="sparkles" onClick={() => assistant.ask(idea.question(about))}>
+              {idea.label}
             </Chip>
           ))}
         </div>
       </div>
       {/* Tablets: the whole band opens it. */}
-      <button type="button" onClick={ask} className="hidden w-full items-start gap-3 rounded-xl px-5 py-4 text-left md:max-lg:flex">
+      <button type="button" onClick={() => assistant.open()} className="hidden w-full items-start gap-3 rounded-xl px-5 py-4 text-left md:max-lg:flex">
         <Icon name="sparkles" size={20} className="mt-0.5 shrink-0 text-icon-ai" />
         <span className="flex flex-col gap-0.5">
           <span className="type-label-m text-text-ai">Shopping for someone?</span>
@@ -50,10 +57,10 @@ export function SearchAiBand({ total }: { total: number }) {
           Shopping for someone? Ask AI to narrow it down.
         </p>
         <ul className="flex gap-2 overflow-x-auto px-4">
-          {["For a runner", "Coffee lover", "Under ₱2,500"].map((idea) => (
-            <li key={idea}>
-              <Chip ai onClick={ask}>
-                {idea}
+          {IDEAS.map((idea) => (
+            <li key={idea.label}>
+              <Chip ai onClick={() => assistant.ask(idea.question(about))}>
+                {idea.short}
               </Chip>
             </li>
           ))}
@@ -131,7 +138,7 @@ export function NoResults({ q, headingLevel, onClearFilters }: { q: string; head
           <Icon name="sparkles" size={18} />
           Vendora AI can look for close matches
         </p>
-        <Chip ai onClick={() => assistant.open()}>
+        <Chip ai onClick={() => (q ? assistant.ask(`I searched for “${q}” and found nothing. What's the closest you have?`) : assistant.open())}>
           Find close matches
         </Chip>
       </div>

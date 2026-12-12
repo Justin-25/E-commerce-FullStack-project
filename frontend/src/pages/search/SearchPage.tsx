@@ -11,7 +11,7 @@ import { PAGED, ProductResults } from "./ProductResults";
 import { useResultPages, type Facets } from "./searchApi";
 import { ActiveChips, NoResults, SearchAiBand, SimilarNote } from "./SearchParts";
 import { SortMenu } from "./SearchControls";
-import { activeFilters, change, headingOf, nameFromSlug, parseSearch, searchHref, withoutFilters, type ActiveFilter, type SearchState } from "./searchState";
+import { activeFilters, aiTopic, change, headingOf, nameFromSlug, parseSearch, searchHref, withoutFilters, type ActiveFilter, type SearchState } from "./searchState";
 
 const count = new Intl.NumberFormat("en-PH");
 
@@ -110,7 +110,7 @@ export default function SearchPage() {
       <ActiveChips chips={chips} onRemove={remove} scroll className="lg:hidden" />
 
       {data?.matchMode === "similar" && state.q && <SimilarNote q={state.q} />}
-      {data && total > 0 && <SearchAiBand total={total} />}
+      {data && total > 0 && <SearchAiBand total={total} about={aiTopic(state, names.category)} />}
 
       <div className="grid gap-8 lg:grid-cols-[264px_minmax(0,1fr)]">
         <aside aria-label="Filters" className="max-lg:hidden">

@@ -211,7 +211,7 @@ function Hero() {
           <p className="type-body-s text-text-secondary">
             Ask in plain words and get picks from real store data.
           </p>
-          <Chip ai icon="sparkles" onClick={() => assistant.open()}>
+          <Chip ai icon="sparkles" onClick={() => assistant.ask("What's a good gift for a runner under ₱2,500?")}>
             Try: gift for a runner under ₱2,500
           </Chip>
         </div>
@@ -604,13 +604,22 @@ function AiBand() {
           </div>
         </div>
         <div className="hidden flex-wrap gap-2 lg:flex">
+          {/* The label, and the whole question it asks ("similar" to what is only clear next to the picture above). */}
           {[
-            "Compare with similar",
-            "Where is my order?",
-            "Gift ideas under ₱2,500",
-          ].map((q) => (
-            <Chip key={q} ai icon="sparkles" onClick={ask}>
-              {q}
+            [
+              "Compare with similar",
+              "Compare the AuraSound Pro with similar headphones.",
+            ],
+            ["Where is my order?", "Where is my order?"],
+            ["Gift ideas under ₱2,500", "Gift ideas under ₱2,500?"],
+          ].map(([label, question = ""]) => (
+            <Chip
+              key={label}
+              ai
+              icon="sparkles"
+              onClick={() => assistant.ask(question)}
+            >
+              {label}
             </Chip>
           ))}
         </div>

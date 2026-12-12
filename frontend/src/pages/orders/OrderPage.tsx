@@ -421,7 +421,8 @@ function Steps({ pkg }: { pkg: OrderPackage }) {
       {steps.map((s, i) => (
         <li key={s.label} aria-current={i === current ? "step" : undefined} className="relative flex flex-col items-center gap-2 text-center">
           {i > 0 && <span aria-hidden className={cn("absolute right-1/2 top-[5.5px] h-0.75 w-full", s.done ? "bg-bg-success" : "bg-bg-muted")} />}
-          <span aria-hidden className={cn("relative size-3.5 rounded-full", s.done ? "bg-bg-success" : "bg-bg-muted")} />
+          {/* z-1: above the next step's line, which starts at this dot's middle. */}
+          <span aria-hidden className={cn("relative z-1 size-3.5 rounded-full", s.done ? "bg-bg-success" : "bg-bg-muted")} />
           <span className="flex flex-col gap-0.5">
             <span className={s.done ? "type-label-xs text-text-primary" : "type-body-xs text-text-muted"}>
               {s.label}

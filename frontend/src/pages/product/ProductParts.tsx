@@ -185,11 +185,12 @@ export function StoreLink({ store, desktop }: { store: Product["store"]; desktop
 const IDEAS = ["What do buyers say?", "Is it good value?", "Anything similar for less?"];
 
 /**
- * Figma's "Ask about this product" card. Vendora AI's panel comes in F5; until then the chips and the box open the
- * "on its way" message, like every other AI button.
+ * Figma's "Ask about this product" card: an idea or your own question opens Vendora AI and is asked at once, in a chat
+ * that knows which product this is.
  */
-export function AskAboutProduct({ reviewCount, desktop }: { reviewCount: number; desktop: boolean }) {
+export function AskAboutProduct({ productId, reviewCount, desktop }: { productId: string; reviewCount: number; desktop: boolean }) {
   const assistant = useAssistant();
+  const box = useRef<HTMLInputElement>(null);
   const id = useId();
   return (
     <section aria-labelledby={id} className="flex flex-col gap-3 rounded-xl bg-bg-ai-subtle p-5 inset-ring inset-ring-border-ai">
@@ -205,7 +206,7 @@ export function AskAboutProduct({ reviewCount, desktop }: { reviewCount: number;
       <ul className="-mx-5 flex gap-2 overflow-x-auto px-5 lg:mx-0 lg:flex-wrap lg:overflow-visible lg:px-0">
         {IDEAS.map((idea) => (
           <li key={idea}>
-            <Chip ai onClick={() => assistant.open()}>
+            <Chip ai onClick={() => assistant.ask(idea, { productId })}>
               {idea}
             </Chip>
           </li>
@@ -214,11 +215,15 @@ export function AskAboutProduct({ reviewCount, desktop }: { reviewCount: number;
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          assistant.open();
+          const input = box.current;
+          const question = input?.value.trim();
+          if (!input || !question) return input?.focus();
+          assistant.ask(question, { productId });
+          input.value = "";
         }}
         className="flex h-12 items-center gap-2 rounded-lg bg-bg-page pl-4 pr-1.5 inset-ring inset-ring-border-default focus-within:inset-ring-2 focus-within:inset-ring-border-focus"
       >
-        <input aria-label="Ask about this product" placeholder="Ask anything about this item…" className="h-full min-w-0 flex-1 bg-transparent type-body-s text-text-primary outline-none placeholder:text-text-muted" />
+        <input ref={box} maxLength={1000} enterKeyHint="send" aria-label="Ask about this product" placeholder="Ask anything about this item…" className="h-full min-w-0 flex-1 bg-transparent type-body-s text-text-primary outline-none placeholder:text-text-muted" />
         <button type="submit" aria-label="Send" className="flex size-9 shrink-0 items-center justify-center rounded-md bg-bg-ai text-icon-inverse hover:bg-bg-ai/90">
           <Icon name="send" size={18} />
         </button>

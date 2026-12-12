@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { expectNoSeriousA11yProblems } from "./a11y";
+import { fakeAi } from "./fakeAi";
 import { NOW } from "./catalogData";
 import { json } from "./fakeApi";
 import { PRODUCT, type ReviewCall } from "./fakeProduct";
@@ -41,8 +42,12 @@ test("the store page shows Figma's parts, and every link goes where it says", as
     await expect(stats(page)).toHaveText("★ 4.6 (23 ratings) · 98% positive · 12.4k followers · Ships from Manila · On Vendora since 2023");
   }
   await expect(followButton(page)).toHaveText("Follow");
+  // Ask AI opens the panel with questions about this store (nothing is asked yet).
+  const ai = await fakeAi(page);
   await header(page).getByRole("button", { name: "Ask AI about this store" }).click();
-  await expect(page.getByRole("dialog", { name: "Vendora AI is on its way" })).toBeVisible();
+  const ideas = page.getByRole("dialog", { name: "Vendora AI" }).getByRole("list", { name: "Suggested questions" });
+  await expect(ideas.getByRole("button")).toHaveText(["What does SoundCraft Audio sell?", "What's best rated at SoundCraft Audio?", "How much is delivery?"]);
+  expect(ai.asked).toEqual([]);
   await page.keyboard.press("Escape");
 
   // The tabs, Home open; the chips with All chosen.

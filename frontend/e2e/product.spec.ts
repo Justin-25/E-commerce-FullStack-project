@@ -74,19 +74,6 @@ test("the product page shows Figma's parts, every link goes where it says, and i
   expect(missing).toEqual([]);
 });
 
-test("Ask about this product: the ideas and the question box open Vendora AI (its message until F5)", async ({ page }) => {
-  await fakeProduct(page);
-  await page.goto(URL_);
-  const ask = main(page).getByRole("region", { name: "Ask about this product" });
-  await ask.getByRole("button", { name: "What do buyers say?" }).click();
-  await expect(page.getByRole("dialog", { name: "Vendora AI is on its way" })).toBeVisible();
-  await page.keyboard.press("Escape");
-  await expect(page.getByRole("dialog")).toHaveCount(0);
-  await ask.getByRole("textbox", { name: "Ask about this product" }).fill("Is it good for long flights?");
-  await ask.getByRole("textbox", { name: "Ask about this product" }).press("Enter");
-  await expect(page.getByRole("dialog", { name: "Vendora AI is on its way" })).toBeVisible();
-});
-
 test("the deal counts down, and when it ends the page asks again and shows the normal price", async ({ page }) => {
   const calls: string[] = [];
   let dealOver = false;

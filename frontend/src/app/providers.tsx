@@ -2,7 +2,6 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 import { useSignedOutSync } from "@/auth/session";
 import { WakeNotice } from "@/components/layout/WakeNotice";
-import { AssistantProvider } from "./AssistantProvider";
 import { createQueryClient } from "./queryClient";
 
 function SignedOutSync() {
@@ -15,7 +14,7 @@ export function Providers({ children }: { children: ReactNode }) {
   return (
     <QueryClientProvider client={client}>
       <SignedOutSync />
-      <AssistantProvider>{children}</AssistantProvider>
+      {children}
       <WakeNotice />
     </QueryClientProvider>
   );

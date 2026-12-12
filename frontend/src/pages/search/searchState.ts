@@ -186,6 +186,13 @@ export function activeFilters(s: SearchState, names: { category: (slug: string) 
 /** "sol-co" → "Sol Co": a name for a store or category the page has no name for (only when its data hasn't loaded). */
 export const nameFromSlug = (slug: string) => slug.split("-").map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
 
+/** What the results are, in Vendora AI's questions: "Which products in Beauty would you pick for a runner?". */
+export function aiTopic(s: SearchState, categoryName: (slug: string) => string): string {
+  if (s.q) return `“${s.q}” products`;
+  if (s.categories.length === 1) return `products in ${categoryName(s.categories[0]!)}`;
+  return s.deal ? "products on sale today" : "products";
+}
+
 /** The page's heading: the words searched for, else what the link opened (a category, deals, best sellers, …). */
 export function headingOf(s: SearchState, categoryName: (slug: string) => string): string {
   if (s.q) return `Results for “${s.q}”`;

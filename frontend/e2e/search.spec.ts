@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { expectNoSeriousA11yProblems } from "./a11y";
+import { fakeAi } from "./fakeAi";
 import { json } from "./fakeApi";
 import { CATALOG, fakeSearch, searchHandler, type SearchCall } from "./fakeSearch";
 
@@ -42,9 +43,11 @@ test("searching from the header: Figma's results page, its count, the cards and 
   // The one query sent: the words, the default sort, page 1 of 24.
   expect(calls).toEqual([{ q: "aurasound", sort: "featured", page: "1", pageSize: "24" }]);
 
-  // The Vendora AI band: its idea chips open Vendora AI (the "on its way" message until F5).
+  // The Vendora AI band: an idea is asked at once, about what was searched for.
+  const ai = await fakeAi(page);
   await page.getByRole("region", { name: "Vendora AI" }).getByRole("button", { name: "For a runner" }).click();
-  await expect(page.getByRole("dialog", { name: "Vendora AI is on its way" })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Vendora AI" })).toBeVisible();
+  await expect.poll(() => ai.asked.map((a) => a.question)).toEqual(["Which “aurasound” products would you pick for a runner?"]);
   await page.keyboard.press("Escape");
 
   await noSideways(page);
@@ -325,8 +328,10 @@ test("no results: Figma's tips and Vendora AI, on phones and desktop", async ({ 
   await expect(page.getByRole("region", { name: "Vendora AI" })).toHaveCount(0); // no AI band for 0 results
   await expect(page.getByRole("button", { name: /^Filters/ })).toHaveCount(0);
   await expectNoSeriousA11yProblems(page, "no results");
+  const ai = await fakeAi(page);
   await page.getByRole("button", { name: "Find close matches" }).click();
-  await expect(page.getByRole("dialog", { name: "Vendora AI is on its way" })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Vendora AI" })).toBeVisible();
+  await expect.poll(() => ai.asked.map((a) => a.question)).toEqual(["I searched for “zzzz” and found nothing. What's the closest you have?"]);
   await page.keyboard.press("Escape");
   await page.getByRole("link", { name: "Browse all products" }).click();
   await expect(page).toHaveURL(/\/search$/);

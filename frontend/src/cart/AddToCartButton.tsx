@@ -20,7 +20,8 @@ export function AddToCartButton({
   disabled = false,
   className,
   buttonClassName,
-  icon
+  icon,
+  label = "Add to cart"
 }: {
   variantId: string;
   quantity?: number;
@@ -32,6 +33,8 @@ export function AddToCartButton({
   buttonClassName?: string;
   /** Shown before the label (Figma's phone bar has the cart icon); a check replaces it once added. */
   icon?: IconName;
+  /** The visible words, when there's little room ("Add" in Vendora AI's answers). Screen readers always hear it in full. */
+  label?: string;
 }) {
   const add = useAddToCart();
   const [added, setAdded] = useState(false);
@@ -61,7 +64,7 @@ export function AddToCartButton({
         onClick={onClick}
         aria-label={`${added ? "Added to cart" : "Add to cart"}: ${title}`}
       >
-        {added ? "Added" : "Add to cart"}
+        {added ? "Added" : label}
       </Button>
       <span role="status" className="sr-only">
         {added ? `${title} was added to your cart.` : ""}

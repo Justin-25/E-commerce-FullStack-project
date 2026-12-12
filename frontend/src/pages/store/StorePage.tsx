@@ -170,7 +170,7 @@ function StoreHeader({ store, followers, follow, desktop }: { store: Store; foll
   const assistant = useAssistant();
   const stats = storeStats(store, followers, !desktop);
   const ask = (
-    <Chip ai icon="sparkles" className={desktop ? "h-10" : "self-start"} onClick={() => assistant.open()}>
+    <Chip ai icon="sparkles" className={desktop ? "h-10" : "self-start"} onClick={() => assistant.open("shop", { ideas: [`What does ${store.name} sell?`, `What's best rated at ${store.name}?`, "How much is delivery?"] })}>
       Ask AI about this store
     </Chip>
   );
