@@ -1,4 +1,5 @@
 import { useId } from "react";
+import { AskDataCard } from "@/assistant/AskDataCard";
 import { mayUse, type AdminRole } from "@/auth/adminRoles";
 import { PageActions } from "@/components/layout/PageActions";
 import { Avatar } from "@/components/ui/Avatar";
@@ -19,8 +20,8 @@ import { chartSummary, flagDetail, flagTone, orderBars, periodText, statCards, w
 
 /**
  * /admin (Figma "Admin Dashboard — Desktop"): the marketplace this month against the same days of last month, orders
- * per day, what waits for a person, and the first items of the two queues. Every admin sees it; the buttons show only
- * for work their roles can open. "Ask your data" joins it with the AI assistant (F5).
+ * per day, what waits for a person, "Ask your data", and the first items of the two queues. Every admin sees it; the
+ * buttons show only for work their roles can open.
  */
 export default function AdminDashboardPage() {
   const dashboard = useAdminDashboard();
@@ -52,7 +53,10 @@ function Dashboard({ data }: { data: AdminDashboard }) {
           </div>
           <BarChart bars={orderBars(data.ordersPerDay)} caption="Orders per day, the last 14 days" valueHeader="Orders" gapClass="gap-1 sm:gap-2" />
         </section>
-        <WaitingList data={data} can={can} />
+        <div className="flex min-w-0 flex-col gap-5 xl:gap-6">
+          <WaitingList data={data} can={can} />
+          <AskDataCard area="admin" />
+        </div>
       </div>
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_440px] xl:gap-6">
         <Applications data={data} open={can("SUPPORT")} />

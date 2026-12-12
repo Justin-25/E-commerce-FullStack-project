@@ -4,6 +4,7 @@ import { NOW } from "./catalogData";
 import { json } from "./fakeApi";
 import { expectCardsLinedUp } from "./cardRows";
 import { MISSING_ID, ORDERS, PRODUCT, RELATED, SIMPLE, fakeProduct, type ReviewCall } from "./fakeProduct";
+import { moveClockUntil } from "./pausedClock";
 
 // F3c: the Product page (Figma "Product Detail": desktop 1440, phone 390) and "Report Listing Modal". The fake API answers
 // like the real one (fakeProduct.ts): the product, its reviews (23, filtered, sorted and paged), related products and
@@ -89,11 +90,8 @@ test("the deal counts down, and when it ends the page asks again and shows the n
       }
     }
   });
-  const loaded = page.waitForResponse((r) => r.url().endsWith(`/api/v1/products/${PRODUCT.id}`));
   await page.goto(URL_);
-  await loaded;
-  await page.clock.runFor(100); // the data library hands answers to the page on a timer
-  await expect(main(page).getByText("Deal ends in 08:42:19")).toBeVisible();
+  await moveClockUntil(page, main(page).getByText("Deal ends in 08:42:19"));
   await page.clock.runFor(2000);
   await expect(main(page).getByText("Deal ends in 08:42:17")).toBeVisible();
 
@@ -102,8 +100,7 @@ test("the deal counts down, and when it ends the page asks again and shows the n
   await expect(main(page).getByText("Deal ending now")).toBeVisible();
   await page.clock.runFor(2000); // a moment later the page asks for the product again
   await expect.poll(() => calls.filter((c) => c === "GET product").length).toBe(2);
-  await page.clock.runFor(100);
-  await expect(main(page).getByText("Price ₱9,999")).toBeVisible();
+  await moveClockUntil(page, main(page).getByText("Price ₱9,999"));
   await expect(main(page).getByText(/Deal end/)).toHaveCount(0);
   await expect(main(page).getByText(/^Save /)).toHaveCount(0);
 });

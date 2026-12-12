@@ -28,6 +28,8 @@ type Props = {
   greeting: string;
   /** Questions to start with, while the chat is empty. */
   ideas: string[];
+  /** The question box's name, for screen readers. */
+  boxLabel: string;
   placeholder: string;
   /** Signed out: where "Sign in" goes (more questions a day). */
   signIn?: string | undefined;
@@ -38,7 +40,7 @@ type Props = {
  * inside, closes with Escape and stops the page behind from scrolling. The chat itself lives in useChat, so closing the
  * panel keeps it (and lets an answer finish).
  */
-export function ChatPanel({ open, onClose, chat, opener, title, subtitle, privacy, greeting, ideas, placeholder, signIn }: Props) {
+export function ChatPanel({ open, onClose, chat, opener, title, subtitle, privacy, greeting, ideas, boxLabel, placeholder, signIn }: Props) {
   const content = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLTextAreaElement>(null);
   const lastMessage = chat.messages.at(-1);
@@ -101,7 +103,7 @@ export function ChatPanel({ open, onClose, chat, opener, title, subtitle, privac
           </header>
           <Messages chat={chat} greeting={greeting} ideas={ideas} signIn={signIn} />
           <Announcer answer={lastMessage?.role === "assistant" ? lastMessage : null} />
-          <Composer chat={chat} box={box} placeholder={placeholder} label={`Ask ${title}`} />
+          <Composer chat={chat} box={box} placeholder={placeholder} label={boxLabel} />
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>
@@ -201,7 +203,7 @@ function Messages({ chat, greeting, ideas, signIn }: Pick<Props, "chat" | "greet
 
 /** Screen readers: what's being looked up, then the whole answer once, when it's finished (not word by word). */
 function Announcer({ answer }: { answer: Answer | null }) {
-  const text = !answer ? "" : answer.state === "writing" ? (answer.note ?? "Vendora AI is answering…") : answer.state === "done" ? `Vendora AI: ${plainAnswer(answer.text)}` : "";
+  const text = !answer ? "" : answer.state === "writing" ? (answer.note ?? "Vendora AI is answering…") : answer.state === "done" ? `Vendora AI: ${plainAnswer(answer.text, answer.cards?.tables)}` : "";
   return (
     <p role="status" className="sr-only">
       {text}

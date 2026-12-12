@@ -5,7 +5,7 @@ import { fakeSellerDashboard } from "./fakeSellerDashboard";
 import { NOW, orderId } from "./fakeSellerOrders";
 
 // F6d-1: Seller Center's dashboard (/seller, Figma "Seller Dashboard — Desktop" and "— Mobile"; decided 2026-12-12:
-// one period switch kept in the address, no Recent orders on phones, "Ask your data" waits for F5). The fake API
+// one period switch kept in the address, no Recent orders on phones; "Ask your data": askData.spec.ts). The fake API
 // follows the backend's rules (fakeSellerDashboard.ts); the clock is fixed at Tuesday Nov 17, 3 PM in Manila.
 
 test.use({ timezoneId: "Asia/Manila" });
@@ -174,4 +174,14 @@ test("on phones: two cards a row and no sideways scrolling", async ({ page }, in
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   // "Add product" sits beside the title on phones.
   await expect(page.getByRole("link", { name: "Add product" }).filter({ visible: true })).toBeVisible();
+});
+
+test.describe("a seller in the Americas", () => {
+  test.use({ timezoneId: "America/New_York" });
+  test("the chart keeps Philippine days: the same names as in Manila", async ({ page }) => {
+    await open(page);
+    await expect(chart(page)).toContainText("₱184,250 total · best day Monday");
+    expect(await dayLabels(page)).toEqual(["Wed", "Thu", "Fri", "Sat", "Sun", "Mon", "Tue"]);
+    await expect(chart(page).getByRole("table", { name: "Sales per day" }).getByRole("row").nth(7)).toHaveText("Today, Tuesday, Nov 17₱24,500");
+  });
 });

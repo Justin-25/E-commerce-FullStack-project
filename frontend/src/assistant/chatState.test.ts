@@ -72,6 +72,10 @@ describe("what the panel says", () => {
     expect(pauseOf(status({ available: false, reason: "ai_daily_limit" }), null)).toMatchObject({ title: "You've used today's 10 questions", text: "Vendora AI is back at midnight (Philippine time). Signed in, you get 30 a day." });
     expect(pauseOf(status({ available: false, reason: "ai_daily_limit", signedIn: true, questionsPerDay: 30 }), null)?.text).toBe("Vendora AI is back at midnight (Philippine time).");
     expect(pauseOf(status(), 0)).toMatchObject({ reason: "chat_full", title: "This chat is full" });
+    // Sellers and admins don't "browse": the rest of their pages works.
+    expect(pauseOf(status({ available: false, reason: "ai_off" }), null)?.text).toBe("Search and browsing work as usual.");
+    expect(pauseOf(status({ scope: "seller", available: false, reason: "ai_off" }), null)?.text).toBe("Everything else works as usual.");
+    expect(pauseOf(status({ scope: "admin", available: false, reason: "ai_resting" }), null)?.text).toBe("It'll be back at midnight (Philippine time). Everything else works as usual.");
     // Nothing can be asked today anyway: that comes before "start a new chat".
     expect(pauseOf(status({ available: false, reason: "ai_resting" }), 0)?.reason).toBe("ai_resting");
   });

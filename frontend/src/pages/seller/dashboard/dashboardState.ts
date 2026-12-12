@@ -82,12 +82,13 @@ export function shortPeso(centavos: number): string {
   return `₱${count.format(Math.round(p))}`;
 }
 
-/** A Philippine day from the API ("2026-11-21") at noon in Manila: the same calendar day in any nearby time zone. */
+/** A Philippine day from the API ("2026-11-21"), written as that day wherever the seller is (also in the Americas). */
 const dayDate = (day: string) => new Date(`${day}T12:00:00+08:00`);
-const weekday = new Intl.DateTimeFormat("en-US", { weekday: "short" });
-const weekdayLong = new Intl.DateTimeFormat("en-US", { weekday: "long" });
-const monthDay = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" });
-const fullDay = new Intl.DateTimeFormat("en-US", { weekday: "long", month: "short", day: "numeric" });
+const MANILA = { timeZone: "Asia/Manila" } as const;
+const weekday = new Intl.DateTimeFormat("en-US", { ...MANILA, weekday: "short" });
+const weekdayLong = new Intl.DateTimeFormat("en-US", { ...MANILA, weekday: "long" });
+const monthDay = new Intl.DateTimeFormat("en-US", { ...MANILA, month: "short", day: "numeric" });
+const fullDay = new Intl.DateTimeFormat("en-US", { ...MANILA, weekday: "long", month: "short", day: "numeric" });
 
 export function chartBars(chart: Pick<SellerDashboard["chart"], "days">): ChartBar[] {
   const max = Math.max(0, ...chart.days.map((d) => d.salesCentavos));

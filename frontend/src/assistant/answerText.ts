@@ -77,10 +77,14 @@ export function parseAnswer(text: string, writing = false): Block[] {
 
 const words = (parts: Inline[]): string => parts.map((p) => (p.type === "bold" ? words(p.parts) : p.text)).join("");
 
-/** The answer as plain words, for screen readers (read out once, when it's finished). */
-export const plainAnswer = (text: string): string =>
+/** The answer as plain words, for screen readers (read out once, when it's finished); a table as its name and size. */
+export const plainAnswer = (text: string, tables: { id: string; title: string; rows: unknown[] }[] = []): string =>
   parseAnswer(text)
-    .flatMap((b) => (b.type === "p" ? [words(b.parts)] : b.type === "ul" ? b.items.map(words) : []))
+    .flatMap((b) => {
+      if (b.type === "p") return [words(b.parts)];
+      if (b.type === "ul") return b.items.map(words);
+      return tables.filter((t) => t.id === b.id).map((t) => `Table: ${t.title}, ${t.rows.length} ${t.rows.length === 1 ? "row" : "rows"}.`);
+    })
     .join(" ")
     .replace(/\s+/g, " ")
     .trim();

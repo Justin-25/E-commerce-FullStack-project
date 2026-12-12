@@ -1,9 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { useLocation, useNavigate } from "react-router";
 import { api, ApiError, unwrap } from "@/api/client";
-import { safeNext, withNext } from "@/auth/authUtils";
 import { useMe } from "@/auth/session";
+import { useSignedInAction } from "@/auth/useSignedInAction";
 import type { FollowState, Store } from "./storeState";
 
 // One key, one shape (CLAUDE.md):
@@ -32,9 +31,8 @@ export function useStore(slug: string, enabled: boolean) {
  */
 export function useFollow(slug: string) {
   const client = useQueryClient();
-  const me = useMe().data;
-  const navigate = useNavigate();
-  const { pathname, search } = useLocation();
+  const { data: me, isError: unknown } = useMe();
+  const signedIn = useSignedInAction();
   const [ownStore, setOwnStore] = useState(false);
   const key = followKey(slug);
   const state = useQuery({
@@ -65,16 +63,15 @@ export function useFollow(slug: string) {
   });
   return {
     signedIn: Boolean(me),
-    /** Known once the follow state has loaded (signed out: not following). */
-    ready: !me || state.data !== undefined,
+    /** Known once the follow state has loaded (signed out, or the API can't say who this is: not following). */
+    ready: me ? state.data !== undefined : me === null || unknown,
     following: state.data?.following ?? false,
     /** The live count after a follow (null until the state has loaded; the store's own count shows meanwhile). */
     followerCount: state.data?.followerCount ?? null,
-    toggle: () => {
-      if (!me) return void navigate(withNext("/sign-in", safeNext(pathname + search)));
-      if (state.data === undefined) return;
-      change.mutate(!state.data.following);
-    },
+    toggle: () =>
+      signedIn(() => {
+        if (state.data !== undefined) change.mutate(!state.data.following);
+      }),
     ownStore,
     closeOwnStore: () => setOwnStore(false)
   };

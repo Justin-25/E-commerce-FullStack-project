@@ -1,8 +1,7 @@
 import { useState, type ReactNode } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link } from "react-router";
 import { ApiError } from "@/api/client";
-import { safeNext, withNext } from "@/auth/authUtils";
-import { useMe } from "@/auth/session";
+import { useSignedInAction } from "@/auth/useSignedInAction";
 import { useRemoveLine, useSetQuantity, type Cart, type CartGroup, type CartLine } from "@/cart/useCart";
 import { Icon } from "@/components/icons/Icon";
 import { Button, IconButton } from "@/components/ui/Button";
@@ -87,8 +86,7 @@ const TONE = { success: "text-text-success", warning: "text-text-warning", dange
  * quantity (with the old price during a deal). Phones (Figma): the price under the option and only a bin icon.
  */
 function Line({ line, desktop }: { line: CartLine; desktop: boolean }) {
-  const me = useMe().data;
-  const navigate = useNavigate();
+  const signedIn = useSignedInAction();
   const remove = useRemoveLine();
   const setQuantity = useSetQuantity();
   const move = useMoveToWishlist();
@@ -124,7 +122,6 @@ function Line({ line, desktop }: { line: CartLine; desktop: boolean }) {
     remove.mutate(line.variantId, { onError: (err) => setError(err.message) });
   };
   const onSave = () => {
-    if (!me) return void navigate(withNext("/sign-in", safeNext("/cart")));
     setError(null);
     // A full wishlist (409) is explained in the shared Modal (useMoveToWishlist), not again under the line.
     move.mutate({ productId: line.productId, variantId: line.variantId }, { onError: (err) => !(err instanceof ApiError && err.status === 409) && setError(err.message) });
@@ -178,7 +175,7 @@ function Line({ line, desktop }: { line: CartLine; desktop: boolean }) {
           )}
           {desktop ? (
             <>
-              <Button variant="ghost" size="s" icon="heart" onClick={onSave} disabled={busy} aria-label={`Save for later: ${name}`}>
+              <Button variant="ghost" size="s" icon="heart" onClick={() => signedIn(onSave)} disabled={busy} aria-label={`Save for later: ${name}`}>
                 Save for later
               </Button>
               <Button variant="ghost" size="s" icon="trash" onClick={onRemove} disabled={busy} aria-label={`Remove ${name}`}>

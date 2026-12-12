@@ -201,7 +201,7 @@ test.describe("Seller Center and Admin layouts", () => {
     await page.keyboard.press("Enter");
     await expect(page).toHaveURL(/\/admin\/users\?q=maria$/);
     await page.getByRole("button", { name: "Ask your data" }).click();
-    await expect(page.getByRole("dialog", { name: "Ask your data is on its way" })).toBeVisible();
+    await expect(page.getByRole("dialog", { name: "Ask your data" })).toBeVisible(); // what it does: askData.spec.ts
     await expectNoSeriousA11yProblems(page, "admin");
   });
 });

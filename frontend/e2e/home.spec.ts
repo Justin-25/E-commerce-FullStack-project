@@ -3,6 +3,7 @@ import { expectNoSeriousA11yProblems } from "./a11y";
 import { BEST_SELLERS, DEALS, HOME, NOW, PHOTOS } from "./catalogData";
 import { expectCardsLinedUp } from "./cardRows";
 import { fakeApi, json } from "./fakeApi";
+import { moveClockUntil } from "./pausedClock";
 
 // F3a: Home (Figma "Home": desktop 1440, tablet 768, phone 390), the product card and the 404 page. The fake API answers
 // GET /home like the real one (catalogData.ts).
@@ -22,7 +23,7 @@ test("Home shows the API's sections with Figma's content, and every link goes wh
   await page.clock.pauseAt(NOW);
   await fakeApi(page);
   await page.goto("/");
-  await page.clock.runFor(100); // the data library hands answers to the page on a timer: let it run (still 08h 42m 19s)
+  await moveClockUntil(page, section(page, "Today's deals").getByText("Ends in 08h 42m 19s"));
   await expect(page).toHaveTitle("Vendora · Great finds from sellers you trust");
   await expect(page.getByRole("heading", { level: 1, name: "Great finds from sellers you trust." })).toBeVisible();
   await expect(main(page).getByRole("link", { name: /Shop (today's )?deals/ })).toHaveAttribute("href", "/search?deal=true");

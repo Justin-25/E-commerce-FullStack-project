@@ -394,6 +394,7 @@ test("signed out elsewhere: the account's chat leaves the screen", async ({ page
   await ai.answer("[#VD-20931](/orders/VD-20931) is on its way.", { orders: [ORDER] });
   await expect(chat(page).getByRole("list", { name: "Orders in this answer" })).toBeVisible();
   signedOut = true;
+  ai.sessionOver = true;
   ai.chats.clear(); // the API says "not yours" to anyone else
   await ask(page, "When will it arrive?");
   await expect(panel(page).getByText(/^Signed out · products and store policies only/)).toBeVisible();

@@ -135,11 +135,12 @@ export function lastQuestion(messages: ChatMessage[]): { question: string; befor
 export type Pause = { reason: "ai_off" | "ai_resting" | "ai_daily_limit" | "chat_full"; tone: "info" | "ai"; title: string; text: string; placeholder: string };
 export function pauseOf(status: AiStatus | undefined, questionsLeftInChat: number | null): Pause | null {
   const midnight = "Questions are paused until midnight";
+  const rest = status?.scope === "shopper" ? "Search and browsing work as usual." : "Everything else works as usual.";
   switch (status?.reason) {
     case "ai_off":
-      return { reason: "ai_off", tone: "ai", title: "Vendora AI isn't available yet", text: "Search and browsing work as usual.", placeholder: "Vendora AI isn't available yet" };
+      return { reason: "ai_off", tone: "ai", title: "Vendora AI isn't available yet", text: rest, placeholder: "Vendora AI isn't available yet" };
     case "ai_resting":
-      return { reason: "ai_resting", tone: "ai", title: "Vendora AI is resting for today", text: "It'll be back at midnight (Philippine time). Search and browsing work as usual.", placeholder: midnight };
+      return { reason: "ai_resting", tone: "ai", title: "Vendora AI is resting for today", text: `It'll be back at midnight (Philippine time). ${rest}`, placeholder: midnight };
     case "ai_daily_limit":
       return {
         reason: "ai_daily_limit",

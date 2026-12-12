@@ -1,7 +1,8 @@
 import * as Dialog from "@radix-ui/react-dialog";
-import { useMemo, useState, type FormEvent } from "react";
+import { useMemo, useRef, useState, type FormEvent } from "react";
 import { Link, NavLink, Outlet, useLocation, useMatches, useNavigate } from "react-router";
-import { useAssistant } from "@/app/assistantContext";
+import { useDataAssistant } from "@/app/assistantContext";
+import { DataAssistantProvider } from "@/assistant/DataAssistant";
 import { mayUse, rolesText } from "@/auth/adminRoles";
 import { useMe } from "@/auth/session";
 import { Logo } from "@/components/brand/Logo";
@@ -37,10 +38,9 @@ function usePageTitle(): string {
  * Figma _dash.js sidebar: 248 px navy, logo + role tag, the menu, "Ask your data", and who's signed in at the bottom
  * (an admin with their roles, "Support · Finance", which also decide what's in their menu).
  */
-function Sidebar({ area, onNavigate }: { area: Area; onNavigate?: () => void }) {
+function Sidebar({ area, onNavigate, onAsk }: { area: Area; onNavigate?: () => void; onAsk: () => void }) {
   const a = AREA[area];
   const me = useMe().data;
-  const assistant = useAssistant();
   return (
     <div className="flex h-full flex-col gap-1 bg-bg-inverse px-4 py-6">
       <div className="flex items-center gap-2 px-1 pb-5">
@@ -67,7 +67,7 @@ function Sidebar({ area, onNavigate }: { area: Area; onNavigate?: () => void }) 
           </NavLink>
         ))}
       </nav>
-      <button type="button" onClick={() => assistant.open("data")} className="mt-1 flex items-center gap-3 rounded-md bg-bg-ai px-3 py-2.5 type-label-m text-text-inverse hover:bg-bg-ai/90">
+      <button type="button" onClick={onAsk} className="mt-1 flex items-center gap-3 rounded-md bg-bg-ai px-3 py-2.5 type-label-m text-text-inverse hover:bg-bg-ai/90">
         <Icon name="sparkles" size={18} />
         Ask your data
       </button>
@@ -89,19 +89,49 @@ function Sidebar({ area, onNavigate }: { area: Area; onNavigate?: () => void }) 
 
 function MobileSidebar({ area }: { area: Area }) {
   const [open, setOpen] = useState(false);
+  const data = useDataAssistant();
+  const menu = useRef<HTMLButtonElement>(null);
+  // "Ask your data" closes the menu first; the chat opens once focus is back on ☰, where closing the chat returns it.
+  const asking = useRef(false);
   return (
     <Dialog.Root open={open} onOpenChange={setOpen}>
-      <Dialog.Trigger aria-label="Menu" className="flex size-10 items-center justify-center rounded-full text-icon-inverse">
+      <Dialog.Trigger ref={menu} aria-label="Menu" className="flex size-10 items-center justify-center rounded-full text-icon-inverse">
         <Icon name="menu" size={24} />
       </Dialog.Trigger>
       <Dialog.Portal>
         <Dialog.Overlay className="vd-overlay fixed inset-0 z-50 bg-bg-inverse/55" />
-        <Dialog.Content aria-describedby={undefined} className="vd-sheet fixed inset-y-0 left-0 z-50 w-62 max-w-[85vw] overflow-y-auto shadow-xl outline-none">
+        <Dialog.Content
+          aria-describedby={undefined}
+          className="vd-sheet fixed inset-y-0 left-0 z-50 w-62 max-w-[85vw] overflow-y-auto shadow-xl outline-none"
+          onCloseAutoFocus={(e) => {
+            if (!asking.current) return;
+            asking.current = false;
+            e.preventDefault();
+            menu.current?.focus();
+            data.open();
+          }}
+        >
           <Dialog.Title className="sr-only">Menu</Dialog.Title>
-          <Sidebar area={area} onNavigate={() => setOpen(false)} />
+          <Sidebar
+            area={area}
+            onNavigate={() => setOpen(false)}
+            onAsk={() => {
+              asking.current = true;
+              setOpen(false);
+            }}
+          />
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>
+  );
+}
+
+/** Every page of an area, with its "Ask your data" around it: the chat stays while you move between the pages. */
+export function DashboardLayout({ area }: { area: Area }) {
+  return (
+    <DataAssistantProvider area={area}>
+      <Shell area={area} />
+    </DataAssistantProvider>
   );
 }
 
@@ -110,8 +140,9 @@ function MobileSidebar({ area }: { area: Area }) {
  * on light grey with 32 px padding. Phones: a navy top bar whose ☰ opens the same sidebar as a sheet.
  * The search box opens a list with the words (dashSearch.ts: a seller's orders or products; what an admin's roles allow).
  */
-export function DashboardLayout({ area }: { area: Area }) {
+function Shell({ area }: { area: Area }) {
   const a = AREA[area];
+  const data = useDataAssistant();
   // The route's title, unless the page names itself (useDashTitle: "Order #VD-21458").
   const routeTitle = usePageTitle();
   const [ownTitle, setOwnTitle] = useState<string | null>(null);
@@ -135,7 +166,7 @@ export function DashboardLayout({ area }: { area: Area }) {
       <SkipLink />
       <title>{`${title} · ${area === "seller" ? "Seller Center" : "Admin"} · Vendora`}</title>
       <aside className="sticky top-0 hidden h-dvh w-62 shrink-0 overflow-y-auto lg:block">
-        <Sidebar area={area} />
+        <Sidebar area={area} onAsk={data.open} />
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="hidden h-18 items-center gap-3 border-b border-border-default bg-bg-page px-8 lg:flex">

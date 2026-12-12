@@ -1,9 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useLocation, useNavigate } from "react-router";
 import { api, ApiError, unwrap } from "@/api/client";
 import type { components } from "@/api/schema";
-import { safeNext, withNext } from "@/auth/authUtils";
 import { useMe } from "@/auth/session";
+import { useSignedInAction } from "@/auth/useSignedInAction";
 import { useWishlistNotice } from "./wishlistNotice";
 
 export type Wishlist = components["schemas"]["Wishlist"];
@@ -50,10 +49,8 @@ export function useWishlist() {
  */
 export function useToggleWishlist() {
   const client = useQueryClient();
-  const me = useMe().data;
-  const navigate = useNavigate();
+  const signedIn = useSignedInAction();
   const notice = useWishlistNotice();
-  const { pathname, search } = useLocation();
   const toggle = useMutation({
     mutationKey: wishlistKey,
     mutationFn: ({ id, save }: { id: string; save: boolean }) =>
@@ -74,8 +71,5 @@ export function useToggleWishlist() {
       if (client.isMutating({ mutationKey: wishlistKey }) === 1) void client.invalidateQueries({ queryKey: wishlistKey });
     }
   });
-  return (id: string, save: boolean) => {
-    if (!me) return void navigate(withNext("/sign-in", safeNext(pathname + search)));
-    toggle.mutate({ id, save });
-  };
+  return (id: string, save: boolean) => signedIn(() => toggle.mutate({ id, save }));
 }

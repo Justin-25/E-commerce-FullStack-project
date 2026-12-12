@@ -2,7 +2,7 @@ import { Fragment } from "react";
 import { Link } from "react-router";
 import { AddToCartButton } from "@/cart/AddToCartButton";
 import { Icon } from "@/components/icons/Icon";
-import { Badge } from "@/components/ui/Badge";
+import { Badge, type BadgeVariant } from "@/components/ui/Badge";
 import { ButtonLink } from "@/components/ui/Button";
 import { cn } from "@/lib/cn";
 import { peso } from "@/lib/money";
@@ -14,8 +14,10 @@ import type { AiCards } from "./stream";
 
 type Product = AiCards["products"][number];
 type Order = AiCards["orders"][number];
+type Table = AiCards["tables"][number];
+type Tone = NonNullable<Table["rows"][number]["badge"]>["tone"];
 
-/** The answer's text: paragraphs, bullets, bold and links to this site's pages, drawn piece by piece (never as HTML). */
+/** The answer's text: paragraphs, bullets, bold, links to this site's pages and "Ask your data" tables, drawn piece by piece (never as HTML). */
 export function AnswerText({ text, writing, cards }: { text: string; writing: boolean; cards: AiCards | null }) {
   const inline = (parts: Inline[]) =>
     parts.map((p, i) => (
@@ -44,7 +46,36 @@ export function AnswerText({ text, writing, cards }: { text: string; writing: bo
           </li>
         ))}
       </ul>
-    ) : null
+    ) : (
+      // The tables come after the last word; one the answer names but the API didn't send isn't drawn.
+      cards?.tables.filter((t) => t.id === b.id).map((t) => <AnswerTable key={t.id} table={t} />)
+    )
+  );
+}
+
+const TONE: Record<Tone, BadgeVariant> = { danger: "danger", warning: "warning", neutral: "neutral", success: "success" };
+
+/** Figma's "AnswerTable": a row a product, order or store, with its status. The rows come from the database (the API builds them), not from the AI. */
+function AnswerTable({ table }: { table: Table }) {
+  return (
+    <ul aria-label={table.title} className="overflow-hidden rounded-lg bg-bg-page inset-ring inset-ring-border-ai">
+      {table.rows.map((r, i) => (
+        <li key={i} className={cn("relative flex items-center gap-2 px-3 py-2.5", i > 0 && "border-t border-border-default", r.href && "hover:bg-bg-ai-subtle/50")}>
+          <span className="flex min-w-0 flex-1 flex-col gap-px">
+            {r.href ? (
+              // The whole row opens it.
+              <Link to={r.href} className="line-clamp-2 type-label-s text-text-primary after:absolute after:inset-0 hover:underline">
+                {r.title}
+              </Link>
+            ) : (
+              <span className="line-clamp-2 type-label-s text-text-primary">{r.title}</span>
+            )}
+            <span className="break-words type-body-xs text-text-secondary">{r.detail}</span>
+          </span>
+          {r.badge && <Badge variant={TONE[r.badge.tone]}>{r.badge.label}</Badge>}
+        </li>
+      ))}
+    </ul>
   );
 }
 

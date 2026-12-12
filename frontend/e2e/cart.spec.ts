@@ -249,8 +249,11 @@ test("a guest adds from cards and the Product page, changes the cart, then signs
 
   // Checkout needs an account: sign in, go on to checkout, and the browser's cart joins the account's (once).
   if (!phone(info)) {
+    const sent: string[] = [];
+    page.on("request", (r) => void (r.url().includes("/api/v1/wishlist/") && r.method() !== "GET" && sent.push(r.url())));
     await main(page).getByRole("button", { name: `Save for later: ${BACKPACK.title} (Standard)` }).click();
     await expect(page).toHaveURL(/\/sign-in\?next=%2Fcart$/);
+    expect(sent).toEqual([]);
     await page.goBack();
   }
   await checkout(page, info).click();
@@ -299,6 +302,8 @@ test("signed in: cards and the Product page add to the account's cart", async ({
   await fakeProduct(page, { signedInAs: "CUSTOMER" });
   const cart = await fakeCart(page);
   await page.goto("/");
+  // The account's cart is asked for once the site knows who's signed in (before that, an item goes into the browser's cart and is merged).
+  await expect.poll(() => cart.calls).toContain("GET /api/v1/cart");
   await page.getByRole("button", { name: `Add to cart: ${BACKPACK.title}` }).filter({ visible: true }).first().click();
   await expect(cartLink(page)).toHaveAccessibleName("Cart, 1 item");
   expect(cart.calls).toContain("POST /api/v1/cart/items");

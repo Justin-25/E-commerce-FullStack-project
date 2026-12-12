@@ -1,6 +1,7 @@
 import * as Menu from "@radix-ui/react-dropdown-menu";
 import { useId } from "react";
 import { Link, useSearchParams } from "react-router";
+import { AskDataCard } from "@/assistant/AskDataCard";
 import { Icon } from "@/components/icons/Icon";
 import { PageActions } from "@/components/layout/PageActions";
 import { Badge } from "@/components/ui/Badge";
@@ -32,8 +33,8 @@ import {
 
 /**
  * /seller (Figma "Seller Dashboard — Desktop" and "— Mobile"; decided 2026-12-12): how the store did in the last 7 or
- * 30 days (the period lives in the address), sales per day, the latest orders (not on phones, like Figma) and what
- * needs attention now. "Ask your data" joins the chart in F5 (the AI assistant).
+ * 30 days (the period lives in the address), sales per day, "Ask your data", the latest orders (not on phones, like
+ * Figma) and what needs attention now.
  */
 export default function DashboardPage() {
   const [params, setParams] = useSearchParams();
@@ -91,7 +92,10 @@ function Dashboard({ data, period, onPeriod, busy }: { data: SellerDashboard; pe
           <StatCard key={s.key} stat={s} />
         ))}
       </section>
-      <SalesChart data={data} />
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_420px] xl:gap-6">
+        <SalesChart data={data} />
+        <AskDataCard area="seller" storeName={data.store.name} />
+      </div>
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_420px] xl:gap-6">
         <RecentOrders rows={data.recentOrders} />
         <Tasks tasks={data.tasks} />
@@ -141,7 +145,7 @@ function SalesChart({ data }: { data: SellerDashboard }) {
   const bars = chartBars(data.chart);
   const weekly = days === 7;
   return (
-    <section aria-labelledby={titleId} className={cn(CARD, "flex flex-col gap-4 p-5 sm:p-6")}>
+    <section aria-labelledby={titleId} className={cn(CARD, "flex min-w-0 flex-col gap-4 p-5 sm:p-6")}>
       <div className="flex flex-col gap-0.5">
         <h2 id={titleId} className="type-heading-h4 text-text-primary">
           Sales in the last {days} days
@@ -268,7 +272,10 @@ function Loading() {
           <Skeleton key={k} className="h-30 rounded-xl" />
         ))}
       </div>
-      <Skeleton className="h-72 rounded-xl" />
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_420px] xl:gap-6">
+        <Skeleton className="h-72 rounded-xl" />
+        <Skeleton className="h-72 rounded-xl" />
+      </div>
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_420px] xl:gap-6">
         <Skeleton className="hidden h-64 rounded-xl md:block" />
         <Skeleton className="h-48 rounded-xl" />

@@ -20,17 +20,25 @@ const ONE = /\/api\/v1\/ai\/conversations\/([^/]+)$/;
 
 type StreamWindow = Window & { fakeAnswer?: { push: (text: string) => void; end: () => void; cut: () => void; stopped: boolean } };
 
-export async function fakeAi(page: Page, { signedIn = false } = {}) {
+/** `perDay`: 10 signed out, 30 signed in, and 50 for "Ask your data" (sellers and admins). */
+export async function fakeAi(page: Page, { signedIn = false, ...more }: { signedIn?: boolean; perDay?: number } = {}) {
+  const perDay = more.perDay ?? (signedIn ? 30 : 10);
   const s = {
     reason: null as Reason,
-    perDay: signedIn ? 30 : 10,
-    leftToday: signedIn ? 30 : 10,
+    perDay,
+    leftToday: perDay,
     perChat: 20,
     /** False: the API takes this person for a visitor (their sign-in pass ran out); GET /auth/me puts it right. */
     passValid: true,
+    /** True: the session itself ended (signed out on another device), so the pass can't be renewed. */
+    sessionOver: false,
+    /** How often the pass was renewed (POST /auth/refresh). */
+    renewed: 0,
     /** Refuses the next question: [status, code, reason, message]. */
     refuse: null as [number, string, string | null, string] | null,
     statusFails: 0,
+    /** Seller and admin chats: why this account may not use them. */
+    forbidden: null as string | null,
     chats: new Map<string, FakeChat>(),
     /** Every question that reached the API, with its chat. */
     asked: [] as { chat: string; question: string; csrf: string | undefined }[],
@@ -107,10 +115,22 @@ export async function fakeAi(page: Page, { signedIn = false } = {}) {
     s.passValid = true; // client.ts renews the pass when this says 401; here it's simply right again
     await route.fallback();
   });
+  if (signedIn) {
+    await page.route("**/api/v1/auth/refresh", (route) => {
+      if (s.sessionOver) return route.fallback();
+      s.passValid = true;
+      s.renewed++;
+      return json(route, 200, { ok: true });
+    });
+  }
   await page.route("**/api/v1/ai/**", async (route) => {
     const req = route.request();
     const url = new URL(req.url());
     const at = `${req.method()} ${url.pathname.replace("/api/v1/ai", "")}`;
+    // Seller and admin chats need an account: 401 without one, 403 when it may not use them (backend ensureStaff).
+    const scope = at === "GET /status" ? (url.searchParams.get("scope") ?? "shopper") : at === "POST /conversations" ? ((req.postDataJSON() as { scope?: string } | null)?.scope ?? "shopper") : "shopper";
+    if (scope !== "shopper" && !me()) return error(route, 401, "UNAUTHORIZED", "Please sign in to continue.");
+    if (scope !== "shopper" && s.forbidden) return error(route, 403, "FORBIDDEN", s.forbidden);
     if (at === "GET /status") {
       if (s.statusFails > 0) {
         s.statusFails--;

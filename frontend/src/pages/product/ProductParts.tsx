@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 import { useAssistant } from "@/app/assistantContext";
+import { AskBox } from "@/assistant/AskBox";
 import { AddToCartButton } from "@/cart/AddToCartButton";
 import { BuyNowButton } from "@/cart/BuyNowButton";
 import { CART_MAX_QUANTITY } from "@/cart/guestCart";
@@ -190,7 +191,6 @@ const IDEAS = ["What do buyers say?", "Is it good value?", "Anything similar for
  */
 export function AskAboutProduct({ productId, reviewCount, desktop }: { productId: string; reviewCount: number; desktop: boolean }) {
   const assistant = useAssistant();
-  const box = useRef<HTMLInputElement>(null);
   const id = useId();
   return (
     <section aria-labelledby={id} className="flex flex-col gap-3 rounded-xl bg-bg-ai-subtle p-5 inset-ring inset-ring-border-ai">
@@ -212,22 +212,7 @@ export function AskAboutProduct({ productId, reviewCount, desktop }: { productId
           </li>
         ))}
       </ul>
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          const input = box.current;
-          const question = input?.value.trim();
-          if (!input || !question) return input?.focus();
-          assistant.ask(question, { productId });
-          input.value = "";
-        }}
-        className="flex h-12 items-center gap-2 rounded-lg bg-bg-page pl-4 pr-1.5 inset-ring inset-ring-border-default focus-within:inset-ring-2 focus-within:inset-ring-border-focus"
-      >
-        <input ref={box} maxLength={1000} enterKeyHint="send" aria-label="Ask about this product" placeholder="Ask anything about this item…" className="h-full min-w-0 flex-1 bg-transparent type-body-s text-text-primary outline-none placeholder:text-text-muted" />
-        <button type="submit" aria-label="Send" className="flex size-9 shrink-0 items-center justify-center rounded-md bg-bg-ai text-icon-inverse hover:bg-bg-ai/90">
-          <Icon name="send" size={18} />
-        </button>
-      </form>
+      <AskBox label="Ask about this product" placeholder="Ask anything about this item…" onAsk={(question) => assistant.ask(question, { productId })} />
     </section>
   );
 }

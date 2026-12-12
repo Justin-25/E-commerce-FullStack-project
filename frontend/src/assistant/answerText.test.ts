@@ -48,5 +48,12 @@ describe("an answer's text", () => {
 
   it("is read out as plain words", () => {
     expect(plainAnswer("Try **[Aura](/products/a1)**:\n- one\n- two\n[[table:t1-1]]")).toBe("Try Aura: one two");
+    // A table as its name and size; one that isn't in the answer's data, or isn't named, is left out.
+    const tables = [
+      { id: "t1-1", title: "Running low", rows: [1, 2] },
+      { id: "t1-2", title: "Best sellers", rows: [1] }
+    ];
+    expect(plainAnswer("Look:\n[[table:t1-1]]\n[[table:t9-9]]\nRestock soon.", tables)).toBe("Look: Table: Running low, 2 rows. Restock soon.");
+    expect(plainAnswer("[[table:T1-2]]", tables)).toBe("Table: Best sellers, 1 row.");
   });
 });

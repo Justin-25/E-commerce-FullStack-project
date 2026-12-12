@@ -1,7 +1,6 @@
 import { useId, useRef, useState, type FormEvent } from "react";
-import { useLocation, useNavigate } from "react-router";
-import { safeNext, withNext } from "@/auth/authUtils";
 import { useMe } from "@/auth/session";
+import { useSignedInAction } from "@/auth/useSignedInAction";
 import { Alert } from "@/components/ui/Alert";
 import { Modal } from "@/components/ui/Modal";
 import { RadioCards } from "@/components/ui/RadioCards";
@@ -20,8 +19,7 @@ type Result = Extract<ReportOutcome, { kind: "result" }>;
  */
 export function ReportListing({ product }: { product: Product }) {
   const me = useMe().data;
-  const navigate = useNavigate();
-  const { pathname, search } = useLocation();
+  const signedIn = useSignedInAction();
   const formId = useId();
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState<ReportReason | null>(null);
@@ -36,7 +34,6 @@ export function ReportListing({ product }: { product: Product }) {
   const orders = useOrdersWithProduct(product.title, open && Boolean(me));
 
   const start = () => {
-    if (!me) return void navigate(withNext("/sign-in", safeNext(pathname + search)));
     setReason(null);
     setMessage("");
     setOrderId("");
@@ -79,7 +76,7 @@ export function ReportListing({ product }: { product: Product }) {
 
   return (
     <>
-      <button type="button" onClick={start} className="self-start rounded-sm type-body-xs text-text-secondary underline-offset-2 hover:text-text-primary hover:underline">
+      <button type="button" onClick={() => signedIn(start)} className="self-start rounded-sm type-body-xs text-text-secondary underline-offset-2 hover:text-text-primary hover:underline">
         Report this listing
       </button>
       {result ? (
