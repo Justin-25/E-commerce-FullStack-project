@@ -85,7 +85,21 @@ On Windows, run Vitest from PowerShell (Git Bash's drive-letter casing breaks it
   for the product again so the normal price comes back. Desktop has tabs and review page numbers; phones have
   sections that open and "Show more reviews". "Report this listing" sends a reason, a note and optionally one of the
   shopper's own orders with this item (found by searching their orders for the title; the server checks it again).
-  Add to cart and Buy now come with the cart (F4); the AI parts show Vendora AI's "on its way" message until F5.
+- **Cart and checkout (F4).** `src/cart`, `src/pages/cart`, `src/pages/checkout`. A guest's cart lives in the browser and
+  joins the account's cart at sign-in. The API prices every choice at checkout, so the page never does its own sums.
+  Each checkout has one `Idempotency-Key`, so a double click, a retry or a reload gets the same order. After paying on
+  PayMongo's page, the website asks the API every 3 seconds until the payment is settled.
+- **Seller Center (F6).** `src/pages/seller`. Becoming a seller, store settings, products, orders, payouts and the
+  dashboard. Photos and documents go straight from the browser to Cloudinary with an upload ticket from the API. Days
+  and deadlines are Philippine time wherever the seller is.
+- **Admin (F7).** `src/pages/admin`. The menu only shows what the admin's roles can open, and the API checks the role
+  again on every request. Decisions ask in a Modal first, and the important ones also need "Confirm it's you".
+- **Vendora AI (F5).** `src/assistant`. One chat panel for shoppers, sellers and admins (`useAssistantPanel`), each with
+  its own chat. Answers arrive word by word (`stream.ts`); `answerText.ts` turns the text into pieces React draws, so an
+  answer can never put HTML or an outside link on the page. Cards and tables come from the API's data, not from the
+  text. When the API says the assistant is off, the panel says it isn't available yet.
+- **Buttons that need an account** (hearts, Follow, Report) use `useSignedInAction`: just after a page loads it isn't
+  known yet who's there, so they wait for the answer instead of treating everyone as signed out.
 - **Routes and layouts.** `src/app/router.tsx` lists every page with the layout around it: store (header, footer,
   phone tab bar), account, checkout, sign-in, seller onboarding, Seller Center and Admin. Guards only decide what to
   show; the API checks every request itself.
@@ -122,11 +136,16 @@ waking up, and it leaves when the answer comes (`src/api/serverWake.ts`).
 ```
 src/api          generated API types + the fetch client
 src/app          providers, router, query client
+src/assistant    Vendora AI: the chat panel, "Ask your data"
 src/auth         who's signed in, page guards, sign out
+src/cart         the cart, also for guests, and the Add to cart buttons
+src/catalog      categories and the wishlist hearts
 src/components   icons, ui (base components), layout (page shells), brand (logo)
+src/lib          small shared helpers (money, dates, class names)
 src/pages        pages (dev/UiKit is the component gallery)
+src/seller       uploads from Seller Center
 src/styles       tokens.css (generated) + global styles and animations
 design/          tokens.json (generated from the Figma export)
 e2e/             Playwright tests and the in-browser fake API
-scripts/         tokens.mjs
+scripts/         design tokens, images, and the check of the live site
 ```
