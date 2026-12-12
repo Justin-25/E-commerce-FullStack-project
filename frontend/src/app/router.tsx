@@ -124,9 +124,9 @@ const routes: RouteObject[] = [
           </RequireAdmin>
         ),
         children: [
-          dash("/admin", "Marketplace overview", "F7"),
-          dash("/admin/approvals", "Seller approvals", "F7"),
-          dash("/admin/approvals/:id", "Application", "F7"),
+          { ...lazyPage("/admin", () => import("@/pages/admin/dashboard/AdminDashboardPage")), handle: { title: "Marketplace overview" } },
+          // One page: the queue, with the application beside it on wide screens (the emails link to /:id).
+          { ...lazyPage("/admin/approvals/:id?", () => import("@/pages/admin/approvals/ApprovalsPage")), handle: { title: "Seller approvals" } },
           dash("/admin/money/payouts", "Payouts", "F7"),
           dash("/admin/money/refunds", "Refunds", "F7"),
           dash("/admin/users", "Users", "F7"),

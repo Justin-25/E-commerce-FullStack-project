@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatArrival, formatDate, formatDateTime, formatDay, formatDayTime, formatLastActive, formatTime, formatWhen } from "./time";
+import { formatAgo, formatArrival, formatDate, formatDateTime, formatDay, formatDayTime, formatLastActive, formatSince, formatTime, formatWhen } from "./time";
 
 // Built from local parts, so the tests pass in any time zone.
 const at = (y: number, m: number, d: number, h = 12, min = 0) => new Date(y, m - 1, d, h, min);
@@ -48,5 +48,17 @@ describe("formatDay / formatTime / formatDayTime", () => {
     expect(formatTime(at(2026, 12, 3, 15, 41).toISOString())).toBe("3:41 PM");
     expect(formatDayTime(at(2026, 11, 15, 9, 12).toISOString(), now)).toBe("Nov 15, 9:12 AM");
     expect(formatDayTime(at(2025, 11, 15, 21, 5).toISOString(), now)).toBe("Nov 15, 2025, 9:05 PM");
+  });
+});
+
+describe("formatSince / formatAgo", () => {
+  const now = new Date("2026-11-17T07:00:00.000Z").getTime();
+  const before = (minutes: number) => new Date(now - minutes * 60_000).toISOString();
+  it("counts in the biggest whole unit", () => {
+    expect([0.5, 1, 59, 60, 119, 24 * 60 - 1, 24 * 60, 50 * 60].map((m) => formatSince(before(m), now))).toEqual(["less than a minute", "1 minute", "59 minutes", "1 hour", "1 hour", "23 hours", "1 day", "2 days"]);
+  });
+  it("says ago, 'just now' at first (also for a clock a little ahead), and the date after 30 days", () => {
+    expect([formatAgo(before(0), now), formatAgo(before(-1), now), formatAgo(before(300), now)]).toEqual(["just now", "just now", "5 hours ago"]);
+    expect(formatAgo("2026-09-01T07:00:00.000Z", now)).toBe("Sep 1, 2026");
   });
 });

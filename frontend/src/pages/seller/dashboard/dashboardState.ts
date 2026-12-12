@@ -2,6 +2,7 @@ import type { components } from "@/api/schema";
 import type { IconName } from "@/components/icons/Icon";
 import type { BadgeVariant } from "@/components/ui/Badge";
 import { peso } from "@/lib/money";
+import type { ChartBar } from "../parts/BarChart";
 import type { StatView } from "../parts/StatCard";
 
 export type SellerDashboard = components["schemas"]["SellerDashboard"];
@@ -87,21 +88,6 @@ const weekday = new Intl.DateTimeFormat("en-US", { weekday: "short" });
 const weekdayLong = new Intl.DateTimeFormat("en-US", { weekday: "long" });
 const monthDay = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" });
 const fullDay = new Intl.DateTimeFormat("en-US", { weekday: "long", month: "short", day: "numeric" });
-
-export type ChartBar = {
-  day: string;
-  /** Under the bar: "Sat" (7 days) or "Nov 21" (every 7th of 30, ending today); null = no label. */
-  label: string | null;
-  /** The sr-only table's row: "Saturday, Nov 21". */
-  fullLabel: string;
-  /** Above the bar (7 days on wider screens): "₱31.8k". */
-  short: string;
-  amount: string;
-  /** Height against the best day, 0–100. */
-  heightPct: number;
-  /** Today's bar is navy (Figma), the others orange. */
-  today: boolean;
-};
 
 export function chartBars(chart: Pick<SellerDashboard["chart"], "days">): ChartBar[] {
   const max = Math.max(0, ...chart.days.map((d) => d.salesCentavos));

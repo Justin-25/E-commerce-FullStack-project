@@ -37,7 +37,7 @@ describe("GET /auth/me", () => {
     const res = await browser.get(AUTH.me);
     expect(res.status).toBe(200);
     expect(res.body.user).toMatchObject({ email: "me@example.com", role: "CUSTOMER", emailVerified: true });
-    expect(Object.keys(res.body.user).sort()).toEqual(["createdAt", "email", "emailVerified", "id", "name", "role", "twoFactorEnabled"]);
+    expect(Object.keys(res.body.user).sort()).toEqual(["adminRoles", "createdAt", "email", "emailVerified", "id", "name", "role", "twoFactorEnabled"]);
   });
 
   it("refuses forged, tampered, expired and unsigned passes", async () => {

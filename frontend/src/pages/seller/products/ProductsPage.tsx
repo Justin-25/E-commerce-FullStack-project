@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/Badge";
 import { ButtonLink } from "@/components/ui/Button";
 import { buttonClass, iconButtonClass } from "@/components/ui/buttonStyles";
 import { LinkTabs } from "@/components/ui/LinkTabs";
+import { PrevNext } from "@/components/ui/PrevNext";
 import { SearchInput } from "@/components/ui/SearchInput";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { cn } from "@/lib/cn";
@@ -165,7 +166,7 @@ function Results({ view, data, busy, locked }: { view: ProductsView; data: Selle
           <ProductCards rows={data.items} />
           <div className="flex flex-col items-center gap-3 sm:flex-row sm:justify-between">
             <p className="type-body-s text-text-secondary">{showingText(data)}</p>
-            <PrevNext view={view} totalPages={data.totalPages} />
+            <PrevNext label="Product pages" page={view.page} totalPages={data.totalPages} href={(page) => productsHref({ ...view, page })} />
           </div>
         </div>
       )}
@@ -283,27 +284,6 @@ function ProductCards({ rows }: { rows: ProductRow[] }) {
         );
       })}
     </ul>
-  );
-}
-
-/** Figma: "Previous" and "Next" (links: each page has its own address). */
-function PrevNext({ view, totalPages }: { view: ProductsView; totalPages: number }) {
-  if (totalPages <= 1) return null;
-  const edge = (page: number, text: string, icon: "chevron-left" | "chevron-right", on: boolean) =>
-    on ? (
-      <ButtonLink to={productsHref({ ...view, page })} variant="outline" size="s" icon={icon === "chevron-left" ? icon : undefined} trailingIcon={icon === "chevron-right" ? icon : undefined}>
-        {text}
-      </ButtonLink>
-    ) : (
-      <span aria-disabled="true" className={cn(buttonClass({ variant: "outline", size: "s" }), "pointer-events-none text-text-muted")}>
-        {text}
-      </span>
-    );
-  return (
-    <nav aria-label="Product pages" className="flex gap-2">
-      {edge(view.page - 1, "Previous", "chevron-left", view.page > 1)}
-      {edge(view.page + 1, "Next", "chevron-right", view.page < totalPages)}
-    </nav>
   );
 }
 

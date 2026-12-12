@@ -43,7 +43,7 @@ test.describe("routes and guards (F1a)", () => {
       ["/orders/VD-21458", "We couldn't find this order"], // the fake API has no orders
       ["/reset-password", "Create a new password"],
       ["/checkout/payment", "We couldn't find this order"], // the link without its order
-      ["/admin/approvals/0193b2c4-0000-7000-8000-000000000777", "Application"],
+      ["/admin/approvals/0193b2c4-0000-7000-8000-000000000777", "Seller approvals"], // the fake API has no applications
       ["/admin/money/refunds", "Refunds"]
     ]) {
       await page.goto(path);

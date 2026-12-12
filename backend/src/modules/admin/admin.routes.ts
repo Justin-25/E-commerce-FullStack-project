@@ -28,6 +28,7 @@ import {
   twoFactorResetRequestSchema,
   userExportSchema,
   userIdSchema,
+  verifyAccountSchema,
   userListSchema
 } from "./admin.schemas.js";
 import type { ApplicationService } from "./applications.service.js";
@@ -125,7 +126,8 @@ export function adminRouter({
 
   router.post("/admin/payout-accounts/:storeId/verify", ...auth, async (req, res) => {
     const { storeId } = storeIdSchema.parse(req.params);
-    res.json(await applications.verifyPayoutAccount(signedInUserId(req), storeId, { ensureConfirmed: confirmed(req), ip: ip(req) }));
+    const { changedAt } = verifyAccountSchema.parse(req.body);
+    res.json(await applications.verifyPayoutAccount(signedInUserId(req), storeId, new Date(changedAt), { ensureConfirmed: confirmed(req), ip: ip(req) }));
   });
 
   // --- users (Support, milestone 7c) ---

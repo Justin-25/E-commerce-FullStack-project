@@ -6,8 +6,8 @@ import { PageActions } from "@/components/layout/PageActions";
 import { Alert } from "@/components/ui/Alert";
 import { Badge } from "@/components/ui/Badge";
 import { Button, ButtonLink } from "@/components/ui/Button";
-import { buttonClass } from "@/components/ui/buttonStyles";
 import { LinkTabs } from "@/components/ui/LinkTabs";
+import { PrevNext } from "@/components/ui/PrevNext";
 import { SearchInput } from "@/components/ui/SearchInput";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { cn } from "@/lib/cn";
@@ -170,7 +170,7 @@ function Results({ view, data, busy }: { view: OrdersView; data: SellerOrderList
           <OrderCards rows={data.items} />
           <div className="flex flex-col items-center gap-3 sm:flex-row sm:justify-between">
             <p className="type-body-s text-text-secondary">{showingText(data)}</p>
-            <PrevNext view={view} totalPages={data.totalPages} />
+            <PrevNext label="Order pages" page={view.page} totalPages={data.totalPages} href={(page) => ordersHref({ ...view, page })} />
           </div>
         </div>
       )}
@@ -319,27 +319,6 @@ function OrderCards({ rows }: { rows: OrderRow[] }) {
         );
       })}
     </ul>
-  );
-}
-
-/** "Previous" and "Next" (links: each page has its own address). */
-function PrevNext({ view, totalPages }: { view: OrdersView; totalPages: number }) {
-  if (totalPages <= 1) return null;
-  const edge = (page: number, text: string, icon: "chevron-left" | "chevron-right", on: boolean) =>
-    on ? (
-      <ButtonLink to={ordersHref({ ...view, page })} variant="outline" size="s" icon={icon === "chevron-left" ? icon : undefined} trailingIcon={icon === "chevron-right" ? icon : undefined}>
-        {text}
-      </ButtonLink>
-    ) : (
-      <span aria-disabled="true" className={cn(buttonClass({ variant: "outline", size: "s" }), "pointer-events-none text-text-muted")}>
-        {text}
-      </span>
-    );
-  return (
-    <nav aria-label="Order pages" className="flex gap-2">
-      {edge(view.page - 1, "Previous", "chevron-left", view.page > 1)}
-      {edge(view.page + 1, "Next", "chevron-right", view.page < totalPages)}
-    </nav>
   );
 }
 

@@ -1,7 +1,7 @@
 import * as Menu from "@radix-ui/react-dropdown-menu";
-import { useId, type ReactNode } from "react";
+import { useId } from "react";
 import { Link, useSearchParams } from "react-router";
-import { Icon, type IconName } from "@/components/icons/Icon";
+import { Icon } from "@/components/icons/Icon";
 import { PageActions } from "@/components/layout/PageActions";
 import { Badge } from "@/components/ui/Badge";
 import { ButtonLink } from "@/components/ui/Button";
@@ -11,6 +11,8 @@ import { cn } from "@/lib/cn";
 import { peso } from "@/lib/money";
 import { LoadError } from "@/pages/account/security/parts";
 import { CARD } from "../onboarding/OnboardingParts";
+import { AttentionRow } from "../parts/AttentionRow";
+import { BarChart } from "../parts/BarChart";
 import { StatCard } from "../parts/StatCard";
 import { itemsText, statusBadge, type OrderRow } from "../orders/ordersState";
 import { useSellerDashboard } from "./dashboardApi";
@@ -25,8 +27,7 @@ import {
   taskLook,
   type DashboardTask,
   type Period,
-  type SellerDashboard,
-  type TaskTone
+  type SellerDashboard
 } from "./dashboardState";
 
 /**
@@ -132,8 +133,7 @@ function PeriodMenu({ value, onChange }: { value: Period; onChange: (p: Period) 
 }
 
 /**
- * Figma's bar chart: a bar a day, today's navy and the rest orange, the amount above each bar over 7 days (not on
- * phones, like Figma's mobile frame). Drawn with plain elements, no chart library; screen readers get a table instead.
+ * Figma's sales chart (BarChart): the amount above each bar over 7 days (not on phones, like Figma's mobile frame).
  */
 function SalesChart({ data }: { data: SellerDashboard }) {
   const titleId = useId();
@@ -148,37 +148,7 @@ function SalesChart({ data }: { data: SellerDashboard }) {
         </h2>
         <p className="type-body-xs text-text-secondary">{chartSummary(data.chart, days)}</p>
       </div>
-      <div aria-hidden className={cn("flex items-stretch", weekly ? "gap-2 sm:gap-4" : "gap-0.5 sm:gap-1.5")}>
-        {bars.map((b) => (
-          <div key={b.day} title={`${b.fullLabel}: ${b.amount}`} className="flex min-w-0 flex-1 flex-col items-center gap-2">
-            {weekly && <span className="hidden h-4 type-label-xs text-text-secondary sm:block">{b.short}</span>}
-            <div className="flex h-40 w-full items-end">
-              <div
-                className={cn("w-full rounded-t-md", b.heightPct === 0 ? "h-0.5 rounded-none bg-border-default" : b.today ? "bg-bg-inverse" : "bg-bg-accent")}
-                style={b.heightPct === 0 ? undefined : { height: `max(4px, ${b.heightPct}%)` }}
-              />
-            </div>
-            <span className="h-4 whitespace-nowrap type-body-xs text-text-muted">{b.label ?? ""}</span>
-          </div>
-        ))}
-      </div>
-      <table className="sr-only">
-        <caption>Sales per day</caption>
-        <thead>
-          <tr>
-            <th scope="col">Day</th>
-            <th scope="col">Sales</th>
-          </tr>
-        </thead>
-        <tbody>
-          {bars.map((b) => (
-            <tr key={b.day}>
-              <th scope="row">{b.today ? `Today, ${b.fullLabel}` : b.fullLabel}</th>
-              <td>{b.amount}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <BarChart bars={bars} caption="Sales per day" valueHeader="Sales" showValues={weekly} gapClass={weekly ? "gap-2 sm:gap-4" : "gap-0.5 sm:gap-1.5"} />
     </section>
   );
 }
@@ -255,13 +225,6 @@ function RecentOrders({ rows }: { rows: OrderRow[] }) {
   );
 }
 
-const TONE: Record<TaskTone | "ok", string> = {
-  danger: "bg-bg-danger-subtle text-icon-danger",
-  warn: "bg-bg-warning-subtle text-icon-warning",
-  info: "bg-bg-muted text-icon-primary",
-  ok: "bg-bg-success-subtle text-icon-success"
-};
-
 /** Figma "Needs attention": what the seller can act on now, most urgent first, each with the button that fixes it. */
 function Tasks({ tasks }: { tasks: DashboardTask[] }) {
   const titleId = useId();
@@ -272,39 +235,24 @@ function Tasks({ tasks }: { tasks: DashboardTask[] }) {
       </h2>
       <ul className={cn(CARD, "px-4 py-1 sm:px-5")}>
         {tasks.length === 0 ? (
-          <TaskRow icon="circle-check" tone="ok" title="You're all caught up" detail="Nothing needs your attention right now." />
+          <AttentionRow icon="circle-check" tone="ok" title="You're all caught up" detail="Nothing needs your attention right now." />
         ) : (
           tasks.map((t) => {
             const look = taskLook(t.kind);
             return (
-              <TaskRow key={`${t.kind}-${t.title}`} icon={look.icon} tone={look.tone} title={t.title} detail={t.detail}>
+              <AttentionRow key={`${t.kind}-${t.title}`} icon={look.icon} tone={look.tone} title={t.title} detail={t.detail}>
                 {look.action && (
                   <ButtonLink to={look.action.href} variant={look.action.primary ? "primary" : "outline"} size="s">
                     {look.action.label}
                     <span className="sr-only">{look.action.sr}</span>
                   </ButtonLink>
                 )}
-              </TaskRow>
+              </AttentionRow>
             );
           })
         )}
       </ul>
     </section>
-  );
-}
-
-function TaskRow({ icon, tone, title, detail, children }: { icon: IconName; tone: TaskTone | "ok"; title: string; detail: string; children?: ReactNode }) {
-  return (
-    <li className="flex items-center gap-3 border-b border-border-default py-3 last:border-b-0">
-      <span aria-hidden className={cn("flex size-9 shrink-0 items-center justify-center rounded-full", TONE[tone])}>
-        <Icon name={icon} size={18} />
-      </span>
-      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <p className="type-label-s text-text-primary">{title}</p>
-        <p className="type-body-xs text-text-secondary">{detail}</p>
-      </div>
-      {children}
-    </li>
   );
 }
 

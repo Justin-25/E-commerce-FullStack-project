@@ -341,13 +341,13 @@ How it works:
 | `POST /api/v1/admin/payout-accounts/{storeId}/number`, `…/verify` | "Show number" (logged) and "Verify" ("Confirm it's you" first) |
 
 How it works:
-- **Admins are made by a command on the server, never from a screen:** `npm run admin:create -- ana@example.com support,finance` (an existing account with a verified email that doesn't own a store, not even a draft), `npm run admin:remove -- ana@example.com` (back to a normal account and signed out everywhere). There's no "make me an admin" request for anyone to abuse.
+- **Admins are made by a command on the server, never from a screen:** `npm run admin:create -- ana@example.com support,finance` (an existing account with a verified email that doesn't own a store, not even a draft), `npm run admin:remove -- ana@example.com` (back to a normal account and signed out everywhere). For the live site, GitHub runs the same commands: Actions → "Make an admin" (`.github/workflows/make-admin.yml`), with the email in the `ADMIN_EMAIL` secret because the repository and its runs are public. There's no "make me an admin" request for anyone to abuse.
 - **Separate roles: Support, Finance, Moderation.** Each admin holds only the roles they need, so one stolen admin account can't do everything. Seller approvals are Support's; payouts and refunds will be Finance's (7b); reports and warnings Moderation's (7d). The dashboard is for every admin. A database rule keeps it consistent: an admin has at least one role, nobody else has any.
 - **Checked in the database on every request,** not from the access pass: an admin account, active, with two-step verification on, and the role the screen needs. Removing an admin or a role works at once, even in a session that's already open.
 - **Sensitive data only on request, and every look is recorded.** The TIN shows as `•••-•••-•••-000` until "Show TIN"; ID and business documents open through a signed Cloudinary link that stops working after 5 minutes (the files are private, `authenticated`); a payout account number shows as `•••• 4567` until "Show number". Each of these is a row in the audit log (who, when, from which IP, which document).
 - **Every decision is one transaction with its audit row.** Approve, Ask for changes and Reject only move an application that's still waiting, checked in the same statement, so two admins deciding at the same moment can't both win (the other gets 409 and reloads). The seller is emailed afterwards.
 - **Ask for changes** sends the application back with a note the seller sees on "Open your store": they can edit their business details, documents and payout account, and submit again. **Reject** is final: the store can't be edited, submitted or used to sell. A database rule makes sure both always carry a note.
-- **"Confirm it's you"** before approving (it also verifies where the seller's money goes) and before verifying a changed payout account. Verify only succeeds if the account still has the number that was checked; if the seller changed it again meanwhile, it stays unverified (409 `changed`).
+- **"Confirm it's you"** before approving (it also verifies where the seller's money goes) and before verifying a changed payout account. Verify names the account the admin looked at (`changedAt` from the list), so if the seller saved another one since, it stays unverified (409 `changed`): a number nobody checked is never approved.
 - `npm run store:approve -- <web-address>` still works (recorded as "a command on the server").
 
 ## Admin: payouts and refunds (milestone 7b)
@@ -483,7 +483,8 @@ the database is always updated before the new code starts. Migrations only add (
 version still running keeps working while the new one starts; removing something takes two deploys.
 
 **The setup is code:** `render.yaml` (the service: build and start commands, health check, region, every setting)
-and `.github/workflows/` (CI + deploy, and "Seed production demo data", run by hand). No secret is in the
+and `.github/workflows/` (CI + deploy, and the ones run by hand: "Seed production demo data", "Approve a store" and
+"Make an admin"). No secret is in the
 repository:
 - Render generates the four secret keys itself (random 256-bit values nobody sees).
 - The other values (database and Redis addresses, Brevo, Cloudinary, PayMongo) are pasted once into Render.

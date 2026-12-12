@@ -2559,12 +2559,18 @@ paths:
       - { name: storeId, in: path, required: true, schema: { type: string, format: uuid } }
     post:
       summary: Verify a payout account (Support, Confirm it's you)
-      description: Payouts go to this account from now on; the seller is emailed. If the seller changed it again meanwhile, it's refused (409 `changed`).
+      description: >-
+        Payouts go to this account from now on; the seller is emailed. `changedAt` (from the list) says which account was
+        checked: if the seller saved another one since, it's refused (409 `changed`), so a number nobody looked at is never verified.
       operationId: verifyPayoutAccount
       tags: [admin]
       security: [{ accessCookie: [], csrfHeader: [] }]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [changedAt], additionalProperties: false, properties: { changedAt: { type: string, format: date-time } } } } }
       responses:
         "200": { $ref: "#/components/responses/PayoutAccountsToCheck" }
+        "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/AdminForbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
@@ -3685,6 +3691,7 @@ components:
         emailVerified: { type: boolean }
         twoFactorEnabled: { type: boolean }
         createdAt: { type: string, format: date-time }
+        adminRoles: { type: array, items: { type: string, enum: [SUPPORT, FINANCE, MODERATION] }, description: "What an admin may do (the API checks it again on every admin page); empty for everyone else." }
 
     CsrfToken:
       type: object
@@ -5124,12 +5131,13 @@ components:
       type: object
       required: [admin, month, sales, orders, waiting, ordersPerDay, queues]
       properties:
-        admin: { type: object, properties: { name: { type: string }, roles: { type: array, items: { type: string, enum: [SUPPORT, FINANCE, MODERATION] } } } }
+        admin: { type: object, required: [name, roles], properties: { name: { type: string }, roles: { type: array, items: { type: string, enum: [SUPPORT, FINANCE, MODERATION] } } } }
         month: { type: string, example: 2026-11 }
-        sales: { type: object, description: GMV (items and delivery of paid packages, cancelled ones left out) this month to date vs the same days of last month., properties: { gmvCentavos: { type: integer }, previousCentavos: { type: integer }, change: { type: [number, "null"] } } }
-        orders: { type: object, properties: { count: { type: integer }, previous: { type: integer }, change: { type: [number, "null"] } } }
+        sales: { type: object, required: [gmvCentavos, previousCentavos, change], description: GMV (items and delivery of paid packages, cancelled ones left out) this month to date vs the same days of last month., properties: { gmvCentavos: { type: integer }, previousCentavos: { type: integer }, change: { type: [number, "null"] } } }
+        orders: { type: object, required: [count, previous, change], properties: { count: { type: integer }, previous: { type: integer }, change: { type: [number, "null"] } } }
         waiting:
           type: object
+          required: [applications, oldestApplicationAt, changesRequested, payoutAccountsToCheck, flaggedListings, refundsNeedingAPerson, refundsRetrying, payoutsInProgress, payoutsInProgressCentavos]
           properties:
             applications: { type: integer }
             oldestApplicationAt: { type: [string, "null"], format: date-time }
@@ -5140,12 +5148,13 @@ components:
             refundsRetrying: { type: integer }
             payoutsInProgress: { type: integer }
             payoutsInProgressCentavos: { type: integer }
-        ordersPerDay: { type: array, maxItems: 14, items: { type: object, properties: { day: { type: string }, orders: { type: integer } } } }
+        ordersPerDay: { type: array, maxItems: 14, items: { type: object, required: [day, orders], properties: { day: { type: string }, orders: { type: integer } } } }
         queues:
           type: object
+          required: [applications, flaggedListings]
           properties:
-            applications: { type: array, maxItems: 4, items: { type: object, properties: { storeId: { type: string, format: uuid }, name: { type: string }, businessType: { type: string }, category: { type: [string, "null"] }, submittedAt: { type: [string, "null"], format: date-time } } } }
-            flaggedListings: { type: array, maxItems: 3, items: { type: object, properties: { id: { type: string, format: uuid }, source: { type: string }, reason: { type: string }, createdAt: { type: string, format: date-time }, product: { type: object, properties: { id: { type: string }, title: { type: string }, store: { type: string } } } } } }
+            applications: { type: array, maxItems: 4, items: { type: object, required: [storeId, name, businessType, category, submittedAt], properties: { storeId: { type: string, format: uuid }, name: { type: string }, businessType: { type: string }, category: { type: [string, "null"] }, submittedAt: { type: [string, "null"], format: date-time } } } }
+            flaggedListings: { type: array, maxItems: 3, items: { type: object, required: [id, source, reason, createdAt, product], properties: { id: { type: string, format: uuid }, source: { type: string }, reason: { type: string }, createdAt: { type: string, format: date-time }, product: { type: object, required: [id, title, store], properties: { id: { type: string }, title: { type: string }, store: { type: string } } } } } }
     ApplicationList:
       type: object
       required: [items, counts, page, pageSize, totalItems, totalPages]
@@ -5154,6 +5163,7 @@ components:
           type: array
           items:
             type: object
+            required: [storeId, name, slug, logoUrl, businessType, category, shipsFrom, owner, status, submittedAt, reviewedAt, checks]
             properties:
               storeId: { type: string, format: uuid }
               name: { type: string }
@@ -5162,18 +5172,19 @@ components:
               businessType: { type: string, enum: [INDIVIDUAL, REGISTERED_BUSINESS] }
               category: { type: [string, "null"] }
               shipsFrom: { type: [string, "null"] }
-              owner: { type: object, properties: { name: { type: string }, email: { type: string } } }
+              owner: { type: object, required: [name, email], properties: { name: { type: string }, email: { type: string } } }
               status: { type: string, enum: [PENDING, CHANGES_REQUESTED, REJECTED, APPROVED] }
               submittedAt: { type: [string, "null"], format: date-time }
               reviewedAt: { type: [string, "null"], format: date-time }
-              checks: { type: object, description: '"4 of 4 passed".', properties: { passed: { type: integer }, total: { type: integer } } }
-        counts: { type: object, properties: { pending: { type: integer }, changesRequested: { type: integer }, rejected: { type: integer }, approved: { type: integer } } }
+              checks: { type: object, required: [passed, total], description: '"4 of 4 passed".', properties: { passed: { type: integer }, total: { type: integer } } }
+        counts: { type: object, required: [pending, changesRequested, rejected, approved], properties: { pending: { type: integer }, changesRequested: { type: integer }, rejected: { type: integer }, approved: { type: integer } } }
         page: { type: integer }
         pageSize: { type: integer, const: 20 }
         totalItems: { type: integer }
         totalPages: { type: integer }
     Application:
       type: object
+      required: [storeId, name, slug, status, logoUrl, description, category, shipsFrom, submittedAt, approvedAt, owner, business, documents, payoutAccount, checks, review, canReview, history]
       properties:
         storeId: { type: string, format: uuid }
         name: { type: string }
@@ -5181,18 +5192,18 @@ components:
         status: { type: string, enum: [PENDING, CHANGES_REQUESTED, REJECTED, APPROVED, SUSPENDED] }
         logoUrl: { type: [string, "null"] }
         description: { type: [string, "null"] }
-        category: { type: [object, "null"], properties: { slug: { type: string }, name: { type: string } } }
+        category: { type: [object, "null"], required: [slug, name], properties: { slug: { type: string }, name: { type: string } } }
         shipsFrom: { type: [string, "null"] }
         submittedAt: { type: [string, "null"], format: date-time }
         approvedAt: { type: [string, "null"], format: date-time }
-        owner: { type: object, properties: { id: { type: string, format: uuid }, name: { type: string }, email: { type: string }, emailVerified: { type: boolean }, twoFactor: { type: boolean }, joinedAt: { type: string, format: date-time } } }
-        business: { type: object, properties: { type: { type: string, enum: [INDIVIDUAL, REGISTERED_BUSINESS] }, legalName: { type: [string, "null"] }, registrationNo: { type: [string, "null"] }, tinMasked: { type: [string, "null"], example: "•••-•••-•••-000" } } }
-        documents: { type: array, items: { type: object, properties: { id: { type: string, format: uuid }, type: { type: string }, format: { type: [string, "null"] }, bytes: { type: [integer, "null"] }, status: { type: string }, uploadedAt: { type: string, format: date-time } } } }
-        payoutAccount: { type: [object, "null"], properties: { method: { type: string }, bankName: { type: [string, "null"] }, accountName: { type: string }, last4: { type: string }, verified: { type: boolean } } }
-        checks: { type: array, items: { type: object, properties: { key: { type: string, enum: [store_details, business_details, gov_id, business_certificate, payout_account] }, label: { type: string }, passed: { type: boolean } } } }
-        review: { type: [object, "null"], properties: { by: { type: [string, "null"] }, at: { type: string, format: date-time }, note: { type: [string, "null"] } } }
+        owner: { type: object, required: [id, name, email, emailVerified, twoFactor, joinedAt], properties: { id: { type: string, format: uuid }, name: { type: string }, email: { type: string }, emailVerified: { type: boolean }, twoFactor: { type: boolean }, joinedAt: { type: string, format: date-time } } }
+        business: { type: object, required: [type, legalName, registrationNo, tinMasked], properties: { type: { type: string, enum: [INDIVIDUAL, REGISTERED_BUSINESS] }, legalName: { type: [string, "null"] }, registrationNo: { type: [string, "null"] }, tinMasked: { type: [string, "null"], example: "•••-•••-•••-000" } } }
+        documents: { type: array, items: { type: object, required: [id, type, format, bytes, status, uploadedAt], properties: { id: { type: string, format: uuid }, type: { type: string }, format: { type: [string, "null"] }, bytes: { type: [integer, "null"] }, status: { type: string }, uploadedAt: { type: string, format: date-time } } } }
+        payoutAccount: { type: [object, "null"], required: [method, bankName, accountName, last4, verified], properties: { method: { type: string }, bankName: { type: [string, "null"] }, accountName: { type: string }, last4: { type: string }, verified: { type: boolean } } }
+        checks: { type: array, items: { type: object, required: [key, label, passed], properties: { key: { type: string, enum: [store_details, business_details, gov_id, business_certificate, payout_account] }, label: { type: string }, passed: { type: boolean } } } }
+        review: { type: [object, "null"], required: [by, at, note], properties: { by: { type: [string, "null"] }, at: { type: string, format: date-time }, note: { type: [string, "null"] } } }
         canReview: { type: boolean, description: Waiting for review (Approve / Ask for changes / Reject). }
-        history: { type: array, description: From the audit log, newest first (decisions and every look at the TIN or a document)., items: { type: object, properties: { action: { type: string, example: store.view_tin }, by: { type: string }, at: { type: string, format: date-time }, metadata: {} } } }
+        history: { type: array, description: From the audit log, newest first (decisions and every look at the TIN or a document)., items: { type: object, required: [action, by, at, metadata], properties: { action: { type: string, example: store.view_tin }, by: { type: string }, at: { type: string, format: date-time }, metadata: {} } } }
     ReviewNote:
       type: object
       additionalProperties: false
@@ -5427,10 +5438,11 @@ components:
                 type: array
                 items:
                   type: object
+                  required: [storeId, store, owner, method, bankName, accountName, last4, changedAt]
                   properties:
                     storeId: { type: string, format: uuid }
-                    store: { type: object, properties: { name: { type: string }, slug: { type: string } } }
-                    owner: { type: object, properties: { name: { type: string }, email: { type: string } } }
+                    store: { type: object, required: [name, slug], properties: { name: { type: string }, slug: { type: string } } }
+                    owner: { type: object, required: [name, email], properties: { name: { type: string }, email: { type: string } } }
                     method: { type: string, enum: [GCASH, BANK] }
                     bankName: { type: [string, "null"] }
                     accountName: { type: string }

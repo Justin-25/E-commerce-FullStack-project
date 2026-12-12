@@ -28,6 +28,24 @@ export function formatLastActive(iso: string, now = Date.now()): string {
   return days < 30 ? `${days} ${days === 1 ? "day" : "days"} ago` : formatDate(iso);
 }
 
+const some = (n: number, unit: string) => `${n} ${unit}${n === 1 ? "" : "s"}`;
+
+/** How long something has waited: "2 days", "5 hours", "20 minutes", "less than a minute". */
+export function formatSince(iso: string, now = Date.now()): string {
+  const minutes = Math.floor((now - new Date(iso).getTime()) / 60_000);
+  if (minutes < 1) return "less than a minute";
+  if (minutes < 60) return some(minutes, "minute");
+  if (minutes < 24 * 60) return some(Math.floor(minutes / 60), "hour");
+  return some(Math.floor(minutes / (24 * 60)), "day");
+}
+
+/** "2 days ago", "5 hours ago", "just now"; the date after 30 days. */
+export function formatAgo(iso: string, now = Date.now()): string {
+  const ms = now - new Date(iso).getTime();
+  if (ms < 60_000) return "just now";
+  return ms < 30 * 24 * 3_600_000 ? `${formatSince(iso, now)} ago` : formatDate(iso);
+}
+
 /** "Arrives Nov 24 – Nov 27" (the API's estimate for a package on its way); one date when both fall on the same day. */
 export function formatArrival(earliest: string, latest: string): string {
   const day = (iso: string) => new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" }).format(new Date(iso));

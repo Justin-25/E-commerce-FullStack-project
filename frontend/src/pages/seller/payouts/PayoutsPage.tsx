@@ -2,13 +2,14 @@ import * as Menu from "@radix-ui/react-dropdown-menu";
 import { useId, useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
 import { ApiError } from "@/api/client";
-import { Icon, type IconName } from "@/components/icons/Icon";
+import { Icon } from "@/components/icons/Icon";
 import { PageActions } from "@/components/layout/PageActions";
 import { Alert } from "@/components/ui/Alert";
 import { Badge } from "@/components/ui/Badge";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { buttonClass } from "@/components/ui/buttonStyles";
 import { Modal, type ModalTone } from "@/components/ui/Modal";
+import { PrevNext } from "@/components/ui/PrevNext";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { cn } from "@/lib/cn";
 import { peso } from "@/lib/money";
@@ -190,7 +191,7 @@ function History({ history, page, busy }: { history: SellerPayouts["history"]; p
           <HistoryCards rows={history.items} />
           <div className="flex flex-col items-center gap-3 sm:flex-row sm:justify-between">
             <p className="type-body-s text-text-secondary">{showingText(history)}</p>
-            <PrevNext page={page} totalPages={history.totalPages} />
+            <PrevNext label="Payout history pages" page={page} totalPages={history.totalPages} href={payoutsHref} />
           </div>
         </div>
       )}
@@ -350,27 +351,6 @@ function Money({ label, value, strong }: { label: string; value: string; strong?
       <dt className="type-body-xs text-text-secondary">{label}</dt>
       <dd className={strong ? "type-label-m text-text-primary" : "type-body-s text-text-primary"}>{value}</dd>
     </div>
-  );
-}
-
-/** "Previous" and "Next" (links: each page has its own address). */
-function PrevNext({ page, totalPages }: { page: number; totalPages: number }) {
-  if (totalPages <= 1) return null;
-  const edge = (to: number, text: string, icon: IconName, on: boolean, leading: boolean) =>
-    on ? (
-      <ButtonLink to={payoutsHref(to)} variant="outline" size="s" icon={leading ? icon : undefined} trailingIcon={leading ? undefined : icon}>
-        {text}
-      </ButtonLink>
-    ) : (
-      <span aria-disabled="true" className={cn(buttonClass({ variant: "outline", size: "s" }), "pointer-events-none text-text-muted")}>
-        {text}
-      </span>
-    );
-  return (
-    <nav aria-label="Payout history pages" className="flex gap-2">
-      {edge(page - 1, "Previous", "chevron-left", page > 1, true)}
-      {edge(page + 1, "Next", "chevron-right", page < totalPages, false)}
-    </nav>
   );
 }
 

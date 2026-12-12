@@ -40,6 +40,8 @@ export const approveSchema = z.strictObject({
 });
 /** "Ask for changes" and "Reject": the note is required (it's what the seller reads). */
 export const reviewNoteSchema = z.strictObject({ note });
+/** "Verify": `changedAt` from the list says which account the admin checked, so a newer one is never verified unseen. */
+export const verifyAccountSchema = z.strictObject({ changedAt: z.iso.datetime({ error: "Reload the list and check the account again" }) });
 
 export type ApplicationListQuery = z.infer<typeof applicationListSchema>;
 

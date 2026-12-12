@@ -2067,7 +2067,7 @@ export interface paths {
         put?: never;
         /**
          * Verify a payout account (Support, Confirm it's you)
-         * @description Payouts go to this account from now on; the seller is emailed. If the seller changed it again meanwhile, it's refused (409 `changed`).
+         * @description Payouts go to this account from now on; the seller is emailed. `changedAt` (from the list) says which account was checked: if the seller saved another one since, it's refused (409 `changed`), so a number nobody looked at is never verified.
          */
         post: operations["verifyPayoutAccount"];
         delete?: never;
@@ -3021,6 +3021,8 @@ export interface components {
             twoFactorEnabled: boolean;
             /** Format: date-time */
             createdAt: string;
+            /** @description What an admin may do (the API checks it again on every admin page); empty for everyone else. */
+            adminRoles?: ("SUPPORT" | "FINANCE" | "MODERATION")[];
         };
         CsrfToken: {
             /** @description Send it in the X-CSRF-Token header. */
@@ -5066,60 +5068,60 @@ export interface components {
         };
         AdminDashboard: {
             admin: {
-                name?: string;
-                roles?: ("SUPPORT" | "FINANCE" | "MODERATION")[];
+                name: string;
+                roles: ("SUPPORT" | "FINANCE" | "MODERATION")[];
             };
             /** @example 2026-11 */
             month: string;
             /** @description GMV (items and delivery of paid packages */
             sales: {
-                gmvCentavos?: number;
-                previousCentavos?: number;
-                change?: number | null;
+                gmvCentavos: number;
+                previousCentavos: number;
+                change: number | null;
             };
             orders: {
-                count?: number;
-                previous?: number;
-                change?: number | null;
+                count: number;
+                previous: number;
+                change: number | null;
             };
             waiting: {
-                applications?: number;
+                applications: number;
                 /** Format: date-time */
-                oldestApplicationAt?: string | null;
-                changesRequested?: number;
-                payoutAccountsToCheck?: number;
-                flaggedListings?: number;
+                oldestApplicationAt: string | null;
+                changesRequested: number;
+                payoutAccountsToCheck: number;
+                flaggedListings: number;
                 /** @description Refunds PayMongo refused for 3 days. */
-                refundsNeedingAPerson?: number;
-                refundsRetrying?: number;
-                payoutsInProgress?: number;
-                payoutsInProgressCentavos?: number;
+                refundsNeedingAPerson: number;
+                refundsRetrying: number;
+                payoutsInProgress: number;
+                payoutsInProgressCentavos: number;
             };
             ordersPerDay: {
-                day?: string;
-                orders?: number;
+                day: string;
+                orders: number;
             }[];
             queues: {
-                applications?: {
+                applications: {
                     /** Format: uuid */
-                    storeId?: string;
-                    name?: string;
-                    businessType?: string;
-                    category?: string | null;
+                    storeId: string;
+                    name: string;
+                    businessType: string;
+                    category: string | null;
                     /** Format: date-time */
-                    submittedAt?: string | null;
+                    submittedAt: string | null;
                 }[];
-                flaggedListings?: {
+                flaggedListings: {
                     /** Format: uuid */
-                    id?: string;
-                    source?: string;
-                    reason?: string;
+                    id: string;
+                    source: string;
+                    reason: string;
                     /** Format: date-time */
-                    createdAt?: string;
-                    product?: {
-                        id?: string;
-                        title?: string;
-                        store?: string;
+                    createdAt: string;
+                    product: {
+                        id: string;
+                        title: string;
+                        store: string;
                     };
                 }[];
             };
@@ -5127,35 +5129,35 @@ export interface components {
         ApplicationList: {
             items: {
                 /** Format: uuid */
-                storeId?: string;
-                name?: string;
-                slug?: string;
-                logoUrl?: string | null;
+                storeId: string;
+                name: string;
+                slug: string;
+                logoUrl: string | null;
                 /** @enum {string} */
-                businessType?: "INDIVIDUAL" | "REGISTERED_BUSINESS";
-                category?: string | null;
-                shipsFrom?: string | null;
-                owner?: {
-                    name?: string;
-                    email?: string;
+                businessType: "INDIVIDUAL" | "REGISTERED_BUSINESS";
+                category: string | null;
+                shipsFrom: string | null;
+                owner: {
+                    name: string;
+                    email: string;
                 };
                 /** @enum {string} */
-                status?: "PENDING" | "CHANGES_REQUESTED" | "REJECTED" | "APPROVED";
+                status: "PENDING" | "CHANGES_REQUESTED" | "REJECTED" | "APPROVED";
                 /** Format: date-time */
-                submittedAt?: string | null;
+                submittedAt: string | null;
                 /** Format: date-time */
-                reviewedAt?: string | null;
+                reviewedAt: string | null;
                 /** @description "4 of 4 passed". */
-                checks?: {
-                    passed?: number;
-                    total?: number;
+                checks: {
+                    passed: number;
+                    total: number;
                 };
             }[];
             counts: {
-                pending?: number;
-                changesRequested?: number;
-                rejected?: number;
-                approved?: number;
+                pending: number;
+                changesRequested: number;
+                rejected: number;
+                approved: number;
             };
             page: number;
             /** @constant */
@@ -5165,79 +5167,79 @@ export interface components {
         };
         Application: {
             /** Format: uuid */
-            storeId?: string;
-            name?: string;
-            slug?: string;
+            storeId: string;
+            name: string;
+            slug: string;
             /** @enum {string} */
-            status?: "PENDING" | "CHANGES_REQUESTED" | "REJECTED" | "APPROVED" | "SUSPENDED";
-            logoUrl?: string | null;
-            description?: string | null;
-            category?: {
-                slug?: string;
-                name?: string;
+            status: "PENDING" | "CHANGES_REQUESTED" | "REJECTED" | "APPROVED" | "SUSPENDED";
+            logoUrl: string | null;
+            description: string | null;
+            category: {
+                slug: string;
+                name: string;
             } | null;
-            shipsFrom?: string | null;
+            shipsFrom: string | null;
             /** Format: date-time */
-            submittedAt?: string | null;
+            submittedAt: string | null;
             /** Format: date-time */
-            approvedAt?: string | null;
-            owner?: {
+            approvedAt: string | null;
+            owner: {
                 /** Format: uuid */
-                id?: string;
-                name?: string;
-                email?: string;
-                emailVerified?: boolean;
-                twoFactor?: boolean;
+                id: string;
+                name: string;
+                email: string;
+                emailVerified: boolean;
+                twoFactor: boolean;
                 /** Format: date-time */
-                joinedAt?: string;
+                joinedAt: string;
             };
-            business?: {
+            business: {
                 /** @enum {string} */
-                type?: "INDIVIDUAL" | "REGISTERED_BUSINESS";
-                legalName?: string | null;
-                registrationNo?: string | null;
+                type: "INDIVIDUAL" | "REGISTERED_BUSINESS";
+                legalName: string | null;
+                registrationNo: string | null;
                 /** @example •••-•••-•••-000 */
-                tinMasked?: string | null;
+                tinMasked: string | null;
             };
-            documents?: {
+            documents: {
                 /** Format: uuid */
-                id?: string;
-                type?: string;
-                format?: string | null;
-                bytes?: number | null;
-                status?: string;
+                id: string;
+                type: string;
+                format: string | null;
+                bytes: number | null;
+                status: string;
                 /** Format: date-time */
-                uploadedAt?: string;
+                uploadedAt: string;
             }[];
-            payoutAccount?: {
-                method?: string;
-                bankName?: string | null;
-                accountName?: string;
-                last4?: string;
-                verified?: boolean;
+            payoutAccount: {
+                method: string;
+                bankName: string | null;
+                accountName: string;
+                last4: string;
+                verified: boolean;
             } | null;
-            checks?: {
+            checks: {
                 /** @enum {string} */
-                key?: "store_details" | "business_details" | "gov_id" | "business_certificate" | "payout_account";
-                label?: string;
-                passed?: boolean;
+                key: "store_details" | "business_details" | "gov_id" | "business_certificate" | "payout_account";
+                label: string;
+                passed: boolean;
             }[];
-            review?: {
-                by?: string | null;
+            review: {
+                by: string | null;
                 /** Format: date-time */
-                at?: string;
-                note?: string | null;
+                at: string;
+                note: string | null;
             } | null;
             /** @description Waiting for review (Approve / Ask for changes / Reject). */
-            canReview?: boolean;
+            canReview: boolean;
             /** @description From the audit log */
-            history?: {
+            history: {
                 /** @example store.view_tin */
-                action?: string;
-                by?: string;
+                action: string;
+                by: string;
                 /** Format: date-time */
-                at?: string;
-                metadata?: unknown;
+                at: string;
+                metadata: unknown;
             }[];
         };
         ReviewNote: {
@@ -5576,22 +5578,22 @@ export interface components {
                 "application/json": {
                     items: {
                         /** Format: uuid */
-                        storeId?: string;
-                        store?: {
-                            name?: string;
-                            slug?: string;
+                        storeId: string;
+                        store: {
+                            name: string;
+                            slug: string;
                         };
-                        owner?: {
-                            name?: string;
-                            email?: string;
+                        owner: {
+                            name: string;
+                            email: string;
                         };
                         /** @enum {string} */
-                        method?: "GCASH" | "BANK";
-                        bankName?: string | null;
-                        accountName?: string;
-                        last4?: string;
+                        method: "GCASH" | "BANK";
+                        bankName: string | null;
+                        accountName: string;
+                        last4: string;
                         /** Format: date-time */
-                        changedAt?: string;
+                        changedAt: string;
                     }[];
                 };
             };
@@ -9372,9 +9374,17 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: date-time */
+                    changedAt: string;
+                };
+            };
+        };
         responses: {
             200: components["responses"]["PayoutAccountsToCheck"];
+            400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["AdminForbidden"];
             404: components["responses"]["NotFound"];

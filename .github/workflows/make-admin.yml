@@ -1,0 +1,83 @@
+name: Make an admin
+
+# Makes an account on the live site an admin, changes its roles, or makes it a normal account again (Actions → this
+# workflow → Run workflow). There is no such button or request in the app itself, so nobody can ask for it.
+#
+# The account comes from the ADMIN_EMAIL secret of the "production" environment, never from an input: this repository is
+# public, and so are its workflow runs (GitHub hides the value of a secret in the logs). The account must exist with a
+# verified email and must never have had a store (backend src/modules/admin/accounts.ts checks it and writes the audit
+# log). The new admin sets up two-step verification at the next sign-in. Only people with write access can run this.
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "What to do with the account in the ADMIN_EMAIL secret"
+        required: true
+        type: choice
+        options:
+          - make admin
+          - remove admin
+      support:
+        description: "Support: seller approvals, payout accounts, users, stores"
+        type: boolean
+        default: true
+      finance:
+        description: "Finance: payouts and refunds"
+        type: boolean
+        default: true
+      moderation:
+        description: "Moderation: reported and flagged listings"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  admin:
+    name: Change the account
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      DATABASE_URL: ${{ secrets.PROD_DIRECT_URL }}
+      ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}
+      # The choices reach the commands only as variables (never pasted into a script).
+      ACTION: ${{ inputs.action }}
+      SUPPORT: ${{ inputs.support }}
+      FINANCE: ${{ inputs.finance }}
+      MODERATION: ${{ inputs.moderation }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Check the choices
+        run: |
+          if [[ -z "$ADMIN_EMAIL" ]]; then
+            echo "::error::Add the ADMIN_EMAIL secret first: Settings → Environments → production → Add environment secret."
+            exit 1
+          fi
+          roles=()
+          [[ "$SUPPORT" == "true" ]] && roles+=(support)
+          [[ "$FINANCE" == "true" ]] && roles+=(finance)
+          [[ "$MODERATION" == "true" ]] && roles+=(moderation)
+          if [[ "$ACTION" == "make admin" ]] && (( ${#roles[@]} == 0 )); then
+            echo "::error::Tick at least one role."
+            exit 1
+          fi
+          (IFS=,; echo "ROLES=${roles[*]}") >> "$GITHUB_ENV"
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      # The database client is generated code (not in git): the script imports it.
+      - run: npm run db:generate
+      - name: Make admin
+        if: inputs.action == 'make admin'
+        run: npm run admin:create -- "$ADMIN_EMAIL" "$ROLES"
+      - name: Remove admin
+        if: inputs.action == 'remove admin'
+        run: npm run admin:remove -- "$ADMIN_EMAIL"

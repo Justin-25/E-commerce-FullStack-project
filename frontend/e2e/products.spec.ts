@@ -11,7 +11,10 @@ const phone = (info: { project: { name: string } }) => info.project.name === "ph
 const main = (page: Page) => page.getByRole("main");
 const tabs = (page: Page) => main(page).getByRole("navigation", { name: "Product status" });
 const table = (page: Page) => main(page).getByRole("table", { name: /^Your products/ });
-/** The rows shown, as their names: the table's on desktops, the cards' on phones. */
+/**
+ * The rows shown, as their names: the table's on desktops, the cards' on phones. Check it with expect.poll: the address
+ * changes first, and the last list stays on screen (dimmed) until the new one is in.
+ */
 async function names(page: Page, isPhone: boolean): Promise<string[]> {
   if (isPhone) return main(page).locator("li.relative").getByRole("link").allInnerTexts();
   return table(page).locator("tbody tr td:first-child p:first-child").allInnerTexts();
@@ -57,7 +60,7 @@ test("the list: a row per variant with price, stock, sales and status, 20 a page
   await pages.getByRole("link", { name: "Next" }).click();
   await expect(page).toHaveURL(/\/seller\/products\?page=2$/);
   await expect(main(page).getByText("Showing 21–23 of 23")).toBeVisible();
-  expect(await names(page, phone(info))).toEqual(["Hydra Steel Bottle 14", "Hydra Steel Bottle 15", "Hydra Steel Bottle 16"]);
+  await expect.poll(() => names(page, phone(info))).toEqual(["Hydra Steel Bottle 14", "Hydra Steel Bottle 15", "Hydra Steel Bottle 16"]);
   await expect(pages.getByText("Next")).toHaveAttribute("aria-disabled", "true");
   expect(s.requests.at(-1)?.toString()).toBe("tab=all&page=2");
 });
@@ -68,7 +71,7 @@ test("tabs, search and category are in the address: Back, reload and Clear filte
   await page.goto("/seller/products");
   await tabs(page).getByRole("link", { name: /^Drafts/ }).click();
   await expect(page).toHaveURL(/\?tab=drafts$/);
-  expect(await names(page, phone(info))).toEqual(["AuraSound Travel Bundle"]);
+  await expect.poll(() => names(page, phone(info))).toEqual(["AuraSound Travel Bundle"]);
 
   // A search inside the tab finds nothing: say so, and offer to clear it.
   const search = main(page).getByRole("searchbox", { name: "Search your products" });
@@ -85,10 +88,10 @@ test("tabs, search and category are in the address: Back, reload and Clear filte
   await search.fill("sc-boom");
   await search.press("Enter");
   await expect(page).toHaveURL(/\?q=sc-boom$/);
-  expect(await names(page, phone(info))).toEqual(["Boom Mini Portable Speaker · Blue", "Boom Mini Portable Speaker · Coral"]);
+  await expect.poll(() => names(page, phone(info))).toEqual(["Boom Mini Portable Speaker · Blue", "Boom Mini Portable Speaker · Coral"]);
   await page.reload();
   await expect(search).toHaveValue("sc-boom");
-  expect(await names(page, phone(info))).toHaveLength(2);
+  await expect.poll(() => names(page, phone(info))).toHaveLength(2);
   await page.goBack();
   await expect(page).toHaveURL(/\/seller\/products$/);
   await expect(search).toHaveValue("");
@@ -98,7 +101,7 @@ test("tabs, search and category are in the address: Back, reload and Clear filte
   await expect(category.locator("optgroup")).toHaveCount(4);
   await category.selectOption("speakers");
   await expect(page).toHaveURL(/\?category=speakers$/);
-  expect(await names(page, phone(info))).toEqual(["Boom Mini Portable Speaker · Blue", "Boom Mini Portable Speaker · Coral"]);
+  await expect.poll(() => names(page, phone(info))).toEqual(["Boom Mini Portable Speaker · Blue", "Boom Mini Portable Speaker · Coral"]);
   expect(s.requests.at(-1)?.getAll("category")).toEqual(["speakers"]);
   await category.selectOption("electronics");
   await expect(main(page).getByText("Showing 1–7 of 7")).toBeVisible();
@@ -112,7 +115,7 @@ test("tabs, search and category are in the address: Back, reload and Clear filte
     await top.fill("Cushion");
     await top.press("Enter");
     await expect(page).toHaveURL(/\/seller\/products\?q=Cushion$/);
-    expect(await names(page, false)).toEqual(["AuraSound Ear Cushion Set"]);
+    await expect.poll(() => names(page, false)).toEqual(["AuraSound Ear Cushion Set"]);
     await expect(search).toHaveValue("Cushion");
   }
 });

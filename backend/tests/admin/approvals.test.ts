@@ -90,6 +90,9 @@ describe("Admin access", () => {
     const a = await adm.admin(["SUPPORT"]);
     expect(await makeAdmin(h.db.prisma, a.user.email, ["SUPPORT", "MODERATION"])).toBe("roles_changed");
     expect((await h.db.prisma.user.findUniqueOrThrow({ where: { id: a.user.id } })).adminRoles).toEqual(["SUPPORT", "MODERATION"]);
+    // The admin menu reads them from the signed-in user; nobody else has any.
+    expect((await a.browser.get("/api/v1/auth/me")).body.user).toMatchObject({ role: "ADMIN", adminRoles: ["SUPPORT", "MODERATION"] });
+    expect((await seller.browser.get("/api/v1/auth/me")).body.user).toMatchObject({ role: "SELLER", adminRoles: [] });
     expect((await auditOf(a.user.id)).map((r) => [r.action, r.actorId])).toEqual([
       ["admin.create", null],
       ["admin.change_roles", null]
@@ -243,15 +246,17 @@ describe("Payout accounts changed after approval", () => {
 
     const support = await adm.admin();
     const underReview = await sell.seller(); // its account is checked with the application, not here
-    let list = (await support.browser.get(`${A}/payout-accounts`)).body.items as { storeId: string; method: string; last4: string; bankName: string }[];
+    let list = (await support.browser.get(`${A}/payout-accounts`)).body.items as { storeId: string; method: string; last4: string; bankName: string; changedAt: string }[];
     expect(list.find((x) => x.storeId === seller.store.id)).toMatchObject({ method: "BANK", bankName: "BPI", last4: "7890" });
     expect(list.some((x) => x.storeId === underReview.store.id)).toBe(false);
     expect((await support.browser.post(`${A}/payout-accounts/${seller.store.id}/number`)).body).toEqual({ accountNumber: "1234567890" });
 
-    const unconfirmed = await support.browser.post(`${A}/payout-accounts/${seller.store.id}/verify`);
+    const seen = { changedAt: list.find((x) => x.storeId === seller.store.id)!.changedAt };
+    expect((await support.browser.post(`${A}/payout-accounts/${seller.store.id}/verify`, {})).status).toBe(400);
+    const unconfirmed = await support.browser.post(`${A}/payout-accounts/${seller.store.id}/verify`, seen);
     expect(unconfirmed.body.error?.code).toBe("REAUTH_REQUIRED");
     await adm.confirm(support);
-    const res = await support.browser.post(`${A}/payout-accounts/${seller.store.id}/verify`);
+    const res = await support.browser.post(`${A}/payout-accounts/${seller.store.id}/verify`, seen);
     expect(res.status).toBe(200);
     list = res.body.items;
     expect(list.some((x) => x.storeId === seller.store.id)).toBe(false);
@@ -259,11 +264,28 @@ describe("Payout accounts changed after approval", () => {
     expect(mail(seller.user.email, "payout-account-verified").at(-1)?.text).toContain("BPI •••• 7890");
     const account = await h.db.prisma.payoutAccount.findUniqueOrThrow({ where: { storeId: seller.store.id } });
     expect((await auditOf(account.id)).map((r) => r.action)).toEqual(["payout_account.view_number", "payout_account.verify"]);
-    expect((await support.browser.post(`${A}/payout-accounts/${seller.store.id}/verify`)).body.error?.details?.reason).toBe("already_verified");
+    expect((await support.browser.post(`${A}/payout-accounts/${seller.store.id}/verify`, seen)).body.error?.details?.reason).toBe("already_verified");
   });
 });
 
 describe("Payout accounts: changed again while being checked", () => {
+  it("an account the seller saved after the admin opened the list isn't verified, even with a fresh confirmation", async () => {
+    const seller = await sell.seller({ approve: true });
+    const id = (await h.db.prisma.payoutAccount.update({ where: { storeId: seller.store.id }, data: { verifiedAt: null } })).id;
+    const support = await adm.admin();
+    await adm.confirm(support);
+    const listed = async () => ((await support.browser.get(`${A}/payout-accounts`)).body.items as { storeId: string; changedAt: string }[]).find((x) => x.storeId === seller.store.id)!;
+    const seen = await listed();
+    // Another number, saved after the list was opened.
+    await h.db.prisma.payoutAccount.update({ where: { id }, data: { last4: "0000", updatedAt: new Date(new Date(seen.changedAt).getTime() + 1) } });
+    const verify = (changedAt: string) => support.browser.post(`${A}/payout-accounts/${seller.store.id}/verify`, { changedAt });
+    const stale = await verify(seen.changedAt);
+    expect([stale.status, stale.body.error?.details?.reason]).toEqual([409, "changed"]);
+    expect((await h.db.prisma.payoutAccount.findUniqueOrThrow({ where: { id } })).verifiedAt).toBeNull();
+    // After looking at the new one it works.
+    expect((await verify((await listed()).changedAt)).status).toBe(200);
+  });
+
   it("Verify only verifies the number that was checked; a newer one stays unverified", async () => {
     const seller = await sell.seller({ approve: true });
     await h.db.prisma.payoutAccount.update({ where: { storeId: seller.store.id }, data: { verifiedAt: null } }); // changed after approval
@@ -274,7 +296,7 @@ describe("Payout accounts: changed again while being checked", () => {
     const ensureConfirmed = async () => {
       await h.db.prisma.payoutAccount.update({ where: { id: account.id }, data: { accountNumberEncrypted: "a-newer-number", last4: "0000" } });
     };
-    await expect(service.verifyPayoutAccount(support.user.id, seller.store.id, { ensureConfirmed, ip: null })).rejects.toMatchObject({ status: 409, details: { reason: "changed" } });
+    await expect(service.verifyPayoutAccount(support.user.id, seller.store.id, account.updatedAt, { ensureConfirmed, ip: null })).rejects.toMatchObject({ status: 409, details: { reason: "changed" } });
     expect((await h.db.prisma.payoutAccount.findUniqueOrThrow({ where: { id: account.id } })).verifiedAt).toBeNull();
     expect(await h.db.prisma.auditLog.count({ where: { targetId: account.id, action: "payout_account.verify" } })).toBe(0);
   });

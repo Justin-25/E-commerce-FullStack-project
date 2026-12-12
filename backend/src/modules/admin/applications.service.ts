@@ -303,13 +303,18 @@ export class ApplicationService {
     return { accountNumber };
   }
 
-  /** "Verify": payouts go to this account from now on ("Confirm it's you" first: it decides where money goes). */
-  async verifyPayoutAccount(adminId: string, storeId: string, ctx: { ensureConfirmed: () => Promise<void>; ip: string | null }) {
+  /**
+   * "Verify": payouts go to this account from now on ("Confirm it's you" first: it decides where money goes).
+   * `changedAt` (from the list) is the account the admin looked at; if the seller saved another one since, it's refused.
+   */
+  async verifyPayoutAccount(adminId: string, storeId: string, changedAt: Date, ctx: { ensureConfirmed: () => Promise<void>; ip: string | null }) {
     const { prisma } = this.deps;
     const admin = await adminUser(prisma, adminId, "SUPPORT");
     const account = await prisma.payoutAccount.findUnique({ where: { storeId }, include: { store: { select: { name: true, owner: { select: { email: true } } } } } });
     if (!account) throw new AppError(404, "NOT_FOUND", "This store has no payout account.");
     if (account.verifiedAt) throw new AppError(409, "CONFLICT", "This payout account is already verified.", { details: { reason: "already_verified" } });
+    const changed = () => new AppError(409, "CONFLICT", "The seller changed this payout account after you opened it. Check the new one first.", { details: { reason: "changed" } });
+    if (account.updatedAt.getTime() !== changedAt.getTime()) throw changed();
     await ctx.ensureConfirmed();
     const done = await prisma.$transaction(async (tx) => {
       // Only the account that was checked: if the seller changed it again meanwhile (new number), it stays unverified.
@@ -318,7 +323,7 @@ export class ApplicationService {
       await audit(tx, { actorId: admin.id, action: "payout_account.verify", targetType: "payout_account", targetId: account.id, metadata: { storeId, last4: account.last4 }, ip: ctx.ip });
       return true;
     });
-    if (!done) throw new AppError(409, "CONFLICT", "This payout account changed meanwhile. Reload and check it again.", { details: { reason: "changed" } });
+    if (!done) throw changed();
     const summary = account.method === "GCASH" ? `GCash •••• ${account.last4}` : `${account.bankName ?? "Bank"} •••• ${account.last4}`;
     this.mailer.send(payoutAccountVerifiedEmail(account.store.owner.email, account.store.name, summary, this.deps.config.APP_URL));
     return this.payoutAccounts(adminId);

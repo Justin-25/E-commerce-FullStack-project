@@ -9,6 +9,8 @@ export const user = (role: Role = "CUSTOMER") => ({
   role,
   emailVerified: true,
   twoFactorEnabled: role !== "CUSTOMER",
+  // An admin with every role (fakeAdmin.ts gives other ones).
+  adminRoles: role === "ADMIN" ? ["SUPPORT", "FINANCE", "MODERATION"] : [],
   createdAt: "2026-03-01T00:00:00.000Z"
 });
 

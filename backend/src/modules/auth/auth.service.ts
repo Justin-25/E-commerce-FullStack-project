@@ -67,6 +67,8 @@ export interface PublicUser {
   emailVerified: boolean;
   twoFactorEnabled: boolean;
   createdAt: Date;
+  /** What an admin may do, for the admin menu (every admin page checks the database again); empty for everyone else. */
+  adminRoles: User["adminRoles"];
 }
 
 export interface SignInResult extends IssuedSession {
@@ -92,7 +94,8 @@ export const toPublicUser = (u: User): PublicUser => ({
   role: u.role,
   emailVerified: u.emailVerifiedAt !== null,
   twoFactorEnabled: u.twoFactorEnabledAt !== null,
-  createdAt: u.createdAt
+  createdAt: u.createdAt,
+  adminRoles: u.role === "ADMIN" ? u.adminRoles : []
 });
 
 export interface AuthServiceDeps {

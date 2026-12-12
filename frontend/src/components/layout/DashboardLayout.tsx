@@ -2,6 +2,7 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { useMemo, useState, type FormEvent } from "react";
 import { Link, NavLink, Outlet, useLocation, useMatches, useNavigate } from "react-router";
 import { useAssistant } from "@/app/assistantContext";
+import { mayUse, rolesText } from "@/auth/adminRoles";
 import { useMe } from "@/auth/session";
 import { Logo } from "@/components/brand/Logo";
 import { Icon } from "@/components/icons/Icon";
@@ -16,8 +17,8 @@ import { SkipLink } from "./SkipLink";
 type Area = "seller" | "admin";
 
 const AREA = {
-  seller: { nav: SELLER_NAV, badge: "SELLER", badgeClass: "bg-bg-accent text-text-on-accent", avatar: "accent", role: "Seller", search: "Search orders, products…", searchHref: sellerSearchHref },
-  admin: { nav: ADMIN_NAV, badge: "ADMIN", badgeClass: "bg-bg-ai text-text-inverse", avatar: "ai", role: "Admin", search: "Search orders, sellers, users…", searchHref: adminSearchHref }
+  seller: { nav: SELLER_NAV, badge: "SELLER", badgeClass: "bg-bg-accent text-text-on-accent", avatar: "accent", search: "Search orders, products…", searchHref: sellerSearchHref },
+  admin: { nav: ADMIN_NAV, badge: "ADMIN", badgeClass: "bg-bg-ai text-text-inverse", avatar: "ai", search: "Search orders, sellers, users…", searchHref: adminSearchHref }
 } as const;
 
 /** The page's title comes from its route (`handle.title`): the top bar shows it as the page's heading. */
@@ -30,7 +31,10 @@ function usePageTitle(): string {
   return "";
 }
 
-/** Figma _dash.js sidebar: 248 px navy, logo + role tag, the menu, "Ask your data", and who's signed in at the bottom. */
+/**
+ * Figma _dash.js sidebar: 248 px navy, logo + role tag, the menu, "Ask your data", and who's signed in at the bottom
+ * (an admin with their roles, "Support · Finance", which also decide what's in their menu).
+ */
 function Sidebar({ area, onNavigate }: { area: Area; onNavigate?: () => void }) {
   const a = AREA[area];
   const me = useMe().data;
@@ -42,7 +46,7 @@ function Sidebar({ area, onNavigate }: { area: Area; onNavigate?: () => void }) 
         <span className={cn("rounded-sm px-2 py-0.5 type-label-xs", a.badgeClass)}>{a.badge}</span>
       </div>
       <nav aria-label={area === "seller" ? "Seller Center" : "Admin"} className="flex flex-col gap-1">
-        {a.nav.map((l) => (
+        {a.nav.filter((l) => area === "seller" || mayUse(me?.adminRoles, l.role)).map((l) => (
           <NavLink
             key={l.to}
             to={l.to}
@@ -73,7 +77,7 @@ function Sidebar({ area, onNavigate }: { area: Area; onNavigate?: () => void }) 
             {/* Screen readers hear "Your account: SoundCraft Audio, Seller"; the visible words stay part of the name. */}
             <span className="sr-only">Your account: </span>
             <span className="truncate type-label-s text-text-inverse">{me.name}</span>
-            <span className="truncate type-body-xs text-text-inverse-muted">{a.role}</span>
+            <span className="type-body-xs text-text-inverse-muted">{area === "seller" ? "Seller" : rolesText(me?.adminRoles)}</span>
           </span>
         </Link>
       )}

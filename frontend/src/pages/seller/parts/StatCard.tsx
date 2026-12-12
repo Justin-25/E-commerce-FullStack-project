@@ -36,7 +36,8 @@ export function StatCard({ stat, noteId, className }: { stat: StatView; /** For 
             {stat.badgeSuffix && <span className="sr-only"> {stat.badgeSuffix},</span>}
           </Badge>
         )}
-        <p id={noteId} className="min-w-0 flex-1 type-body-xs text-text-muted">
+        {/* On its own line when it doesn't fit beside the badge (phones). */}
+        <p id={noteId} className="min-w-0 grow type-body-xs text-text-muted">
           {stat.note}
         </p>
       </div>

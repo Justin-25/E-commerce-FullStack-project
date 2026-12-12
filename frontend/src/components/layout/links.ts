@@ -1,5 +1,6 @@
 // Where the header, footer and menus link to. Figma's labels; the targets are real routes. Links for things the demo
 // doesn't have (gift cards, careers, …) go to one "not part of the demo" page so nothing is a dead end.
+import type { AdminRole } from "@/auth/adminRoles";
 import type { IconName } from "@/components/icons/Icon";
 
 /** The page width from Figma: 1200 px of content (120 px margins at 1440); 24 px margins on tablets, 16 on phones. */
@@ -72,7 +73,7 @@ export const INFO_TOPICS: Record<string, string> = {
   terms: "Terms of service"
 };
 
-export type SideNavItem = { label: string; to: string; icon: IconName; end?: boolean };
+export type SideNavItem = { label: string; to: string; icon: IconName; end?: boolean; /** Admin pages that need one of the admin roles (left out of the menu without it). */ role?: AdminRole };
 
 /** Seller Center sidebar (Figma _dash.js SELLER_NAV). Figma's "Reviews" is left out: the API has no seller reviews page yet (decided 2026-12-10). */
 export const SELLER_NAV: SideNavItem[] = [
@@ -84,16 +85,17 @@ export const SELLER_NAV: SideNavItem[] = [
 ];
 
 /**
- * Admin sidebar. Figma also has Orders, Reports and Settings, which have no admin feature in the API; they are left out
- * until F7 decides. Figma's "Products" is the moderation page (its screens are titled "Product moderation").
+ * Admin sidebar. Figma also has Orders, Reports and Settings, which have no admin feature in the API, so they are left
+ * out. Figma's "Products" is the moderation page (its screens are titled "Product moderation"). Each admin sees the
+ * pages their roles open (F7a).
  */
 export const ADMIN_NAV: SideNavItem[] = [
   { label: "Dashboard", to: "/admin", icon: "grid", end: true },
-  { label: "Seller approvals", to: "/admin/approvals", icon: "badge-check" },
-  { label: "Stores", to: "/admin/stores", icon: "store" },
-  { label: "Products", to: "/admin/moderation", icon: "package" },
-  { label: "Payouts & refunds", to: "/admin/money/payouts", icon: "wallet" },
-  { label: "Users", to: "/admin/users", icon: "user" },
+  { label: "Seller approvals", to: "/admin/approvals", icon: "badge-check", role: "SUPPORT" },
+  { label: "Stores", to: "/admin/stores", icon: "store", role: "SUPPORT" },
+  { label: "Products", to: "/admin/moderation", icon: "package", role: "MODERATION" },
+  { label: "Payouts & refunds", to: "/admin/money/payouts", icon: "wallet", role: "FINANCE" },
+  { label: "Users", to: "/admin/users", icon: "user", role: "SUPPORT" },
   { label: "Audit log", to: "/admin/audit", icon: "clock" }
 ];
 
