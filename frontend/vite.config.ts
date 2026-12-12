@@ -24,6 +24,8 @@ export default defineConfig({
   preview: { headers: pageHeaders },
   test: {
     environment: "jsdom",
-    include: ["src/**/*.test.{ts,tsx}"]
+    include: ["src/**/*.test.{ts,tsx}"],
+    // Pages show times in the visitor's own time zone. The tests always run in Manila, also on GitHub (which is in UTC).
+    env: { TZ: "Asia/Manila" }
   }
 });
