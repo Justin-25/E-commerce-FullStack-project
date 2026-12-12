@@ -42,7 +42,7 @@ test("every entry in plain words: when, what with its reason, who and from where
 });
 
 test("filter by area, by admin and by dates; the address keeps them, Back undoes the last", async ({ page }, info) => {
-  const s = await fakeAudit(page);
+  await fakeAudit(page);
   await page.goto("/admin/audit");
   await filter(page, "Area: All areas").click();
   await expect(page.getByRole("menuitemradio")).toHaveText(["All areas", "Stores", "Users", "Payouts", "Refunds", "Listings", "Admin roles", "Vendora AI"]);
@@ -77,7 +77,9 @@ test("filter by area, by admin and by dates; the address keeps them, Back undoes
   await page.goForward();
   await filter(page, "Show all dates").click();
   await expect(page).toHaveURL(new RegExp(`\\?area=stores&actor=${SAM.id}$`));
-  expect(s.asked.at(-1)).toBe(`area=stores&actor=${SAM.id}&page=1`);
+  // What the admin sees, not "the last request": that one may still be on its way, or shared with an earlier one.
+  await expect(filter(page, "Dates: All dates")).toBeVisible();
+  await expect(rows(page, info)).toHaveCount(2);
 
   // Nothing fits: the way back clears every filter.
   await page.goto(`/admin/audit?area=refunds&actor=${FE.id}`);

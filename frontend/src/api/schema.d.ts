@@ -4739,35 +4739,35 @@ export interface components {
         AdminStoreList: {
             items: {
                 /** Format: uuid */
-                id?: string;
-                name?: string;
-                slug?: string;
-                logoUrl?: string | null;
-                owner?: {
+                id: string;
+                name: string;
+                slug: string;
+                logoUrl: string | null;
+                owner: {
                     /** Format: uuid */
-                    id?: string;
-                    name?: string;
-                    email?: string;
+                    id: string;
+                    name: string;
+                    email: string;
                 };
-                category?: string | null;
+                category: string | null;
                 /** @description Live products. */
-                products?: number;
-                rating?: {
-                    average?: number;
-                    count?: number;
+                products: number;
+                rating: {
+                    average: number;
+                    count: number;
                 };
-                followers?: number;
+                followers: number;
                 /** @enum {string} */
-                status?: "APPROVED" | "SUSPENDED";
+                status: "APPROVED" | "SUSPENDED";
                 /** @enum {string|null} */
-                suspendedCause?: "ACCOUNT" | "ADMIN" | "WARNINGS" | null;
+                suspendedCause: "ACCOUNT" | "ADMIN" | "WARNINGS" | null;
                 /** Format: date-time */
-                approvedAt?: string | null;
+                approvedAt: string | null;
             }[];
             counts: {
-                live?: number;
-                suspended?: number;
-                all?: number;
+                live: number;
+                suspended: number;
+                all: number;
             };
             page: number;
             /** @constant */
@@ -4777,62 +4777,62 @@ export interface components {
         };
         AdminStore: {
             /** Format: uuid */
-            id?: string;
-            name?: string;
-            slug?: string;
-            logoUrl?: string | null;
+            id: string;
+            name: string;
+            slug: string;
+            logoUrl: string | null;
             /** @enum {string} */
-            status?: "APPROVED" | "SUSPENDED";
-            category?: string | null;
-            shipsFrom?: string | null;
+            status: "APPROVED" | "SUSPENDED";
+            category: string | null;
+            shipsFrom: string | null;
             /** Format: date-time */
-            approvedAt?: string | null;
-            owner?: {
+            approvedAt: string | null;
+            owner: {
                 /** Format: uuid */
-                id?: string;
-                name?: string;
-                email?: string;
+                id: string;
+                name: string;
+                email: string;
                 /** @enum {string} */
-                status?: "ACTIVE" | "SUSPENDED";
+                status: "ACTIVE" | "SUSPENDED";
             };
-            suspension?: {
+            suspension: {
                 /** Format: date-time */
-                at?: string | null;
+                at: string | null;
                 /** @enum {string} */
-                cause?: "ACCOUNT" | "ADMIN" | "WARNINGS";
-                reason?: string | null;
+                cause: "ACCOUNT" | "ADMIN" | "WARNINGS";
+                reason: string | null;
                 /** Format: date-time */
-                until?: string | null;
+                until: string | null;
             } | null;
-            rating?: {
-                average?: number;
-                count?: number;
+            rating: {
+                average: number;
+                count: number;
             };
-            followers?: number;
-            warnings?: number;
-            products?: number;
+            followers: number;
+            warnings: number;
+            products: number;
             /** @description Placed packages. */
-            orders?: number;
-            payoutAccount?: {
+            orders: number;
+            payoutAccount: {
                 /** @enum {string} */
-                method?: "GCASH" | "BANK";
-                bankName?: string | null;
-                last4?: string;
-                verified?: boolean;
+                method: "GCASH" | "BANK";
+                bankName: string | null;
+                last4: string;
+                verified: boolean;
             } | null;
-            previousAddresses?: {
-                slug?: string;
+            previousAddresses: {
+                slug: string;
                 /** Format: date-time */
-                until?: string;
+                until: string;
             }[];
-            canSuspend?: boolean;
-            canReactivate?: boolean;
-            history?: {
-                action?: string;
-                by?: string;
+            canSuspend: boolean;
+            canReactivate: boolean;
+            history: {
+                action: string;
+                by: string;
                 /** Format: date-time */
-                at?: string;
-                metadata?: unknown;
+                at: string;
+                metadata: unknown;
             }[];
         };
         AuditLogPage: {
@@ -4873,33 +4873,33 @@ export interface components {
         };
         AdminUserRow: {
             /** Format: uuid */
-            id?: string;
-            name?: string;
-            email?: string;
+            id: string;
+            name: string;
+            email: string;
             /** @enum {string} */
-            role?: "CUSTOMER" | "SELLER" | "ADMIN";
-            adminRoles?: ("SUPPORT" | "FINANCE" | "MODERATION")[];
-            twoFactor?: boolean;
+            role: "CUSTOMER" | "SELLER" | "ADMIN";
+            adminRoles: ("SUPPORT" | "FINANCE" | "MODERATION")[];
+            twoFactor: boolean;
             /** @description Placed orders. */
-            orders?: number;
+            orders: number;
             /** Format: date-time */
-            joinedAt?: string;
+            joinedAt: string;
             /** @enum {string} */
-            status?: "ACTIVE" | "SUSPENDED";
+            status: "ACTIVE" | "SUSPENDED";
             /**
              * Format: date-time
              * @description Locked after wrong passwords (about; it ends by itself).
              */
-            lockedUntil?: string | null;
+            lockedUntil: string | null;
         };
         AdminUserList: {
             items: components["schemas"]["AdminUserRow"][];
             counts: {
-                all?: number;
-                customers?: number;
-                sellers?: number;
-                admins?: number;
-                lockedSuspended?: number;
+                all: number;
+                customers: number;
+                sellers: number;
+                admins: number;
+                lockedSuspended: number;
             };
             page: number;
             /** @constant */
@@ -4909,69 +4909,71 @@ export interface components {
         };
         AdminUser: {
             /** Format: uuid */
-            id?: string;
-            name?: string;
-            email?: string;
-            emailVerified?: boolean;
+            id: string;
+            name: string;
+            email: string;
+            emailVerified: boolean;
             /** @enum {string} */
-            role?: "CUSTOMER" | "SELLER" | "ADMIN";
-            adminRoles?: string[];
+            role: "CUSTOMER" | "SELLER" | "ADMIN";
+            adminRoles: ("SUPPORT" | "FINANCE" | "MODERATION")[];
             /** @enum {string} */
-            status?: "ACTIVE" | "SUSPENDED";
+            status: "ACTIVE" | "SUSPENDED";
             /** Format: date-time */
-            joinedAt?: string;
+            joinedAt: string;
             /** Format: date-time */
-            lastSignInAt?: string | null;
-            suspended?: {
+            lastSignInAt: string | null;
+            suspended: {
                 /** Format: date-time */
-                at?: string;
-                reason?: string;
-                by?: string | null;
+                at: string | null;
+                reason: string | null;
+                by: string | null;
             } | null;
-            twoFactor?: {
-                enabled?: boolean;
+            twoFactor: {
+                enabled: boolean;
                 /** Format: date-time */
-                enabledAt?: string | null;
-                backupCodesLeft?: number;
+                enabledAt: string | null;
+                backupCodesLeft: number;
             };
-            google?: boolean;
+            google: boolean;
             /** Format: date-time */
-            lockedUntil?: string | null;
-            orders?: number;
-            openSessions?: number;
-            store?: {
+            lockedUntil: string | null;
+            orders: number;
+            openSessions: number;
+            store: {
                 /** Format: uuid */
-                id?: string;
-                name?: string;
-                slug?: string;
-                status?: string;
-                suspendedWithAccount?: boolean;
+                id: string;
+                name: string;
+                slug: string;
+                /** @enum {string} */
+                status: "DRAFT" | "PENDING" | "CHANGES_REQUESTED" | "REJECTED" | "APPROVED" | "SUSPENDED";
+                suspendedWithAccount: boolean;
             } | null;
             /** @description An open reset link (waiting for the owner). */
-            twoFactorReset?: {
+            twoFactorReset: {
                 /** Format: date-time */
-                requestedAt?: string;
+                requestedAt: string;
                 /** Format: date-time */
-                expiresAt?: string;
-                by?: string | null;
+                expiresAt: string;
+                by: string | null;
             } | null;
-            canSuspend?: boolean;
-            canReactivate?: boolean;
-            canResetTwoFactor?: boolean;
-            securityActivity?: {
-                type?: string;
+            canSuspend: boolean;
+            canReactivate: boolean;
+            canResetTwoFactor: boolean;
+            /** @description The last 20, newest first; failed sign-ins too (LOGIN_FAILED), which the owner doesn't see one by one. */
+            securityActivity: {
+                type: string;
                 /** Format: date-time */
-                at?: string;
-                ip?: string | null;
-                device?: string;
-                location?: string | null;
+                at: string;
+                ip: string | null;
+                device: string;
+                location: string | null;
             }[];
-            history?: {
-                action?: string;
-                by?: string;
+            history: {
+                action: string;
+                by: string;
                 /** Format: date-time */
-                at?: string;
-                metadata?: unknown;
+                at: string;
+                metadata: unknown;
             }[];
         };
         AdminPayout: {

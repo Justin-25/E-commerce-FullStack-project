@@ -105,12 +105,12 @@ export function emptyText(view: OrdersView): { title: string; message: string } 
   return { title: "No orders yet", message: "When shoppers buy from your store, their orders show here." };
 }
 
-/** The API's limit for one file (GET /seller/orders/export): the newest 5,000. */
+/** The API's limit for one file (GET /seller/orders/export, POST /admin/users/export): the newest 5,000. */
 export const EXPORT_LIMIT = 5000;
 
 /** Read out once the file is saved: its name, and that it's cut short when there are more orders than one file holds. */
-export function exportedText(filename: string, totalItems: number | undefined): string {
-  return totalItems !== undefined && totalItems > EXPORT_LIMIT ? `Downloaded ${filename} (the newest ${count.format(EXPORT_LIMIT)} orders)` : `Downloaded ${filename}`;
+export function exportedText(filename: string, totalItems: number | undefined, what: "orders" | "accounts"): string {
+  return totalItems !== undefined && totalItems > EXPORT_LIMIT ? `Downloaded ${filename} (the newest ${count.format(EXPORT_LIMIT)} ${what})` : `Downloaded ${filename}`;
 }
 
 /** The file's name from the API's Content-Disposition ("attachment; filename=\"vendora-orders-2026-12-11.csv\""). */

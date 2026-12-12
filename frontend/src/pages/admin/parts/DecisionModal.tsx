@@ -10,7 +10,7 @@ import { useConfirmGate } from "@/pages/account/security/useConfirmGate";
 
 type Result = { tone: ModalTone; title: string; message: string; /** The API said yes (even if what followed didn't work out). */ decided: boolean };
 
-type Props<T> = {
+export type DecisionModalProps<T> = {
   open: boolean;
   /** Closed (cancelled, or after reading the result). `decided`: the action went through. */
   onClose: (decided: boolean) => void;
@@ -33,7 +33,7 @@ type Props<T> = {
   refusedTitle: string;
   /** A refusal means the page is out of date: fetch it again. */
   onRefused?: () => void;
-  /** The API's message for a field in `children` (400): return true when a field shows it. */
+  /** The API's message for a field in `children` (400, or a 409 about one: "This store name is taken"): return true when a field shows it. */
   onInvalid?: (err: ApiError) => boolean;
   /** The decision's own fields: a note, a reason, a reference number. */
   children?: ReactNode;
@@ -44,7 +44,7 @@ type Props<T> = {
  * it's you" when the API asks for it (the same Modal, then the decision goes on by itself); and the result. A refusal
  * says why and refreshes the page behind; any other failure stays here, so nothing typed is lost.
  */
-export function DecisionModal<T>({ open, onClose, title, description, tone, icon, size, confirmLabel, confirmVariant, cancelLabel, why, check, run, done, refusedTitle, onRefused, onInvalid, children }: Props<T>) {
+export function DecisionModal<T>({ open, onClose, title, description, tone, icon, size, confirmLabel, confirmVariant, cancelLabel, why, check, run, done, refusedTitle, onRefused, onInvalid, children }: DecisionModalProps<T>) {
   const gate = useConfirmGate(why);
   const [running, setRunning] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
@@ -68,11 +68,11 @@ export function DecisionModal<T>({ open, onClose, title, description, tone, icon
       .catch((err: unknown) => {
         // Asked once per decision: if the API still isn't satisfied after that, it says so instead of asking for ever.
         if (err instanceof ApiError && err.code === "REAUTH_REQUIRED" && !confirmed) return gate.ask(() => attempt(true));
+        if (err instanceof ApiError && (err.status === 400 || err.status === 409) && onInvalid?.(err)) return;
         if (err instanceof ApiError && err.status === 409) {
           setResult({ tone: "danger", decided: false, title: refusedTitle, message: err.message });
           return onRefused?.();
         }
-        if (err instanceof ApiError && err.status === 400 && onInvalid?.(err)) return;
         setFailed(problem(err));
       })
       .finally(() => setRunning(false));

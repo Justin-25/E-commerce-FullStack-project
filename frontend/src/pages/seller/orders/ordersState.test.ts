@@ -92,7 +92,7 @@ describe("around the list", () => {
     expect(filenameFrom("attachment; filename=vendora-orders-2026-12-11.csv", fallback)).toBe("vendora-orders-2026-12-11.csv");
     expect(filenameFrom('attachment; filename="../../evil.exe"', fallback)).toBe("vendora-orders.csv");
     expect(filenameFrom(null, fallback)).toBe("vendora-orders.csv");
-    expect(exportedText("a.csv", 12)).toBe("Downloaded a.csv");
-    expect(exportedText("a.csv", 5001)).toBe("Downloaded a.csv (the newest 5,000 orders)");
+    expect(exportedText("a.csv", 12, "orders")).toBe("Downloaded a.csv");
+    expect(exportedText("a.csv", 5001, "orders")).toBe("Downloaded a.csv (the newest 5,000 orders)");
   });
 });

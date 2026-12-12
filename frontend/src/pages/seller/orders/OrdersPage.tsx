@@ -1,11 +1,10 @@
-import { useMemo, useState, type FormEvent } from "react";
+import { useMemo, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
-import { ApiError } from "@/api/client";
 import { Icon } from "@/components/icons/Icon";
-import { PageActions } from "@/components/layout/PageActions";
+import { CsvExport } from "@/components/layout/CsvExport";
 import { Alert } from "@/components/ui/Alert";
 import { Badge } from "@/components/ui/Badge";
-import { Button, ButtonLink } from "@/components/ui/Button";
+import { ButtonLink } from "@/components/ui/Button";
 import { LinkTabs } from "@/components/ui/LinkTabs";
 import { PrevNext } from "@/components/ui/PrevNext";
 import { SearchInput } from "@/components/ui/SearchInput";
@@ -51,31 +50,9 @@ export default function OrdersPage() {
   const view = useMemo(() => parseOrdersView(params), [params]);
   const list = useSellerOrders(view);
   const data = list.data;
-  const exporting = useExport(view, data?.totalItems);
   return (
     <>
-      <PageActions>
-        <Button variant="outline" size="m" busy={exporting.busy} onClick={exporting.start}>
-          Export CSV
-        </Button>
-      </PageActions>
-      <p role="status" className="sr-only">
-        {exporting.said}
-      </p>
-      {exporting.error && (
-        <Alert
-          tone="danger"
-          role="alert"
-          title="We couldn't export your orders"
-          action={
-            <Button variant="outline" size="s" onClick={exporting.start}>
-              Try again
-            </Button>
-          }
-        >
-          {exporting.error}
-        </Alert>
-      )}
+      <CsvExport what="your orders" run={async () => exportedText(await downloadOrders(view), data?.totalItems, "orders")} />
       <Filters view={view} counts={data?.counts} />
       {data && <DueAlert alerts={data.alerts} />}
       {data ? (
@@ -87,24 +64,6 @@ export default function OrdersPage() {
       )}
     </>
   );
-}
-
-/** "Export CSV": busy while the file comes, then read out by name; a failure says why, with Try again. */
-function useExport(view: OrdersView, totalItems: number | undefined) {
-  const [busy, setBusy] = useState(false);
-  const [said, setSaid] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const start = () => {
-    if (busy) return;
-    setBusy(true);
-    setSaid("");
-    setError(null);
-    downloadOrders(view)
-      .then((filename) => setSaid(exportedText(filename, totalItems)))
-      .catch((e: unknown) => setError(e instanceof ApiError ? e.message : "Something went wrong. Please try again."))
-      .finally(() => setBusy(false));
-  };
-  return { busy, said, error, start };
 }
 
 /** Figma: the tabs; the search (280 wide) beside them on desktops (as on Products), under them on phones. */

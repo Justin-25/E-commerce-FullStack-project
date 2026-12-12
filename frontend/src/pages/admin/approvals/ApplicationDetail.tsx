@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type ReactNode } from "react";
+import { useRef, useState } from "react";
 import { ApiError } from "@/api/client";
 import { Alert } from "@/components/ui/Alert";
 import { Avatar } from "@/components/ui/Avatar";
@@ -13,6 +13,7 @@ import { CARD } from "@/pages/seller/onboarding/OnboardingParts";
 import { AttentionRow } from "@/pages/seller/parts/AttentionRow";
 import { AdminLoadError } from "../parts/AdminLoadError";
 import { DecisionModal } from "../parts/DecisionModal";
+import { FactList, MissingRecord, RowsCard } from "../parts/Records";
 import { useApplication, useApprovalActions } from "./approvalsApi";
 import { accountText, applicationStatus, businessText, checksBadge, checkNote, decidedText, documentDetail, documentName, facts, historyLook, NOTE_MAX, type Application } from "./approvalsState";
 
@@ -23,16 +24,7 @@ export function ApplicationDetail({ storeId, onDecided }: { storeId: string; onD
   if (query.isError) {
     // 400: the address isn't an id at all.
     const missing = query.error instanceof ApiError && (query.error.status === 404 || query.error.status === 400);
-    if (missing) {
-      return (
-        <section aria-labelledby="no-application" className={cn(CARD, "flex flex-col items-center gap-2 px-6 py-12 text-center")}>
-          <h2 id="no-application" className="type-heading-h4 text-text-primary">
-            We couldn't find this application
-          </h2>
-          <p className="type-body-s text-text-secondary">The link may be wrong, or the seller hasn't submitted it yet.</p>
-        </section>
-      );
-    }
+    if (missing) return <MissingRecord title="We couldn't find this application" message="The link may be wrong, or the seller hasn't submitted it yet." />;
     return <AdminLoadError error={query.error} what="this application" onRetry={() => void query.refetch()} />;
   }
   return (
@@ -251,34 +243,6 @@ function Facts({ application: a, onShowTin }: { application: Application; onShow
       </div>
       <FactList facts={owner} />
     </div>
-  );
-}
-
-function FactList({ facts }: { facts: { label: string; value: string }[] }) {
-  return (
-    <dl className="flex min-w-0 flex-col gap-2.5">
-      {facts.map((f) => (
-        <div key={f.label} className="flex items-baseline justify-between gap-4">
-          <dt className="shrink-0 type-body-s text-text-secondary">{f.label}</dt>
-          <dd className="min-w-0 text-right type-label-m break-words text-text-primary">{f.value}</dd>
-        </div>
-      ))}
-    </dl>
-  );
-}
-
-function RowsCard({ title, aside, children }: { title: string; aside?: ReactNode; children: ReactNode }) {
-  const titleId = useId();
-  return (
-    <section aria-labelledby={titleId} className={cn(CARD, "flex flex-col px-5 py-2 sm:px-6")}>
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 pt-2.5 pb-1">
-        <h3 id={titleId} className="type-heading-h4 text-text-primary">
-          {title}
-        </h3>
-        {aside}
-      </div>
-      <ul>{children}</ul>
-    </section>
   );
 }
 

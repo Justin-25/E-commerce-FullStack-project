@@ -59,6 +59,9 @@ export function formatDay(iso: string, now = new Date()): string {
   return new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", ...(date.getFullYear() === now.getFullYear() ? {} : { year: "numeric" }) }).format(date);
 }
 
+/** "Mar 2025": when someone joined, or a store was approved. */
+export const formatMonth = (iso: string): string => new Intl.DateTimeFormat("en-US", { month: "short", year: "numeric" }).format(new Date(iso));
+
 /** "3:41 PM" */
 export const formatTime = (iso: string): string => plain(new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit" }).format(new Date(iso)));
 

@@ -4959,26 +4959,28 @@ components:
           type: array
           items:
             type: object
+            required: [id, name, slug, logoUrl, owner, category, products, rating, followers, status, suspendedCause, approvedAt]
             properties:
               id: { type: string, format: uuid }
               name: { type: string }
               slug: { type: string }
               logoUrl: { type: [string, "null"] }
-              owner: { type: object, properties: { id: { type: string, format: uuid }, name: { type: string }, email: { type: string } } }
+              owner: { type: object, required: [id, name, email], properties: { id: { type: string, format: uuid }, name: { type: string }, email: { type: string } } }
               category: { type: [string, "null"] }
               products: { type: integer, description: Live products. }
-              rating: { type: object, properties: { average: { type: number }, count: { type: integer } } }
+              rating: { type: object, required: [average, count], properties: { average: { type: number }, count: { type: integer } } }
               followers: { type: integer }
               status: { type: string, enum: [APPROVED, SUSPENDED] }
               suspendedCause: { type: [string, "null"], enum: [ACCOUNT, ADMIN, WARNINGS, null] }
               approvedAt: { type: [string, "null"], format: date-time }
-        counts: { type: object, properties: { live: { type: integer }, suspended: { type: integer }, all: { type: integer } } }
+        counts: { type: object, required: [live, suspended, all], properties: { live: { type: integer }, suspended: { type: integer }, all: { type: integer } } }
         page: { type: integer }
         pageSize: { type: integer, const: 20 }
         totalItems: { type: integer }
         totalPages: { type: integer }
     AdminStore:
       type: object
+      required: [id, name, slug, logoUrl, status, category, shipsFrom, approvedAt, owner, suspension, rating, followers, warnings, products, orders, payoutAccount, previousAddresses, canSuspend, canReactivate, history]
       properties:
         id: { type: string, format: uuid }
         name: { type: string }
@@ -4988,18 +4990,18 @@ components:
         category: { type: [string, "null"] }
         shipsFrom: { type: [string, "null"] }
         approvedAt: { type: [string, "null"], format: date-time }
-        owner: { type: object, properties: { id: { type: string, format: uuid }, name: { type: string }, email: { type: string }, status: { type: string, enum: [ACTIVE, SUSPENDED] } } }
-        suspension: { type: [object, "null"], properties: { at: { type: [string, "null"], format: date-time }, cause: { type: string, enum: [ACCOUNT, ADMIN, WARNINGS] }, reason: { type: [string, "null"] }, until: { type: [string, "null"], format: date-time } } }
-        rating: { type: object, properties: { average: { type: number }, count: { type: integer } } }
+        owner: { type: object, required: [id, name, email, status], properties: { id: { type: string, format: uuid }, name: { type: string }, email: { type: string }, status: { type: string, enum: [ACTIVE, SUSPENDED] } } }
+        suspension: { type: [object, "null"], required: [at, cause, reason, until], properties: { at: { type: [string, "null"], format: date-time }, cause: { type: string, enum: [ACCOUNT, ADMIN, WARNINGS] }, reason: { type: [string, "null"] }, until: { type: [string, "null"], format: date-time } } }
+        rating: { type: object, required: [average, count], properties: { average: { type: number }, count: { type: integer } } }
         followers: { type: integer }
         warnings: { type: integer }
         products: { type: integer }
         orders: { type: integer, description: Placed packages. }
-        payoutAccount: { type: [object, "null"], properties: { method: { type: string, enum: [GCASH, BANK] }, bankName: { type: [string, "null"] }, last4: { type: string }, verified: { type: boolean } } }
-        previousAddresses: { type: array, items: { type: object, properties: { slug: { type: string }, until: { type: string, format: date-time } } } }
+        payoutAccount: { type: [object, "null"], required: [method, bankName, last4, verified], properties: { method: { type: string, enum: [GCASH, BANK] }, bankName: { type: [string, "null"] }, last4: { type: string }, verified: { type: boolean } } }
+        previousAddresses: { type: array, items: { type: object, required: [slug, until], properties: { slug: { type: string }, until: { type: string, format: date-time } } } }
         canSuspend: { type: boolean }
         canReactivate: { type: boolean }
-        history: { type: array, items: { type: object, properties: { action: { type: string }, by: { type: string }, at: { type: string, format: date-time }, metadata: {} } } }
+        history: { type: array, items: { type: object, required: [action, by, at, metadata], properties: { action: { type: string }, by: { type: string }, at: { type: string, format: date-time }, metadata: {} } } }
     AuditLogPage:
       type: object
       required: [items, admins, page, pageSize, totalItems, totalPages]
@@ -5025,6 +5027,7 @@ components:
         totalPages: { type: integer }
     AdminUserRow:
       type: object
+      required: [id, name, email, role, adminRoles, twoFactor, orders, joinedAt, status, lockedUntil]
       properties:
         id: { type: string, format: uuid }
         name: { type: string }
@@ -5041,36 +5044,37 @@ components:
       required: [items, counts, page, pageSize, totalItems, totalPages]
       properties:
         items: { type: array, items: { $ref: "#/components/schemas/AdminUserRow" } }
-        counts: { type: object, properties: { all: { type: integer }, customers: { type: integer }, sellers: { type: integer }, admins: { type: integer }, lockedSuspended: { type: integer } } }
+        counts: { type: object, required: [all, customers, sellers, admins, lockedSuspended], properties: { all: { type: integer }, customers: { type: integer }, sellers: { type: integer }, admins: { type: integer }, lockedSuspended: { type: integer } } }
         page: { type: integer }
         pageSize: { type: integer, const: 20 }
         totalItems: { type: integer }
         totalPages: { type: integer }
     AdminUser:
       type: object
+      required: [id, name, email, emailVerified, role, adminRoles, status, joinedAt, lastSignInAt, suspended, twoFactor, google, lockedUntil, orders, openSessions, store, twoFactorReset, canSuspend, canReactivate, canResetTwoFactor, securityActivity, history]
       properties:
         id: { type: string, format: uuid }
         name: { type: string }
         email: { type: string }
         emailVerified: { type: boolean }
         role: { type: string, enum: [CUSTOMER, SELLER, ADMIN] }
-        adminRoles: { type: array, items: { type: string } }
+        adminRoles: { type: array, items: { type: string, enum: [SUPPORT, FINANCE, MODERATION] } }
         status: { type: string, enum: [ACTIVE, SUSPENDED] }
         joinedAt: { type: string, format: date-time }
         lastSignInAt: { type: [string, "null"], format: date-time }
-        suspended: { type: [object, "null"], properties: { at: { type: string, format: date-time }, reason: { type: string }, by: { type: [string, "null"] } } }
-        twoFactor: { type: object, properties: { enabled: { type: boolean }, enabledAt: { type: [string, "null"], format: date-time }, backupCodesLeft: { type: integer } } }
+        suspended: { type: [object, "null"], required: [at, reason, by], properties: { at: { type: [string, "null"], format: date-time }, reason: { type: [string, "null"] }, by: { type: [string, "null"] } } }
+        twoFactor: { type: object, required: [enabled, enabledAt, backupCodesLeft], properties: { enabled: { type: boolean }, enabledAt: { type: [string, "null"], format: date-time }, backupCodesLeft: { type: integer } } }
         google: { type: boolean }
         lockedUntil: { type: [string, "null"], format: date-time }
         orders: { type: integer }
         openSessions: { type: integer }
-        store: { type: [object, "null"], properties: { id: { type: string, format: uuid }, name: { type: string }, slug: { type: string }, status: { type: string }, suspendedWithAccount: { type: boolean } } }
-        twoFactorReset: { type: [object, "null"], description: An open reset link (waiting for the owner)., properties: { requestedAt: { type: string, format: date-time }, expiresAt: { type: string, format: date-time }, by: { type: [string, "null"] } } }
+        store: { type: [object, "null"], required: [id, name, slug, status, suspendedWithAccount], properties: { id: { type: string, format: uuid }, name: { type: string }, slug: { type: string }, status: { type: string, enum: [DRAFT, PENDING, CHANGES_REQUESTED, REJECTED, APPROVED, SUSPENDED] }, suspendedWithAccount: { type: boolean } } }
+        twoFactorReset: { type: [object, "null"], required: [requestedAt, expiresAt, by], description: An open reset link (waiting for the owner)., properties: { requestedAt: { type: string, format: date-time }, expiresAt: { type: string, format: date-time }, by: { type: [string, "null"] } } }
         canSuspend: { type: boolean }
         canReactivate: { type: boolean }
         canResetTwoFactor: { type: boolean }
-        securityActivity: { type: array, items: { type: object, properties: { type: { type: string }, at: { type: string, format: date-time }, ip: { type: [string, "null"] }, device: { type: string }, location: { type: [string, "null"] } } } }
-        history: { type: array, items: { type: object, properties: { action: { type: string }, by: { type: string }, at: { type: string, format: date-time }, metadata: {} } } }
+        securityActivity: { type: array, description: 'The last 20, newest first; failed sign-ins too (LOGIN_FAILED), which the owner doesn''t see one by one.', items: { type: object, required: [type, at, ip, device, location], properties: { type: { type: string }, at: { type: string, format: date-time }, ip: { type: [string, "null"] }, device: { type: string }, location: { type: [string, "null"] } } } }
+        history: { type: array, items: { type: object, required: [action, by, at, metadata], properties: { action: { type: string }, by: { type: string }, at: { type: string, format: date-time }, metadata: {} } } }
     AdminPayout:
       type: object
       required: [id, reference, status, store, amountCentavos, orders, method, accountLast4, accountChanged, createdAt, paidAt, transferReference, failureReason, handledBy]

@@ -9,7 +9,7 @@ import { Icon } from "@/components/icons/Icon";
 import { Avatar } from "@/components/ui/Avatar";
 import { SearchInput } from "@/components/ui/SearchInput";
 import { cn } from "@/lib/cn";
-import { adminSearchHref, sellerSearchHref } from "./dashSearch";
+import { adminSearch, sellerSearchHref, type DashSearch } from "./dashSearch";
 import { DashSlotsContext, DashTitleContext } from "./dashSlots";
 import { ADMIN_NAV, SELLER_NAV } from "./links";
 import { SkipLink } from "./SkipLink";
@@ -17,9 +17,11 @@ import { SkipLink } from "./SkipLink";
 type Area = "seller" | "admin";
 
 const AREA = {
-  seller: { nav: SELLER_NAV, badge: "SELLER", badgeClass: "bg-bg-accent text-text-on-accent", avatar: "accent", search: "Search orders, products…", searchHref: sellerSearchHref },
-  admin: { nav: ADMIN_NAV, badge: "ADMIN", badgeClass: "bg-bg-ai text-text-inverse", avatar: "ai", search: "Search orders, sellers, users…", searchHref: adminSearchHref }
+  seller: { nav: SELLER_NAV, badge: "SELLER", badgeClass: "bg-bg-accent text-text-on-accent", avatar: "accent" },
+  admin: { nav: ADMIN_NAV, badge: "ADMIN", badgeClass: "bg-bg-ai text-text-inverse", avatar: "ai" }
 } as const;
+
+const SELLER_SEARCH: DashSearch = { placeholder: "Search orders, products…", href: sellerSearchHref };
 
 /** The page's title comes from its route (`handle.title`): the top bar shows it as the page's heading. */
 function usePageTitle(): string {
@@ -106,7 +108,7 @@ function MobileSidebar({ area }: { area: Area }) {
 /**
  * Seller Center and Admin (Figma _dash.js). Desktop: sidebar + a 72 px top bar with the page title and search, the page
  * on light grey with 32 px padding. Phones: a navy top bar whose ☰ opens the same sidebar as a sheet.
- * The search box opens a list with the words (dashSearch.ts: Seller orders or products; Admin users until F7).
+ * The search box opens a list with the words (dashSearch.ts: a seller's orders or products; what an admin's roles allow).
  */
 export function DashboardLayout({ area }: { area: Area }) {
   const a = AREA[area];
@@ -117,10 +119,12 @@ export function DashboardLayout({ area }: { area: Area }) {
   const me = useMe().data;
   const navigate = useNavigate();
   const { pathname } = useLocation();
+  // An admin's appears once their roles are known, so its words don't change under their eyes.
+  const search = area === "seller" ? SELLER_SEARCH : me ? adminSearch(me.adminRoles) : null;
   const onSearch = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const q = String(new FormData(e.currentTarget).get("q") ?? "").trim();
-    void navigate(a.searchHref(q, pathname));
+    if (search) void navigate(search.href(q, pathname));
   };
   // Where pages put their own buttons (PageActions): after the search on desktops, beside the title on phones.
   const [desktopSlot, setDesktopSlot] = useState<HTMLDivElement | null>(null);
@@ -136,9 +140,11 @@ export function DashboardLayout({ area }: { area: Area }) {
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="hidden h-18 items-center gap-3 border-b border-border-default bg-bg-page px-8 lg:flex">
           <h1 className="min-w-0 flex-1 truncate type-heading-h3 text-text-primary">{title}</h1>
-          <form role="search" onSubmit={onSearch} key={pathname}>
-            <SearchInput name="q" size="s" label={a.search.replace("…", "")} placeholder={a.search} className="w-75" />
-          </form>
+          {search && (
+            <form role="search" onSubmit={onSearch} key={pathname}>
+              <SearchInput name="q" size="s" label={search.placeholder.replace("…", "")} placeholder={search.placeholder} className="w-75" />
+            </form>
+          )}
           <div ref={setDesktopSlot} className="flex shrink-0 items-center gap-3 empty:hidden" />
         </header>
         <header className="flex h-14 items-center gap-2 bg-bg-inverse px-3 lg:hidden">
