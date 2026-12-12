@@ -13,7 +13,7 @@ import { CARD } from "@/pages/seller/onboarding/OnboardingParts";
 import { AttentionRow } from "@/pages/seller/parts/AttentionRow";
 import { AdminLoadError } from "../parts/AdminLoadError";
 import { DecisionModal } from "../parts/DecisionModal";
-import { FactList, MissingRecord, RowsCard } from "../parts/Records";
+import { FactList, MissingRecord, NoteQuote, RowsCard } from "../parts/Records";
 import { useApplication, useApprovalActions } from "./approvalsApi";
 import { accountText, applicationStatus, businessText, checksBadge, checkNote, decidedText, documentDetail, documentName, facts, historyLook, NOTE_MAX, type Application } from "./approvalsState";
 
@@ -192,15 +192,6 @@ function Detail({ application: a, onDecided }: { application: Application; onDec
         <TextAreaField label="Note to the seller" rows={3} value={note} onChange={(e) => type(e.target.value)} error={noteError} maxLength={NOTE_MAX} />
       </DecisionModal>
     </article>
-  );
-}
-
-function NoteQuote({ note }: { note: string }) {
-  return (
-    <div className="flex flex-col gap-1 rounded-lg bg-bg-subtle px-4 py-3">
-      <p className="type-label-xs text-text-secondary">Your note</p>
-      <p className="max-h-40 overflow-y-auto type-body-s break-words whitespace-pre-line text-text-primary">{note}</p>
-    </div>
   );
 }
 

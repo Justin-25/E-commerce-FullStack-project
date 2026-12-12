@@ -4869,25 +4869,28 @@ components:
           type: array
           items:
             type: object
+            required: [product, store, reports, fromBuyers, reasons, firstReportedAt, decidedAt, ai]
             properties:
-              product: { type: object, properties: { id: { type: string, format: uuid }, title: { type: string }, slug: { type: string }, status: { type: string }, imageUrl: { type: [string, "null"] } } }
-              store: { type: object, properties: { id: { type: string, format: uuid }, name: { type: string }, slug: { type: string } } }
-              reports: { type: integer }
+              product: { type: object, required: [id, title, slug, status, imageUrl], properties: { id: { type: string, format: uuid }, title: { type: string }, slug: { type: string }, status: { type: string, enum: [DRAFT, ACTIVE, ARCHIVED, REMOVED] }, imageUrl: { type: [string, "null"] } } }
+              store: { type: object, required: [id, name, slug], properties: { id: { type: string, format: uuid }, name: { type: string }, slug: { type: string } } }
+              reports: { type: integer, description: "How many on this tab: open reports, open AI flags, or decided ones of both." }
               fromBuyers: { type: integer, description: Reports with the reporter's own order attached. }
-              reasons: { type: array, items: { type: object, properties: { reason: { type: string }, label: { type: string }, count: { type: integer } } } }
+              reasons: { type: array, items: { type: object, required: [reason, label, count], properties: { reason: { type: string }, label: { type: string }, count: { type: integer } } } }
               firstReportedAt: { type: [string, "null"], format: date-time }
               decidedAt: { type: [string, "null"], format: date-time }
-              ai: { type: [object, "null"], description: "The listing's latest Vendora AI check (8c), if it has one.", properties: { riskScore: { type: [integer, "null"], minimum: 0, maximum: 100 }, reason: { type: [string, "null"], enum: [COUNTERFEIT, MISLEADING, PROHIBITED, MISSING_PERMIT, OFFENSIVE, OTHER, NONE, null] }, label: { type: [string, "null"], example: Counterfeit or fake }, declined: { type: boolean, description: Claude declined to read it (no score). }, risky: { type: boolean, description: "70 or more, or declined." }, checkedAt: { type: string, format: date-time } } }
-        counts: { type: object, properties: { open: { type: integer, description: Listings with open shoppers' reports. }, ai: { type: integer, description: Listings with an open AI flag. }, resolved: { type: integer } } }
+              ai: { type: [object, "null"], required: [riskScore, reason, label, declined, risky, checkedAt], description: "The listing's latest Vendora AI check (8c), if it has one.", properties: { riskScore: { type: [integer, "null"], minimum: 0, maximum: 100 }, reason: { type: [string, "null"], enum: [COUNTERFEIT, MISLEADING, PROHIBITED, MISSING_PERMIT, OFFENSIVE, OTHER, NONE, null] }, label: { type: [string, "null"], example: Counterfeit or fake }, declined: { type: boolean, description: Claude declined to read it (no score). }, risky: { type: boolean, description: "70 or more, or declined." }, checkedAt: { type: string, format: date-time } } }
+        counts: { type: object, required: [open, ai, resolved], properties: { open: { type: integer, description: Listings with open shoppers' reports. }, ai: { type: integer, description: Listings with an open AI flag. }, resolved: { type: integer } } }
         page: { type: integer }
         pageSize: { type: integer, const: 20 }
         totalItems: { type: integer }
         totalPages: { type: integer }
     ModerationListing:
       type: object
+      required: [product, store, reports, aiCheck, openReports, canKeep, canRemove, canRestore, history]
       properties:
         product:
           type: object
+          required: [id, title, slug, status, description, imageUrl, priceCentavos, removed]
           properties:
             id: { type: string, format: uuid }
             title: { type: string }
@@ -4896,22 +4899,24 @@ components:
             description: { type: string, description: The first 600 characters. }
             imageUrl: { type: [string, "null"] }
             priceCentavos: { type: [integer, "null"] }
-            removed: { type: [object, "null"], properties: { at: { type: [string, "null"], format: date-time }, reason: { type: [string, "null"] }, by: { type: [string, "null"] } } }
+            removed: { type: [object, "null"], required: [at, reason, by], properties: { at: { type: [string, "null"], format: date-time }, reason: { type: [string, "null"] }, by: { type: [string, "null"] } } }
         store:
           type: object
+          required: [id, name, slug, status, suspendedForWarningsUntil, approvedAt, warningsIn90Days, warnings]
           properties:
             id: { type: string, format: uuid }
             name: { type: string }
             slug: { type: string }
-            status: { type: string }
+            status: { type: string, enum: [DRAFT, PENDING, CHANGES_REQUESTED, APPROVED, REJECTED, SUSPENDED] }
             suspendedForWarningsUntil: { type: [string, "null"], format: date-time }
             approvedAt: { type: [string, "null"], format: date-time }
             warningsIn90Days: { type: integer }
-            warnings: { type: array, items: { type: object, properties: { id: { type: string, format: uuid }, reason: { type: string }, at: { type: string, format: date-time }, thisListing: { type: boolean } } } }
+            warnings: { type: array, items: { type: object, required: [id, reason, at, thisListing], properties: { id: { type: string, format: uuid }, reason: { type: string }, at: { type: string, format: date-time }, thisListing: { type: boolean } } } }
         reports:
           type: array
           items:
             type: object
+            required: [id, source, reason, label, message, riskScore, reporter, order, status, at, decidedAt, decidedBy]
             properties:
               id: { type: string, format: uuid }
               source: { type: string, enum: [BUYER_REPORT, AI] }
@@ -4927,6 +4932,7 @@ components:
               decidedBy: { type: [string, "null"] }
         aiCheck:
           type: object
+          required: [state, result]
           description: >-
             Vendora AI's check of this listing (8c): `checked` (the content shoppers see now), `waiting` (it changed;
             a new check is queued), `outdated` (changed while hidden, not checked again yet), `not_checked` (published
@@ -4935,6 +4941,7 @@ components:
             state: { type: string, enum: [checked, waiting, outdated, not_checked] }
             result:
               type: [object, "null"]
+              required: [riskScore, reason, label, declined, risky, checkedAt, note, quotes, withPhoto, model]
               properties:
                 riskScore: { type: [integer, "null"] }
                 reason: { type: [string, "null"] }
@@ -4950,7 +4957,7 @@ components:
         canKeep: { type: boolean }
         canRemove: { type: boolean }
         canRestore: { type: boolean }
-        history: { type: array, items: { type: object, properties: { action: { type: string }, by: { type: string }, at: { type: string, format: date-time }, metadata: {} } } }
+        history: { type: array, items: { type: object, required: [action, by, at, metadata], properties: { action: { type: string }, by: { type: string }, at: { type: string, format: date-time }, metadata: {} } } }
     AdminStoreList:
       type: object
       required: [items, counts, page, pageSize, totalItems, totalPages]

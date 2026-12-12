@@ -40,6 +40,16 @@ export function RowsCard({ title, aside, children }: { title: string; aside?: Re
   );
 }
 
+/** The words that go to the seller with a decision, shown once more before it's made. */
+export function NoteQuote({ label = "Your note", note }: { label?: string; note: string }) {
+  return (
+    <div className="flex flex-col gap-1 rounded-lg bg-bg-subtle px-4 py-3">
+      <p className="type-label-xs text-text-secondary">{label}</p>
+      <p className="max-h-40 overflow-y-auto type-body-s break-words whitespace-pre-line text-text-primary">{note}</p>
+    </div>
+  );
+}
+
 /** The address has no record behind it (a wrong link, or it's gone): say so, with the way back to the list. */
 export function MissingRecord({ title, message, back }: { title: string; message: string; back?: { label: string; to: string } }) {
   const titleId = useId();

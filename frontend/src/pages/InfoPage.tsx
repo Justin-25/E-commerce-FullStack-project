@@ -1,13 +1,13 @@
 import { useParams } from "react-router";
 import { INFO_TOPICS } from "@/components/layout/links";
 import { ButtonLink } from "@/components/ui/Button";
-import { Placeholder } from "./Placeholder";
+import NotFoundPage from "./NotFoundPage";
 
 /** Footer and header links for things a portfolio marketplace doesn't have (careers, gift cards, …): an honest page, not a 404. */
 export function InfoPage() {
   const { topic = "" } = useParams();
   const title = INFO_TOPICS[topic];
-  if (!title) return <Placeholder title="Page not found" milestone="F3" />;
+  if (!title) return <NotFoundPage />;
   return (
     <section className="mx-auto flex w-full max-w-xl flex-col items-center gap-3 px-4 py-16 text-center">
       <title>{`${title} · Vendora`}</title>

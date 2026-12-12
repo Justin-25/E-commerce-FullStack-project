@@ -55,6 +55,8 @@ test("the dashboard shows Figma's numbers, orders per day, what waits and the tw
     "Whitening Serum 50mlGlowup Manila · buyer report: missing permitReview Whitening Serum 50ml"
   ]);
   await expect(flagged.getByRole("link").first()).toHaveAttribute("href", "/admin/moderation/0193b2c4-0000-7000-a000-000000000801");
+  // An AI flag opens with its own queue beside it.
+  await expect(flagged.getByRole("link").nth(1)).toHaveAttribute("href", "/admin/moderation/0193b2c4-0000-7000-a000-000000000802?tab=ai");
   await expectNoSeriousA11yProblems(page, "the admin dashboard");
 });
 

@@ -2,13 +2,14 @@ import type { ReactNode } from "react";
 import { Icon, type IconName } from "@/components/icons/Icon";
 import { cn } from "@/lib/cn";
 
-export type AttentionTone = "danger" | "warn" | "info" | "ok";
+export type AttentionTone = "danger" | "warn" | "info" | "ok" | "ai";
 
 const TONE: Record<AttentionTone, string> = {
   danger: "bg-bg-danger-subtle text-icon-danger",
   warn: "bg-bg-warning-subtle text-icon-warning",
   info: "bg-bg-muted text-icon-primary",
-  ok: "bg-bg-success-subtle text-icon-success"
+  ok: "bg-bg-success-subtle text-icon-success",
+  ai: "bg-bg-ai-subtle text-icon-ai"
 };
 
 /** Figma _dash.js attnRow: a 36 px icon circle, a title with a smaller line under it, and a button on the right. */

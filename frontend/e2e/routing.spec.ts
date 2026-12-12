@@ -58,10 +58,10 @@ test.describe("routes and guards (F1a)", () => {
     await expect(page).toHaveTitle("Page not found · Vendora");
   });
 
-  test("no serious accessibility problems on a page still to come (axe)", async ({ page }) => {
-    await fakeApi(page, { signedInAs: "ADMIN" });
-    await page.goto("/admin/moderation");
-    await expect(page.getByRole("heading", { level: 1, name: "Product moderation" })).toBeVisible();
-    await expectNoSeriousA11yProblems(page, "Admin placeholder");
+  test("an unknown footer topic is Page not found too", async ({ page }) => {
+    await fakeApi(page);
+    await page.goto("/info/no-such-topic");
+    await expect(page.getByRole("heading", { level: 1, name: "We couldn't find that page" })).toBeVisible();
+    await expectNoSeriousA11yProblems(page, "Page not found");
   });
 });

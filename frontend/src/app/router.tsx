@@ -11,16 +11,14 @@ import { TwoStepRedirect } from "@/pages/auth/TwoStepRedirect";
 import HomePage from "@/pages/home/HomePage";
 import { InfoPage } from "@/pages/InfoPage";
 import NotFoundPage from "@/pages/NotFoundPage";
-import { Placeholder } from "@/pages/Placeholder";
 import { Root } from "./Root";
 
 /**
  * Every page of the design, with the addresses the backend already sends in emails and AI answers (/products/:id,
- * /orders/:ref, /reset-password, /checkout/payment, /seller/orders/:id, /admin/approvals/:id, …). Pages a later
- * milestone builds are placeholders for now. /orders/:ref takes an order id (emails) or a number like VD-21458 (AI).
+ * /orders/:ref, /reset-password, /checkout/payment, /seller/orders/:id, /admin/approvals/:id, …).
+ * /orders/:ref takes an order id (emails) or a number like VD-21458 (AI).
  * Guards sit outside the dashboard layouts, so a shopper never sees the Seller Center sidebar flash.
  */
-const dash = (path: string, title: string, milestone: string): RouteObject => ({ path, handle: { title }, element: <Placeholder title={title} milestone={milestone} headingInLayout /> });
 /** A page loaded only when it is opened (its own small file), e.g. the sign-in pages most visitors never see. */
 const lazyPage = (path: string, load: () => Promise<{ default: () => ReactNode }>): RouteObject => ({ path, lazy: async () => ({ Component: (await load()).default }) });
 
@@ -135,8 +133,8 @@ const routes: RouteObject[] = [
           { ...lazyPage("/admin/users/:id", () => import("@/pages/admin/users/UserPage")), handle: { title: "Users" } },
           { ...lazyPage("/admin/stores", () => import("@/pages/admin/stores/StoresPage")), handle: { title: "Stores" } },
           { ...lazyPage("/admin/stores/:id", () => import("@/pages/admin/stores/StorePage")), handle: { title: "Stores" } },
-          dash("/admin/moderation", "Product moderation", "F7"),
-          dash("/admin/moderation/:id", "Listing", "F7"),
+          // One page, like Seller approvals: the queue, with a listing beside it on wide screens.
+          { ...lazyPage("/admin/moderation/:id?", () => import("@/pages/admin/moderation/ModerationPage")), handle: { title: "Product moderation" } },
           { ...lazyPage("/admin/audit", () => import("@/pages/admin/audit/AuditPage")), handle: { title: "Audit log" } }
         ]
       },

@@ -13,6 +13,7 @@ import { BarChart } from "@/pages/seller/parts/BarChart";
 import { StatCard } from "@/pages/seller/parts/StatCard";
 import { businessText } from "../approvals/approvalsState";
 import { AdminLoadError } from "../parts/AdminLoadError";
+import { listingHref } from "../moderation/moderationState";
 import { useAdminDashboard } from "./adminDashboardApi";
 import { chartSummary, flagDetail, flagTone, orderBars, periodText, statCards, waitingRows, type AdminDashboard } from "./adminDashboardState";
 
@@ -207,7 +208,7 @@ function Flagged({ data, open }: { data: AdminDashboard; open: boolean }) {
           rows.map((f) => (
             <AttentionRow key={f.id} icon="alert-triangle" tone={flagTone(f.reason)} title={f.product.title} detail={flagDetail(f)}>
               {open && (
-                <ButtonLink to={`/admin/moderation/${f.product.id}`} variant="outline" size="s">
+                <ButtonLink to={listingHref(f.product.id, f.source === "AI" ? "ai" : "open")} variant="outline" size="s">
                   Review<span className="sr-only"> {f.product.title}</span>
                 </ButtonLink>
               )}

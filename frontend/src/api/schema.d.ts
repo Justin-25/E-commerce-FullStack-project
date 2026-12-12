@@ -4582,53 +4582,55 @@ export interface components {
         };
         ModerationQueue: {
             items: {
-                product?: {
+                product: {
                     /** Format: uuid */
-                    id?: string;
-                    title?: string;
-                    slug?: string;
-                    status?: string;
-                    imageUrl?: string | null;
+                    id: string;
+                    title: string;
+                    slug: string;
+                    /** @enum {string} */
+                    status: "DRAFT" | "ACTIVE" | "ARCHIVED" | "REMOVED";
+                    imageUrl: string | null;
                 };
-                store?: {
+                store: {
                     /** Format: uuid */
-                    id?: string;
-                    name?: string;
-                    slug?: string;
+                    id: string;
+                    name: string;
+                    slug: string;
                 };
-                reports?: number;
+                /** @description How many on this tab: open reports, open AI flags, or decided ones of both. */
+                reports: number;
                 /** @description Reports with the reporter's own order attached. */
-                fromBuyers?: number;
-                reasons?: {
-                    reason?: string;
-                    label?: string;
-                    count?: number;
+                fromBuyers: number;
+                reasons: {
+                    reason: string;
+                    label: string;
+                    count: number;
                 }[];
                 /** Format: date-time */
-                firstReportedAt?: string | null;
+                firstReportedAt: string | null;
                 /** Format: date-time */
-                decidedAt?: string | null;
+                decidedAt: string | null;
                 /** @description The listing's latest Vendora AI check (8c), if it has one. */
-                ai?: {
-                    riskScore?: number | null;
+                ai: {
+                    riskScore: number | null;
                     /** @enum {string|null} */
-                    reason?: "COUNTERFEIT" | "MISLEADING" | "PROHIBITED" | "MISSING_PERMIT" | "OFFENSIVE" | "OTHER" | "NONE" | null;
+                    reason: "COUNTERFEIT" | "MISLEADING" | "PROHIBITED" | "MISSING_PERMIT" | "OFFENSIVE" | "OTHER" | "NONE" | null;
                     /** @example Counterfeit or fake */
-                    label?: string | null;
+                    label: string | null;
                     /** @description Claude declined to read it (no score). */
-                    declined?: boolean;
+                    declined: boolean;
                     /** @description 70 or more, or declined. */
-                    risky?: boolean;
+                    risky: boolean;
                     /** Format: date-time */
-                    checkedAt?: string;
+                    checkedAt: string;
                 } | null;
             }[];
             counts: {
                 /** @description Listings with open shoppers' reports. */
-                open?: number;
+                open: number;
                 /** @description Listings with an open AI flag. */
-                ai?: number;
-                resolved?: number;
+                ai: number;
+                resolved: number;
             };
             page: number;
             /** @constant */
@@ -4637,103 +4639,104 @@ export interface components {
             totalPages: number;
         };
         ModerationListing: {
-            product?: {
+            product: {
                 /** Format: uuid */
-                id?: string;
-                title?: string;
-                slug?: string;
+                id: string;
+                title: string;
+                slug: string;
                 /** @enum {string} */
-                status?: "DRAFT" | "ACTIVE" | "ARCHIVED" | "REMOVED";
+                status: "DRAFT" | "ACTIVE" | "ARCHIVED" | "REMOVED";
                 /** @description The first 600 characters. */
-                description?: string;
-                imageUrl?: string | null;
-                priceCentavos?: number | null;
-                removed?: {
+                description: string;
+                imageUrl: string | null;
+                priceCentavos: number | null;
+                removed: {
                     /** Format: date-time */
-                    at?: string | null;
-                    reason?: string | null;
-                    by?: string | null;
+                    at: string | null;
+                    reason: string | null;
+                    by: string | null;
                 } | null;
             };
-            store?: {
+            store: {
                 /** Format: uuid */
-                id?: string;
-                name?: string;
-                slug?: string;
-                status?: string;
+                id: string;
+                name: string;
+                slug: string;
+                /** @enum {string} */
+                status: "DRAFT" | "PENDING" | "CHANGES_REQUESTED" | "APPROVED" | "REJECTED" | "SUSPENDED";
                 /** Format: date-time */
-                suspendedForWarningsUntil?: string | null;
+                suspendedForWarningsUntil: string | null;
                 /** Format: date-time */
-                approvedAt?: string | null;
-                warningsIn90Days?: number;
-                warnings?: {
+                approvedAt: string | null;
+                warningsIn90Days: number;
+                warnings: {
                     /** Format: uuid */
-                    id?: string;
-                    reason?: string;
+                    id: string;
+                    reason: string;
                     /** Format: date-time */
-                    at?: string;
-                    thisListing?: boolean;
+                    at: string;
+                    thisListing: boolean;
                 }[];
             };
-            reports?: {
+            reports: {
                 /** Format: uuid */
-                id?: string;
+                id: string;
                 /** @enum {string} */
-                source?: "BUYER_REPORT" | "AI";
+                source: "BUYER_REPORT" | "AI";
                 /** @description A report reason; for AI flags also AI_DECLINED (Claude declined to read the listing). */
-                reason?: string;
-                label?: string;
+                reason: string;
+                label: string;
                 /** @description The shopper's message, or Vendora AI's note for the moderator. */
-                message?: string | null;
+                message: string | null;
                 /** @description AI flags: Vendora AI's latest score (0–100; null when it declined). Reports: null. */
-                riskScore?: number | null;
+                riskScore: number | null;
                 /**
                  * @description null for AI flags.
                  * @example Maria S.
                  */
-                reporter?: string | null;
+                reporter: string | null;
                 /** @example VD-21288 */
-                order?: string | null;
+                order: string | null;
                 /** @enum {string} */
-                status?: "OPEN" | "KEPT" | "REMOVED";
+                status: "OPEN" | "KEPT" | "REMOVED";
                 /** Format: date-time */
-                at?: string;
+                at: string;
                 /** Format: date-time */
-                decidedAt?: string | null;
-                decidedBy?: string | null;
+                decidedAt: string | null;
+                decidedBy: string | null;
             }[];
             /** @description Vendora AI's check of this listing (8c): `checked` (the content shoppers see now), `waiting` (it changed; a new check is queued), `outdated` (changed while hidden, not checked again yet), `not_checked` (published before 8c, or never active). Sellers never see this. */
-            aiCheck?: {
+            aiCheck: {
                 /** @enum {string} */
-                state?: "checked" | "waiting" | "outdated" | "not_checked";
-                result?: {
-                    riskScore?: number | null;
-                    reason?: string | null;
-                    label?: string | null;
-                    declined?: boolean;
-                    risky?: boolean;
+                state: "checked" | "waiting" | "outdated" | "not_checked";
+                result: {
+                    riskScore: number | null;
+                    reason: string | null;
+                    label: string | null;
+                    declined: boolean;
+                    risky: boolean;
                     /** Format: date-time */
-                    checkedAt?: string;
+                    checkedAt: string;
                     /** @description Claude's note for the moderator. */
-                    note?: string | null;
+                    note: string | null;
                     /** @description The listing's own words that worried it (only quotes really in the listing). */
-                    quotes?: string[];
+                    quotes: string[];
                     /** @description Whether the cover photo was checked too. */
-                    withPhoto?: boolean;
-                    model?: string | null;
+                    withPhoto: boolean;
+                    model: string | null;
                 } | null;
             };
             /** @description Open reports and AI flags. */
-            openReports?: number;
-            canKeep?: boolean;
-            canRemove?: boolean;
-            canRestore?: boolean;
-            history?: {
-                action?: string;
-                by?: string;
+            openReports: number;
+            canKeep: boolean;
+            canRemove: boolean;
+            canRestore: boolean;
+            history: {
+                action: string;
+                by: string;
                 /** Format: date-time */
-                at?: string;
-                metadata?: unknown;
+                at: string;
+                metadata: unknown;
             }[];
         };
         AdminStoreList: {
