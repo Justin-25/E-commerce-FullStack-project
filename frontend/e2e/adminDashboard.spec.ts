@@ -1,6 +1,7 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page, type Route } from "@playwright/test";
 import { expectNoSeriousA11yProblems } from "./a11y";
-import { dashboardData, fakeAdmin } from "./fakeAdmin";
+import { json } from "./fakeApi";
+import { dashboardData, err, fakeAdmin } from "./fakeAdmin";
 
 // F7a: Admin's dashboard (/admin, Figma "Admin Dashboard — Desktop") and the menu by admin role. The fake API answers
 // like the backend (fakeAdmin.ts); the clock is fixed at Tuesday Nov 17, 3 PM in Manila.
@@ -82,6 +83,47 @@ test("an address that needs another role says which one", async ({ page }) => {
   await expectNoSeriousA11yProblems(page, "a page without the role");
   await main(page).getByRole("link", { name: "Back to the dashboard" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Marketplace overview" })).toBeVisible();
+});
+
+test("an admin without two-step verification is told to turn it on, and the page loads when they come back", async ({ page }) => {
+  // Made an admin while signed in: sign-in's two-step set-up never ran, so the API refuses every admin page.
+  const s = await fakeAdmin(page);
+  let twoStepOn = false;
+  const refuse = (r: Route) =>
+    twoStepOn ? r.fallback() : json(r, 403, err("FORBIDDEN", "Turn on two-step verification to use the admin pages.", { details: { reason: "two_factor_required" } }));
+  await s.on("GET", /^\/dashboard$/, {}, refuse);
+  await s.on("GET", /^\/users$/, {}, refuse);
+  await page.goto("/admin");
+  await expect(region(page, "Turn on two-step verification first").getByRole("heading", { level: 2 })).toBeVisible();
+  await expect(main(page).getByText(/^Admin pages open only with a code from your authenticator app/)).toBeVisible();
+  await expect(main(page).getByRole("button", { name: "Try again" })).toHaveCount(0);
+  const setUp = main(page).getByRole("link", { name: "Set up two-step verification" });
+  await expect(setUp).toHaveAttribute("href", "/account/security/two-step?next=%2Fadmin");
+  await expectNoSeriousA11yProblems(page, "an admin page without two-step verification");
+
+  // Every admin page says the same, and the set-up comes back to that page.
+  await page.goto("/admin/users?q=maria");
+  await expect(main(page).getByRole("link", { name: "Set up two-step verification" })).toHaveAttribute("href", "/account/security/two-step?next=%2Fadmin%2Fusers%3Fq%3Dmaria");
+
+  // Set up, then back: the page asks again and loads.
+  await page.goto("/admin");
+  await setUp.click();
+  await expect(page).toHaveURL("/account/security/two-step?next=%2Fadmin");
+  // Wait for the set-up page itself: its code loads on first visit, and until then the dashboard stays on screen.
+  await expect(page.getByRole("heading", { level: 1, name: "Set up two-step verification" })).toBeVisible();
+  twoStepOn = true;
+  await page.goBack();
+  await expect(region(page, "This month").locator(":scope > div")).toHaveCount(4);
+  await expect(main(page).getByRole("heading", { name: "Turn on two-step verification first" })).toHaveCount(0);
+});
+
+test("an account that isn't an admin any more is told so, not to check its connection", async ({ page }) => {
+  const s = await fakeAdmin(page);
+  await s.on("GET", /^\/dashboard$/, {}, (r) => json(r, 403, err("FORBIDDEN", "This page is for Vendora admins.", { details: { reason: "not_an_admin" } })));
+  await page.goto("/admin");
+  await expect(main(page).getByRole("heading", { level: 2, name: "This page is for Vendora admins" })).toBeVisible();
+  await expect(main(page).getByRole("button", { name: "Try again" })).toHaveCount(0);
+  await expect(main(page).getByRole("link", { name: "Back to shopping" })).toHaveAttribute("href", "/");
 });
 
 test("a quiet marketplace: nothing waits, nothing to compare with", async ({ page }) => {
