@@ -116,7 +116,7 @@ type WriteProps = { open: boolean; onOpenChange: (open: boolean) => void; order:
 /**
  * "Write a review" (Figma, a bottom sheet on phones): one block per item of the package still to review. Items without
  * stars are skipped; each rated item is its own review. If some are refused, the saved ones say "Review saved" and the
- * others keep their answers with the reason next to them. Afterwards the same Modal thanks the shopper (CLAUDE.md).
+ * others keep their answers with the reason next to them. Afterwards the same Modal thanks the shopper (project rule).
  * Rendered with a new key each time it opens, so it starts empty.
  */
 export function WriteReviewModal({ open, onOpenChange, order, pkg, items }: WriteProps) {
@@ -235,7 +235,7 @@ type EditProps = {
 
 /**
  * "Edit review" (decided for F4d; Figma has no screen for it yet): the same stars and boxes, filled in. "Delete review"
- * turns this Modal into the danger question (CLAUDE.md: confirmations in the shared Modal), so only one is ever open.
+ * turns this Modal into the danger question (project rule: confirmations in the shared Modal), so only one is ever open.
  * A review hidden by moderation says so; editing keeps it hidden.
  */
 export function EditReviewModal({ open, onOpenChange, orderId, item, review, onDone }: EditProps) {

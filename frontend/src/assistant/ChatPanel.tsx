@@ -234,7 +234,7 @@ function FromAi({ children }: { children: ReactNode }) {
   );
 }
 
-/** Figma "Searching products…" (the icon doesn't spin: CLAUDE.md's motion rules). */
+/** Figma "Searching products…" (the icon doesn't spin: the project's motion rules). */
 function Working({ text, onStop }: { text: string; onStop?: () => void }) {
   return (
     <div className="flex min-h-8 items-center gap-2">

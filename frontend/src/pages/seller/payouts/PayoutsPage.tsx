@@ -376,7 +376,7 @@ function Empty({ page, pastTheEnd }: { page: number; pastTheEnd: boolean }) {
 type RequestResult = { tone: ModalTone; title: string; message: string };
 
 /**
- * "Request payout" (not in Figma; the shared Modal, CLAUDE.md): how much, and where it goes; then the result in the same
+ * "Request payout" (not in Figma; the shared Modal, a project rule): how much, and where it goes; then the result in the same
  * Modal. A refusal (another payout started meanwhile, say) gives the API's reason, and the page shows how things are now.
  */
 function RequestModal({ data, open, onOpenChange }: { data: SellerPayouts; open: boolean; onOpenChange: (open: boolean) => void }) {

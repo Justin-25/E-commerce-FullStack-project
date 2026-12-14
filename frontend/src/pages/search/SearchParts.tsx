@@ -146,7 +146,7 @@ export function NoResults({ q, headingLevel, onClearFilters }: { q: string; head
   );
 }
 
-/** Grey cards while the first results load (no shimmer: CLAUDE.md's motion rules). */
+/** Grey cards while the first results load (no shimmer: the project's motion rules). */
 export function LoadingGrid() {
   return (
     <div aria-busy="true" className="grid grid-cols-2 gap-x-3 gap-y-6 md:grid-cols-3 md:gap-x-4 md:gap-y-8 lg:grid-cols-4">

@@ -9,7 +9,7 @@ export type Wishlist = components["schemas"]["Wishlist"];
 export type WishlistItem = Wishlist["items"][number];
 
 /**
- * One key, one shape (CLAUDE.md): ["wishlist"] is the Wishlist page (items, price drops); ["wishlist", "ids"] is always
+ * One key, one shape (project rule): ["wishlist"] is the Wishlist page (items, price drops); ["wishlist", "ids"] is always
  * string[]: the saved product ids, for the hearts on every product card.
  */
 export const wishlistIdsKey = ["wishlist", "ids"] as const;

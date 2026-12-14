@@ -3,7 +3,7 @@ import { defineConfig, devices } from "@playwright/test";
 /**
  * End-to-end tests run the PRODUCTION build (vite build + vite preview), at desktop and phone sizes. The API is faked
  * inside the browser with page.route (e2e/fakeApi.ts), so these tests need no backend or database and never write to
- * one (CLAUDE.md: prefer faked responses). Real-API checks are separate and run by hand.
+ * one (project rule: prefer faked responses). Real-API checks are separate and run by hand.
  */
 export default defineConfig({
   testDir: "e2e",

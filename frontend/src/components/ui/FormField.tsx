@@ -8,7 +8,7 @@ type FormFieldProps = InputHTMLAttributes<HTMLInputElement> & {
   action?: ReactNode;
   /** Help under the field. Replaced by the error while there is one. */
   helper?: ReactNode;
-  /** The field's error message, shown inline under it (CLAUDE.md: form errors stay next to their fields). */
+  /** The field's error message, shown inline under it (project rule: form errors stay next to their fields). */
   error?: string;
   leadingIcon?: IconName;
   /** Text inside the field on the left, e.g. "₱" in front of a price. */

@@ -40,7 +40,7 @@ type ModalProps = {
 };
 
 /**
- * The one shared Modal (CLAUDE.md): confirmations ("Delete this address?") and the result of a confirmed action. Radix
+ * The one shared Modal (project rule): confirmations ("Delete this address?") and the result of a confirmed action. Radix
  * Dialog does the hard parts: focus moves in and is trapped, Escape closes, focus returns to the button that opened it,
  * the page behind can't be scrolled or read by screen readers. Figma: 440 wide, 24 padding, radius 16, Shadow/xl on a
  * 55% navy scrim; on phones it's a bottom sheet.

@@ -15,7 +15,7 @@ type Result = Extract<ReportOutcome, { kind: "result" }>;
 /**
  * "Report this listing" (Figma "Report Listing Modal"): a reason, an optional note and, for shoppers who bought it, which
  * order. Signed out, the link opens sign in and comes back here. What happened is shown in the same Modal afterwards
- * (CLAUDE.md); field problems stay next to their fields.
+ * (project rule); field problems stay next to their fields.
  */
 export function ReportListing({ product }: { product: Product }) {
   const me = useMe().data;

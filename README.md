@@ -108,7 +108,7 @@ the website only decides what to show.
 | --- | --- |
 | API and database tests, on real PostgreSQL in CI | 611 |
 | Website unit tests | 366 |
-| Browser tests at desktop and phone size, with accessibility checks | 648 |
+| Browser tests at desktop and phone size, with accessibility checks | 652 |
 
 Every push to `main` runs the tests for the part that changed. A change goes live only if they all pass, and the live
 site is checked after each deploy.

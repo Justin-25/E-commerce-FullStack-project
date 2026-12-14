@@ -5,7 +5,7 @@ import { cn } from "@/lib/cn";
 type TextAreaFieldProps = TextareaHTMLAttributes<HTMLTextAreaElement> & {
   label: string;
   helper?: ReactNode;
-  /** Shown inline under the field (CLAUDE.md: form errors stay next to their fields). */
+  /** Shown inline under the field (project rule: form errors stay next to their fields). */
   error?: string;
   ref?: Ref<HTMLTextAreaElement>;
 };

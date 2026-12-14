@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type AriaAttributes, type CSSProperties, t
 import { prefersReducedMotion } from "./motionUtils";
 
 /**
- * Motion rules (CLAUDE.md): subtle; sections fade in with a short slide-up the first time they scroll into view;
+ * Motion rules (project rule): subtle; sections fade in with a short slide-up the first time they scroll into view;
  * lists stagger by 50–100 ms (capped); 150–400 ms ease-out; only opacity and transform; nothing for people who ask
  * for reduced motion; content never waits on an animation.
  *

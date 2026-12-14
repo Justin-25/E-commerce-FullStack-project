@@ -20,7 +20,7 @@ type Props<V extends string> = {
   value: V | null;
   onChange: (value: V) => void;
   options: RadioCardOption<V>[];
-  /** Shown inline under the cards (CLAUDE.md: form errors stay next to their fields). */
+  /** Shown inline under the cards (project rule: form errors stay next to their fields). */
   error?: string;
   className?: string;
 };

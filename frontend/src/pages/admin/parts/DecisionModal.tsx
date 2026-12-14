@@ -40,7 +40,7 @@ export type DecisionModalProps<T> = {
 };
 
 /**
- * One admin decision in the shared Modal (CLAUDE.md), start to finish: what will happen, with its fields; "Confirm
+ * One admin decision in the shared Modal (project rule), start to finish: what will happen, with its fields; "Confirm
  * it's you" when the API asks for it (the same Modal, then the decision goes on by itself); and the result. A refusal
  * says why and refreshes the page behind; any other failure stays here, so nothing typed is lost.
  */

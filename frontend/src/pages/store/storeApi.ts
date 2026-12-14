@@ -5,7 +5,7 @@ import { useMe } from "@/auth/session";
 import { useSignedInAction } from "@/auth/useSignedInAction";
 import type { FollowState, Store } from "./storeState";
 
-// One key, one shape (CLAUDE.md):
+// One key, one shape (project rule):
 //   ["store", slug]                                 → StorePage (the same for everyone; the API lets browsers keep it a minute)
 //   ["store", slug, "follow"]                       → FollowState (the signed-in shopper's; the API never caches it)
 //   ["store", slug, "reviews", {rating, sort, page}] → ReviewList (pages/product/productApi.ts)

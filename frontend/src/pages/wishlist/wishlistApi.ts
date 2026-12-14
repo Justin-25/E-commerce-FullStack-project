@@ -4,7 +4,7 @@ import type { components } from "@/api/schema";
 
 export type EmailPreferences = components["schemas"]["EmailPreferences"];
 
-// One key, one shape (CLAUDE.md): ["notifications", "preferences"] → EmailPreferences (the signed-in shopper's own).
+// One key, one shape (project rule): ["notifications", "preferences"] → EmailPreferences (the signed-in shopper's own).
 const preferencesKey = ["notifications", "preferences"] as const;
 
 /**

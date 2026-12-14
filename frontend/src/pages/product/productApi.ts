@@ -3,7 +3,7 @@ import { api, unwrap } from "@/api/client";
 import type { Card } from "@/components/catalog/ProductCard";
 import { orderSearch, type Product, type ReportReason, type ReviewList, type ReviewSort } from "./productState";
 
-// One key, one shape (CLAUDE.md):
+// One key, one shape (project rule):
 //   ["product", id]                                → ProductDetail
 //   ["product", id, "related"]                     → ProductCard[] ("Customers also bought")
 //   ["product", id, "reviews", {rating, sort, page}] → ReviewList (one page of 10)

@@ -54,7 +54,7 @@ export function reviewChanges(review: MyReview, d: Draft): { rating?: number; ti
 }
 
 export type ReviewField = "rating" | "title" | "body";
-/** Why one review wasn't saved: next to its fields (CLAUDE.md), or one line for the item. */
+/** Why one review wasn't saved: next to its fields (project rule), or one line for the item. */
 export type ReviewProblem = { fields: Partial<Record<ReviewField, string>>; message: string | null };
 
 export function reviewProblem(err: unknown): ReviewProblem {

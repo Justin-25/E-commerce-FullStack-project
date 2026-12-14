@@ -2,7 +2,7 @@ import { cn } from "@/lib/cn";
 
 // Button sizes and styles from the Figma "Button" component. Hover isn't drawn in Figma: primary uses bg/accent-hover and
 // danger bg/danger-hover (Figma variables), the others a small, instant color change (only opacity and transform are
-// animated, CLAUDE.md).
+// animated, a project rule).
 export type ButtonVariant = "primary" | "secondary" | "outline" | "ghost" | "ai" | "danger";
 export type ButtonSize = "l" | "m" | "s";
 

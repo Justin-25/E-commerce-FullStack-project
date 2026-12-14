@@ -9,7 +9,7 @@ export type CartGroup = Cart["groups"][number];
 export type CartLine = CartGroup["items"][number];
 
 /**
- * One key, one shape (CLAUDE.md): everything under ["cart"] is a Cart. Signed in it's ["cart", userId]; a guest's is
+ * One key, one shape (project rule): everything under ["cart"] is a Cart. Signed in it's ["cart", userId]; a guest's is
  * ["cart", "guest", "id:2,id:1"] (their browser cart is part of the key, so a change shows the matching cart).
  */
 export const cartKey = ["cart"] as const;

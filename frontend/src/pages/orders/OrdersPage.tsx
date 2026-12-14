@@ -160,7 +160,7 @@ function useWriteFromList() {
         setTarget({ key: ++opened.current, order, pkg, items: itemsToReview(pkg) });
         setOpen(true);
       } else {
-        // Reviewed in another tab meanwhile: the card's button has just gone, so this is said in a Modal (CLAUDE.md).
+        // Reviewed in another tab meanwhile: the card's button has just gone, so this is said in a Modal (project rule).
         setAllDone(true);
       }
     } catch (err) {

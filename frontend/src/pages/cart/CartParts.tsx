@@ -30,7 +30,7 @@ export function FreeDeliveryBanner({ cart, desktop }: { cart: Cart; desktop: boo
         {text}
       </p>
       <div role="progressbar" aria-label={`Towards free delivery from ${next.store.name}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(done * 100)} className="h-2 overflow-hidden rounded-full bg-bg-page">
-        {/* scaleX, not width: only opacity and transform are animated (CLAUDE.md). */}
+        {/* scaleX, not width: only opacity and transform are animated (project rule). */}
         <div className="h-full origin-left rounded-full bg-bg-success transition-transform duration-300 ease-vendora" style={{ transform: `scaleX(${done})` }} />
       </div>
     </div>

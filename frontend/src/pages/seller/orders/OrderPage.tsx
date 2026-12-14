@@ -453,7 +453,7 @@ function EarningsCard({ order, now }: { order: SellerOrder; now: Date }) {
 type CancelResult = { tone: ModalTone; title: string; message: string };
 
 /**
- * Figma "Cancel Order Modal": why (three reasons), what the buyer gets back, then the result in the same Modal (CLAUDE.md).
+ * Figma "Cancel Order Modal": why (three reasons), what the buyer gets back, then the result in the same Modal (project rule).
  * A package that shipped meanwhile can't be cancelled: the Modal says so and the page shows it as it is now.
  */
 function CancelModal({ order, open, onOpenChange, reload }: { order: SellerOrder; open: boolean; onOpenChange: (open: boolean) => void; reload: () => void }) {

@@ -206,7 +206,7 @@ test.describe("Seller Center and Admin layouts", () => {
   });
 });
 
-test("phones never scroll sideways (CLAUDE.md: no horizontal page scroll)", async ({ page }, info) => {
+test("phones never scroll sideways (project rule: no horizontal page scroll)", async ({ page }, info) => {
   phoneOnly(info.project.name);
   for (const [path, role] of [
     ["/", null],
